@@ -7,6 +7,53 @@ drills. It is not a
 complete POC backup utility, installed-host qualification or permission to restore
 an existing database. No completion credit or first-user readiness is claimed.
 
+## Restore Preparation Contract
+
+The follow-on `NativeRecoveryRestoreCoordinator` prepares an inactive target for
+installer integration; it is not a privileged Windows installer or activation
+command. A trusted operator catalog must approve the complete serialized package
+SHA256, source/backup identity, installer-manifest hash and application version.
+The expected digest must not be obtained from the imported archive itself.
+All30 artifacts authenticate and decrypt before any target acquisition. Internal
+package access unwraps the recovery key once and clears all owned plaintext on
+success, failure or cancellation; the serialized package format is unchanged.
+
+The trusted privileged adapter independently verifies catalog approval and owns
+the exclusive target lease and durable journal. It must reserve a new empty
+target, or resume only that exact operation's previously reserved inactive target.
+Fresh request-bound UTC evidence (at most5 seconds old) binds source/backup,
+target/boundary and approved package hash, verifies the activation barrier and all
+stopped writers, and rejects active database/receipt writers, queued deliveries
+or enabled external providers. Staging evidence must come from persisted protected
+bytes, not an echo of the request: exact source artifact IDs, owner/kind, schema,
+migration checksum, lengths and plaintext digests must match the complete prefix.
+
+An exact owned partial journal resumes without restaging completed artifacts;
+an already restored journal reruns reconciliation without restoring again. A
+mismatched journal, foreign/existing target or previously activated installation
+is refused without erasing data. The adapter's restore step must resume its exact
+journal idempotently or refuse safely; the coordinator never implements destructive
+rollback. Partial owned state remains inactive for diagnosis or installer recovery.
+
+Before returning, require complete13-owner schema/key, owned-state and conservative
+replay checks, matching receipt objects, preserved retention/deletion, target-bound
+protected configuration and zero external requests. Inspect the boundary again
+after reconciliation. Disposal releases only the lease, never ingress or writers.
+The result always states `PreparedOnly=true`, `ActivationPermitted=false`,
+`Installed=false`, `ReleaseReady=false`.
+
+Fresh November30 restore/Release build passed (zero errors, five existing warnings),
+and full1727/1727 tests across26 projects passed with zero failures/skips, including
+Recovery264/264. Full TRX evidence finished `2026-11-30T20:24:51.0098534Z` and was
+saved before filtered runs. Format passed with zero changes across1305 files,
+with existing workspace-cache warnings; CI and protected delivery remain pending. These
+tests exercise ordering, proof drift, faults, cancellation, buffer clearing,
+trusted bindings and exact-owned resume. They do not claim a real all-owner
+restore adapter, SCM operation, cross-resource capture or installed qualification.
+FIN-278 consumes this contract; actual target adapters, installer activation and
+approved-host verification remain mandatory. Confluence reconciliation is deferred
+under the owner's release-first direction; repository evidence remains authoritative.
+
 ## Receipt And AI Scoped Restore
 
 The explicit `ReceiptAi` scope uses the real Receipt/AI persistence fixture and
@@ -45,8 +92,9 @@ Both phase proofs include portable keys, wrong-key rejection, exact business and
 object reconciliation and immutable replay; parent cleanup passed. Full local
 baseline1623/1623 across26 projects, zero failures/skips, finished
 `2026-11-21T13:50:46.6575995Z`; format zero changes/1303 files, ledger21/21,
-privacy1341 and Markdown160/656 links passed. CI/review and protected delivery
-remain pending. Run with the existing
+privacy1341 and Markdown160/656 links passed. PR315 was subsequently verified
+merged as `8368c5054725819293a52c4b797b7fd1da8eabf1` at `2026-11-22T22:01:20Z`,
+all five exact-head checks green and configured review clear. Run with the existing
 cached, manifest-pinned archive:
 
 ```powershell

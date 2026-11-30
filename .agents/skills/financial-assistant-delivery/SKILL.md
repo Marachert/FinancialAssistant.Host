@@ -1,64 +1,53 @@
 ---
 name: financial-assistant-delivery
-description: Resume and execute the Financial Assistant Jira-to-GitHub delivery loop, including review processing, guarded merge, evidence, and next leaf selection.
+description: Resume Financial Assistant implementation and guarded GitHub delivery using current PR state, release-first priorities and approved local tracking. Not for standalone design previews or unrelated projects.
 ---
 
 # Financial Assistant Delivery Skill
 
-Read root `AGENTS.md` and every required document before acting.
+Read `AGENTS.md` and its required documents in the actual working checkout.
+They own the full safety/merge policy; do not duplicate it or load unrelated skills.
 
-## One restart-safe iteration
+## Restore And Route
 
-1. Acquire `.codex-runtime/delivery.lock`.
-2. Restore state from GitHub, Jira, Confluence, CI, and repository contents.
-3. If an open `codex/` PR exists, process it before selecting work.
-4. Otherwise select the next unfinished Jira leaf-ticket by rank.
-5. Continue until a safe stopping state, blocker, or no work remains.
-6. Release the lock in `finally`.
+1. Use the checkpoint only to locate the checkout, then verify live GitHub/main,
+   PRs and local edits. Preserve a separate dirty legacy checkout; never reset it.
+2. Verify ordinary included usage at resume and substantial phase boundaries.
+   Hold the owned delivery lock for mutations; never steal another writer's lock.
+3. Resume the single open agent PR or unfinished local branch before new work.
+   Otherwise read the next leaf's hierarchy/dependencies, search duplicates and
+   branch from verified current `main`.
+4. Follow the owner's current policy in `docs/agent/LOCAL_BACKLOG.md`: Confluence
+   is deferred until after release and deployment. Do not poll it or launch broad
+   audits. Skip unavailable Jira/Atlassian reads or timeouts and use approved cached
+   scope, recording deferred reconciliation. Never fabricate remote status or
+   blindly retry an uncertain write.
 
-## Open PR flow
+## Deliver Efficiently
 
-Fetch inline threads, review submissions, conversation comments, labels, current head, required checks, and mergeability.
+Prioritize the first working Windows-native POC. Finish scoped prerequisites,
+then installation, first-admin/sign-in, confirmed operations and durable restart;
+do not expand prerequisites into unrelated refinements or infer installed acceptance.
 
-For each valid finding:
+Prefer existing PowerShell helpers. Iterate with focused tests, then run the
+required risk-appropriate baseline on final code. Never overlap .NET/owned-fixture
+phases. A session ID is not an exit code: await completion and preserve failures.
+Save the full TRX summary before filtered runs overwrite it; keep routine output
+and checkpoint reads compact.
 
-- mark useful feedback positively;
-- implement the smallest correct fix;
-- add regression coverage;
-- push;
-- wait for CI on the new head;
-- reply in the original thread with fixing commit, tests, and CI run;
-- resolve only after green CI.
+Fetch all review channels and exact-head checks. Fix valid findings with regression
+coverage; reply with commit/test/green-CI evidence and resolve only after green CI.
+An unresolved `CHANGES_REQUESTED` review blocks merging. Immediately before merge,
+refresh every mandatory `AGENTS.md` gate; Atlassian deferral never waives GitHub
+CI/review/security, scope, privacy or branch protection.
 
-Repeat and perform a final recheck. Run every merge-gate condition from `AGENTS.md`. A `CHANGES_REQUESTED` review is blocking until it is resolved or dismissed by an authorized reviewer.
+Use standard expected-head protected merge, then independently verify
+`merged = true` and actual merge SHA/time. Record repository evidence and deferred
+remote synchronization. Partial increments are not leaf closures: recalculate
+`docs/agent/POC_PROGRESS.md` only on verified unique closure, evaluate parents and
+refresh `main` before selecting the next leaf.
 
-When the gate passes:
-
-- merge using the repository-approved method;
-- re-fetch the PR and verify `merged = true`;
-- record actual merge commit, `merged_at`, final head, final CI, and review state;
-- update Jira and Confluence;
-- transition the leaf to Done;
-- recalculate `docs/agent/POC_PROGRESS.md`, excluding exact duplicates, and report
-  the percentage-point change plus first-user-test gate status;
-- evaluate and close eligible parents;
-- refresh `main` before selecting the next issue.
-
-## New work flow
-
-When no active agent PR exists:
-
-- query Jira hierarchy and rank;
-- select a leaf only;
-- inspect dependencies and Definition of Done;
-- search duplicate branch/PR;
-- transition the issue to In Progress;
-- branch from current `main`;
-- implement only that issue;
-- test, document, and inspect the diff;
-- open a non-draft PR with complete evidence;
-- continue with the open PR flow.
-
-## Required reporting
-
-Always report active issue, branch, PR, head SHA, CI, review state, merge state, and next expected transition.
+Continue authorized work while included usage permits. On handoff/blocker/usage
+exhaustion, checkpoint issue/checkout/branch/PR/head, actual verification/merge state
+and next action; release only the owned lock. Never redeem credits/resets, enable
+paid fallback, install services on the owner's PC or claim unperformed acceptance.

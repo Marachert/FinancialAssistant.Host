@@ -7,6 +7,20 @@ namespace FinancialAssistant.Repository.Tests;
 public sealed class DocumentationMaintenanceTests
 {
     [Fact]
+    public void ReleaseFirstAtlassianDeferralPreservesMandatoryVerificationAndTruthfulTracking()
+    {
+        foreach (var path in new[] { "AGENTS.md", "docs/agent/DELIVERY_WORKFLOW.md", "docs/agent/SECURITY_AND_BLOCKERS.md", "docs/agent/DOCUMENTATION_MAINTENANCE.md" })
+        {
+            var policy = Read(path);
+            Assert.Contains("2026-11-23", policy, StringComparison.Ordinal);
+            Assert.Contains("deferred", policy, StringComparison.Ordinal);
+            Assert.Contains("after release and deployment", policy, StringComparison.Ordinal);
+            Assert.Contains("GitHub CI/review/security", policy, StringComparison.Ordinal);
+            Assert.Contains("uncertain", policy, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public void TemporaryLocalTrackingPreservesNoCostAndVerifiedDeliveryGates()
     {
         var local = Read("docs/agent/LOCAL_BACKLOG.md");

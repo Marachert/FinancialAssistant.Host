@@ -53,6 +53,14 @@ requires unapproved spending, preserve state and report the blocker.
 
 ## Delivery Blockers
 
+Owner release-first directive, 2026-11-23: Confluence upkeep is deferred until
+after release and deployment, and unavailable/timed-out Atlassian operations must
+not block independent application work. Record missing remote evidence and
+deferred reconciliation honestly in repository tracking; never fabricate success
+or blindly retry an uncertain mutation. GitHub CI/review/security, deterministic
+financial authority, one active PR and protected merge remain mandatory. No paid
+fallback, extra spending, access-control bypass or test-result waiver is granted.
+
 Owner-approved exception, 2026-10-29: Jira-only inactivity suspension is not a
 development/delivery blocker while `LOCAL_BACKLOG.md` supplies temporary tracking.
 No access-control or license bypass is permitted. Keep all other access, privacy,

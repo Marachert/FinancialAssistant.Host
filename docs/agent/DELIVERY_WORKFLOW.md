@@ -9,6 +9,14 @@ This replaces Jira-only read/transition/evidence gates during the outage, not
 GitHub CI/review/security or Confluence gates. Do not fabricate Jira status or
 change paid subscriptions. Restore live Jira as the tracker after reconciliation.
 
+Owner release-first update, 2026-11-23: Confluence maintenance is deferred until
+after release and deployment. Skip unavailable Atlassian connections and timeouts;
+record scope, actual delivery/progress and deferred reconciliation in repository
+docs rather than waiting on them. Preserve uncertain-write evidence and read the
+actual remote state before any later retry. GitHub CI/review/security, one active
+PR, financial correctness, protected merge and zero additional spending remain
+mandatory. This supersedes the Confluence-only gate above while deferred.
+
 ## State recovery
 
 Every run starts by reading current state. Never infer state from a previous run.

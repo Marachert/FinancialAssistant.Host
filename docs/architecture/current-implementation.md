@@ -1,5 +1,15 @@
 # Current Implementation And Product Target
 
+Current FIN-209 work adds guarded restore preparation for a trusted, newly owned
+inactive target, including exact-journal resume and full artifact authentication
+before target mutation. Fresh November30 full1727/1727 tests across26 projects,
+including Recovery264/264, passed with zero failures/skips; restore/Release build
+passed with zero errors and five existing warnings. Format passed with zero
+changes across1305 files; CI/review/merge remain pending. No actual target adapter, installer
+or service activation is claimed. The immediate delivery priority is FIN-278's
+installation execution path, then WPF and a runnable bundle. See the
+[preparation contract](../engineering/windows-native-recovery.md#restore-preparation-contract).
+
 Current FIN-209 follow-on adds separately scoped Receipt/AI recovery, not complete
 application backup: PostgreSQL schemas and portable keys plus encrypted objects
 restored into a different, initially empty protected NTFS root. Actual scoped
@@ -9,7 +19,9 @@ durable completed/failed/reserved requests do not invoke the synthetic provider.
 Normal delivery is unchanged; bounded Receipt outbox inspection uses the native
 decoder without writing its scan cursor. Full local1623/1623 across26 projects,
 zero failures/skips, finished `2026-11-21T13:50:46.6575995Z`; format, privacy and
-documentation gates passed. CI/review/protected delivery remain pending.
+documentation gates passed. PR315 was subsequently verified merged as
+`8368c5054725819293a52c4b797b7fd1da8eabf1` at `2026-11-22T22:01:20Z`, with all
+five exact-head checks successful and configured review clear.
 [Recovery contract](../engineering/windows-native-recovery.md).
 
 Reviewed for FIN-269 against merged FIN-194, PR #247, commit

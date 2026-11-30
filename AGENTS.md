@@ -37,9 +37,18 @@ Owner exception, 2026-10-29: while Jira is suspended, use
 Jira access alone must not stop no-cost local development or guarded GitHub
 delivery. Follow the temporary workflow in that file, reconcile Jira when restored,
 and never claim an unread or unperformed Jira transition. GitHub review/CI, one
-active PR, security, deterministic financial authority, Confluence readback and
-zero-additional-spend gates remain mandatory. Prioritize a genuinely working POC;
+active PR, security, deterministic financial authority and zero-additional-spend
+gates remain mandatory. Confluence readback is required except for the explicit
+owner deferral below. Prioritize a genuinely working POC;
 paid optional integrations stay disabled/unavailable, never fake successful.
+
+Owner release-first directive, 2026-11-23: Confluence maintenance is deferred
+until after release and deployment; unavailable Jira/Atlassian connections and
+timeouts must not block application work. Keep current scope, progress, evidence
+and deferred reconciliation in `docs/agent/LOCAL_BACKLOG.md` and repository docs.
+Never invent remote reads, updates or Jira transitions, or blindly repeat an
+uncertain write. GitHub CI/review/security and zero-additional-spend gates remain
+mandatory; this is not permission to skip failed tests or protection rules.
 
 There must never be more than one active agent-owned delivery PR.
 
@@ -75,7 +84,7 @@ The agent may merge only when all are true:
 - all valid comments were answered with evidence;
 - diff remains within Jira scope;
 - no secrets, real financial data, generated binaries, or production configuration are included;
-- pre-merge Jira/Confluence evidence is current.
+- pre-merge Jira/Confluence evidence is current, or explicitly deferred under the owner release-first/local-tracking directive above.
 
 Never bypass branch protection, never force-push, and never push directly to `main`. After merge, re-read the PR; do not use the provisional merge SHA from an open PR.
 

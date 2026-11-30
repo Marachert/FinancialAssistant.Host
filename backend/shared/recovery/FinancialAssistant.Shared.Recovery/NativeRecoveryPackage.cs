@@ -151,6 +151,38 @@ public sealed class NativeRecoveryPackage : IDisposable
         finally { CryptographicOperations.ZeroMemory(key); }
     }
 
+    internal string ContentSha256(CancellationToken token)
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        token.ThrowIfCancellationRequested();
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(header); hash.AppendData(manifestCiphertext);
+        foreach (var artifact in Manifest.Artifacts) { token.ThrowIfCancellationRequested(); hash.AppendData(artifacts[artifact.Id]); }
+        hash.AppendData(Complete); token.ThrowIfCancellationRequested();
+        return Convert.ToHexString(hash.GetHashAndReset());
+    }
+
+    internal IReadOnlyList<NativeRecoveryCapturedResource> OpenCaptures(ReadOnlySpan<byte> operatorPassphrase, CancellationToken token)
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        var opened = new List<NativeRecoveryCapturedResource>(); byte[]? key = null;
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            key = NativeRecoveryKeyWrapping.Unwrap(Manifest.SourceInstallationId, Manifest.BackupId,
+                header.AsSpan(56, NativeRecoveryKeyWrapping.EnvelopeBytes), operatorPassphrase);
+            foreach (var artifact in Manifest.Artifacts)
+            {
+                token.ThrowIfCancellationRequested();
+                var plaintext = Manifest.OpenArtifact(artifact.Id, artifacts[artifact.Id], key);
+                opened.Add(new(new(artifact.Owner, artifact.Kind), plaintext, artifact.DataSchemaVersion, artifact.MigrationChecksum));
+            }
+            token.ThrowIfCancellationRequested(); return opened;
+        }
+        catch { foreach (var resource in opened) { resource.Dispose(); } throw; }
+        finally { if (key is not null) { CryptographicOperations.ZeroMemory(key); } }
+    }
+
     public void Dispose()
     {
         if (disposed) { return; }

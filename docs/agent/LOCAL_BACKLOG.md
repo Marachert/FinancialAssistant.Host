@@ -5,19 +5,26 @@ tracking until Jira is restored. Latest Jira reads return404 Not Found after the
 earlier `SUSPENDED_INACTIVITY` response;
 do not pay to unblock it, create a replacement site or fabricate Jira transitions.
 Scope below comes from the last verified Jira snapshot and repository evidence,
-not a claim that suspended Jira was read successfully today.
+not a claim that Jira was read successfully today.
+
+Owner release-first direction, 2026-11-23, reaffirmed2026-11-30: defer Confluence
+until after release and deployment. Skip unavailable Atlassian operations/timeouts,
+preserve uncertain-write evidence and reconcile later. Keep GitHub CI/review,
+security, financial correctness and zero-additional-spend gates mandatory.
 
 ## Delivery Rules
 
-- Restore GitHub/main/PR/CI/reviews, Confluence, local files and included usage.
+- Restore GitHub/main/PR/CI/reviews, local files and included usage. Confluence
+  synchronization is deferred under the owner release-first direction above.
   Hold the owned delivery lock during work; preserve all existing user changes.
 - Resume the single open agent PR first. Otherwise follow the dependency order
   below, reading cached scope and source/tests before implementation.
 - Continue the existing FIN-key branches and PR titles. A local item becomes
   In Progress when ownership is recorded here; becomes Verified Merged only after
   actual protected GitHub merge, exact-head green CI, clear review channels,
-  scoped verification and post-merge Confluence/documentation evidence.
-- The local backlog/evidence replaces unavailable Jira-only gates temporarily.
+  scoped verification and truthful post-merge repository evidence; deferred
+  Atlassian reconciliation is recorded separately, never claimed successful.
+- The local backlog/evidence replaces the owner-deferred Atlassian gates temporarily.
   All other merge gates remain. No direct main push, force-push or protection bypass.
 - After each verified leaf merge, update the POC progress snapshot/history by a
   guarded ledger PR before the next product item. Label local verified completion
@@ -43,6 +50,45 @@ credit/reset redemption, real-provider send or additional spending. Later option
 improvements must not delay independent free POC implementation.
 
 ## Active Work
+
+Current: `codex/fin-209-restore-preparation`, based on actual merged PR315
+`8368c5054725819293a52c4b797b7fd1da8eabf1`. The preparation coordinator validates
+the trusted package binding and all30 artifacts before target acquisition,
+stages/resumes only an exact owned inactive journal, and requires all13 owner
+checks plus configuration/object/retention and zero-provider-send proofs. It does
+not activate services. Fresh November30 restore/Release build passed (zero errors,
+five existing warnings); full1727/1727 across26 projects, including Recovery264/264,
+passed with zero failures/skips, finished `2026-11-30T20:24:51.0098534Z`. Full TRX
+evidence was saved before filtered tests. Format passed with zero changes across
+1305 files (existing workspace-cache warnings); CI/review/merge remain pending.
+Privacy1343 and Markdown160/658 links passed; the official skill validator passed.
+The same branch
+includes owner-requested delivery-skill/policy alignment, not unrelated plugin
+rewrites. No FIN-209 closure or deployment credit is claimed.
+
+PR315 is independently verified merged=true/CLOSED: protected squash
+`8368c5054725819293a52c4b797b7fd1da8eabf1` at `2026-11-22T22:01:20Z`, final
+`57c13c715b9dc9f09fd19ad41b4483295ef3a155`. All five exact-head checks succeeded,
+decoded CI1623/1623 across26 projects with no failures/skips, configured review
+clear and all twelve post-merge Confluence full bodies verified. Evidence below
+predates that merge and remains historical, not the current branch state.
+
+Release-first next step: finish this already implemented preparation contract,
+then implement FIN-278's actual installation execution path, FIN-279's WPF wizard
+and FIN-280's runnable bundle. FIN-207/208/209 integration and approved-host
+qualification stay explicitly pending; do not turn them into false Done states
+or add unrelated backup refinements. No service installation on the owner's PC.
+
+### Deferred Confluence Reconciliation
+
+Last fully synchronized delivery is PR315 (Delivery210/Bootstrap598,
+Architecture175/Security50/Testing68/Deployment138/Release138/Home150/Overview140,
+AI39/TestPlan22/Safety26). After release/deployment reconcile the restore
+preparation contract, release-first policy/skill changes and subsequent actual
+installer deliveries against their final GitHub PR/head/merge/test evidence.
+No new Confluence update or remote Jira transition is claimed during deferral.
+
+### Historical Verification
 
 Latest local verification: full1623/1623 across26, zero failures/skips, finished
 `2026-11-21T13:50:46.6575995Z`; restore/Release build passed (zero errors, four

@@ -6,6 +6,14 @@ ledger; Confluence holds discoverable product, architecture and operational
 summaries. Neither should contradict merged behavior or silently treat a target
 design as deployed functionality.
 
+Owner release-first exception, 2026-11-23: Confluence synchronization is deferred
+until after release and deployment. Keep implementation contracts, progress and
+actual merge/test evidence current in GitHub; list deferred Confluence work in
+`docs/agent/LOCAL_BACKLOG.md` for later reconciliation. Do not wait on unavailable
+Atlassian connections/timeouts or invent remote updates. An uncertain write must
+be read back before a later retry. GitHub CI/review/security and truthful readiness
+remain mandatory; source documentation and financial correctness are not waived.
+
 ## Per-Change Gate
 
 1. Read the relevant GitHub source, code/tests, Jira scope and current Confluence

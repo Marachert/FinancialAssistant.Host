@@ -1,8 +1,30 @@
 # POC Readiness Progress
 
-Last updated: 2026-11-22
+Last updated: 2026-11-30
 
 ## Current Snapshot
+
+Latest verified partial delivery is [PR315](https://github.com/Marachert/FinancialAssistant.Host/pull/315):
+actual protected squash `8368c5054725819293a52c4b797b7fd1da8eabf1` at
+`2026-11-22T22:01:20Z`, final `57c13c715b9dc9f09fd19ad41b4483295ef3a155`, all five
+exact-head checks green, decoded CI1623/1623 across26, no failures/skips and
+completed review without findings. All twelve post-merge Confluence bodies were
+verified before the owner's release-first deferral. No first deployment is claimed.
+
+Current FIN-209 preparation-contract work passed fresh November30 restore/Release
+build (zero errors, five existing warnings) and full1727/1727 tests across26
+projects, including Recovery264/264, with zero failures/skips. Full TRX evidence
+finished `2026-11-30T20:24:51.0098534Z` and was saved before filtered tests.
+Format passed with zero changes across1305 files (existing workspace-cache
+warnings); CI/review/merge remain pending. Privacy1343, Markdown160/658 links and the
+official skill validator passed. It also aligns the
+project delivery skill with deferred Atlassian synchronization and restart-safe
+verification. Keep the POC census unchanged until an actual unique leaf closure.
+The next delivery priority is installation execution, WPF and a runnable Windows
+bundle, not additional nonessential backup refinements. Confluence upkeep is
+deferred until after release/deployment; repository evidence remains current.
+
+The following November21 verification predates PR315 and is retained as history.
 
 Receipt/AI follow-on verification: full restore and Release build passed
 (zero errors, four existing MSBuild cache warnings); full1623/1623 across26
@@ -24,7 +46,7 @@ numerator to 197. No denominator or duplicate rule changed. See
 [local tracking](LOCAL_BACKLOG.md) and [actual merge evidence](LOCAL_DELIVERY_EVIDENCE.json).
 Jira Done and parent transitions remain pending reconciliation, never fabricated.
 
-Latest partial FIN-209 delivery: [PR314](https://github.com/Marachert/FinancialAssistant.Host/pull/314)
+Historical partial FIN-209 delivery: [PR314](https://github.com/Marachert/FinancialAssistant.Host/pull/314)
 is independently verified merged=true/CLOSED, actual protected squash
 `95471121cd6cc720f56dee6a7979ededd9cb7320` at `2026-11-21T13:00:38Z`, final
 `4ab22d2b5b0229e944562310dcbff81138808e52`. All five exact-head checks succeeded;
