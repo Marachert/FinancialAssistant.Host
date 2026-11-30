@@ -8,8 +8,9 @@ quota/request guards and no repeated provider execution. Read-only bounded nativ
 outbox inspection does not advance its maintenance cursor. This is not a common
 all-owner backup, installed acceptance or authorization to enable live providers;
 full local1623/1623 across26 projects passed with zero failures/skips on
-November21, with format/privacy/documentation gates green. CI/review and
-protected delivery of the follow-on remain pending.
+November21, with format/privacy/documentation gates green. PR315 subsequently
+merged as `8368c5054725819293a52c4b797b7fd1da8eabf1` at `2026-11-22T22:01:20Z`,
+all five exact-head checks green and configured review clear.
 
 FIN-285 adds service-owned PostgreSQL workflow adapters on the FIN-274 foundation
 and FIN-277 [protected encrypted receipt objects](windows-native-adapters.md).
