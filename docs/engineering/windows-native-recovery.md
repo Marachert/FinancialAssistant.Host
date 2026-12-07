@@ -46,7 +46,10 @@ Fresh November30 restore/Release build passed (zero errors, five existing warnin
 and full1727/1727 tests across26 projects passed with zero failures/skips, including
 Recovery264/264. Full TRX evidence finished `2026-11-30T20:24:51.0098534Z` and was
 saved before filtered runs. Format passed with zero changes across1305 files,
-with existing workspace-cache warnings; CI and protected delivery remain pending. These
+with existing workspace-cache warnings. PR316 subsequently merged as
+`35ab723bda91cf6e781f920cbd160baada318a6f` at `2026-11-30T20:32:10Z`, final
+`a07fe4c5e7a22d91fd999701246c9c0d50b132b6`, all five exact-head checks green,
+decoded CI1727/1727 across26 and completed configured review without findings. These
 tests exercise ordering, proof drift, faults, cancellation, buffer clearing,
 trusted bindings and exact-owned resume. They do not claim a real all-owner
 restore adapter, SCM operation, cross-resource capture or installed qualification.
