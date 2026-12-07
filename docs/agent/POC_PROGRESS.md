@@ -13,9 +13,11 @@ Confluence synchronization is deferred. No first deployment is claimed.
 
 FIN-278 installation-engine implementation has started from that verified main:
 ordered execution, intent-before-mutation, exact-operation resume, reboot pause
-and an actual protected journal. Final45/45 installer tests passed on Windows on
-December7; full1772/1772 across27 passed with zero failures/skips, finished
-`2026-12-07T17:16:28.9741884Z`. Full restore/Release build passed with zero errors
+and an actual protected journal. Final51/51 installer tests passed on Windows on
+December7; post-review full1778/1778 across27 passed with zero failures/skips, finished
+`2026-12-07T17:49:39.1771975Z`. Six review regressions reproduced and fixed abandoned
+temporary-file accumulation; final scoped build/format passed without build warnings.
+Full restore/Release build passed with zero errors
 and four existing cache warnings. Privacy1350 and Markdown161/661 links passed;
 format passed with zero changes across1316 files (existing workspace-cache warnings).
 CI/review/merge remain pending. Privileged adapters,

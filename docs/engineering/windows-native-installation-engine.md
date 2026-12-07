@@ -48,6 +48,12 @@ storage policy: pre-created local NTFS root with protected ownership/DACL, pinne
 ancestry, no reparse points/hard links, exclusive writer lease and bounded opaque
 filenames. Write-through temporary files are flushed and atomically published;
 readback must equal the intended state. The journal is limited to8192 bytes.
+Reopening allows a bounded64-entry inventory and acquires the exclusive lease
+before removing validated abandoned `.tmp` files. A committed journal plus up to
+63 interrupted-write files can resume without changing the committed bytes or
+other `.object` files. Excess/unsafe entries fail closed; no recursive cleanup or
+deletion of unrelated objects is permitted. The review regression first reproduced
+six failures before this fix; all six passed after the correction.
 
 Version1 JSON contains only operation/installation IDs, approved plan digest,
 completed-step count and pending/reboot flags. Unknown, missing or duplicate
@@ -60,15 +66,18 @@ untrusted UI path or treat a writable file as package approval.
 
 ## Verification And Remaining Work
 
-Final December7 verification passed:45/45 installer tests on Windows, including
+Final December7 verification passed:51/51 installer tests on Windows, including
 actual NTFS journal behavior, cancellation, disabled-service step ordering and
 crash/reboot recovery through synthetic target adapters. Full restore/Release
 build passed with zero errors and four existing MSBuild cache warnings.
 The first core attempt aborted before tests because testhost could not connect;
 the outside-sandbox repeat passed. NuGet vulnerability-data connectivity warnings
 were resolved by a successful free restore, not by disabling auditing.
-Full1772/1772 across27 projects passed with zero failures/skips, finished
-`2026-12-07T17:16:28.9741884Z`. Full TRX evidence was saved before filtered runs.
+Post-review full1778/1778 across27 projects passed with zero failures/skips, finished
+`2026-12-07T17:49:39.1771975Z`. Full TRX evidence was saved before filtered runs.
+Final scoped build passed with zero warnings/errors and scoped format passed.
+The sandbox review-fix run aborted at testhost connection; the approved outside
+sandbox full repeat passed. No aborted run is counted as passed.
 Privacy1350 and Markdown161/661 links passed. Final format passed with zero changes
 across1316 files (existing workspace-cache warnings); CI/review/merge remain
 pending. The earlier December1 baseline1771/27 and format0/1316 predate the final

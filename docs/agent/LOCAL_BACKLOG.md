@@ -53,10 +53,12 @@ improvements must not delay independent free POC implementation.
 
 Current: `codex/fin-278-installation-engine`, based on actual merged PR316
 `35ab723bda91cf6e781f920cbd160baada318a6f`. Initial ordered execution core and
-protected durable journal are implemented; final45/45 installer tests passed on
+protected durable journal are implemented; final51/51 installer tests passed on
 Windows on December7. Full restore/Release build passed (zero errors, four existing
-cache warnings), full1772/1772 across27 passed with zero failures/skips, finished
-`2026-12-07T17:16:28.9741884Z`; full TRX evidence was saved before filtered runs.
+cache warnings), post-review full1778/1778 across27 passed with zero failures/skips,
+finished `2026-12-07T17:49:39.1771975Z`; full TRX evidence was saved before filtered runs.
+Six valid review regressions first failed, then passed after bounded abandoned-temp
+cleanup. Final scoped build/format passed, zero build warnings/errors.
 Privacy1350/Markdown161/661 links passed.
 Format passed with zero changes across1316 files (existing workspace-cache warnings);
 CI/review/merge remain pending.

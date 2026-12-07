@@ -19,7 +19,13 @@ public sealed class WindowsNativeInstallationJournal : IDisposable
     {
         ArgumentNullException.ThrowIfNull(request); NativeInstallationEngine.ValidateRequest(request);
         this.request = request with { };
-        files = new ProtectedDirectory(root, operatorSid, maximumFiles: 10, maximumFileBytes: MaximumBytes);
+        files = new ProtectedDirectory(root, operatorSid, maximumFiles: 64, maximumFileBytes: MaximumBytes);
+        try
+        {
+            foreach (var name in files.ListFiles().Where(name => name.EndsWith(".tmp", StringComparison.Ordinal)))
+            { files.DeleteTemporary(name); }
+        }
+        catch { files.Dispose(); throw Invalid(); }
     }
 
     public async ValueTask<NativeInstallationJournal?> ReadAsync(CancellationToken token = default)

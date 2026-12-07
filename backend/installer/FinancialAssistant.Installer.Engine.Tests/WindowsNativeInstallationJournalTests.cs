@@ -8,6 +8,49 @@ namespace FinancialAssistant.Installer.Engine.Tests;
 
 public sealed class WindowsNativeInstallationJournalTests
 {
+    [Theory]
+    [InlineData(1)]
+    [InlineData(9)]
+    [InlineData(10)]
+    [InlineData(32)]
+    [InlineData(63)]
+    public async Task ReopeningCleansBoundedAbandonedWritesWithoutChangingTheCommittedCheckpoint(int count)
+    {
+        if (!OperatingSystem.IsWindows()) { PlatformGuard(); return; }
+        using var fixture = new Fixture();
+        using (var store = fixture.Open())
+        {
+            await store.WriteAsync(fixture.Initial);
+            await store.WriteAsync(fixture.Initial with { StepPending = true });
+        }
+        var checkpoint = Directory.EnumerateFiles(fixture.Root, "*.object").Single();
+        var before = await File.ReadAllBytesAsync(checkpoint);
+        for (var index = 0; index < count; index++)
+        { await File.WriteAllBytesAsync(Path.Combine(fixture.Root, Guid.NewGuid().ToString("N") + ".tmp"), "abandoned-write"u8.ToArray()); }
+        using var reopened = fixture.Open();
+        Assert.Empty(Directory.EnumerateFiles(fixture.Root, "*.tmp"));
+        Assert.Equal(before, await File.ReadAllBytesAsync(checkpoint));
+        Assert.Equal(fixture.Initial with { StepPending = true }, await reopened.ReadAsync());
+        await reopened.WriteAsync(fixture.Initial with { CompletedSteps = 1 });
+        Assert.Equal(fixture.Initial with { CompletedSteps = 1 }, await reopened.ReadAsync());
+    }
+
+    [Fact]
+    public async Task AbandonedWriteCleanupPreservesOtherObjectsAndReleasesTheLeaseAfterDisposal()
+    {
+        if (!OperatingSystem.IsWindows()) { PlatformGuard(); return; }
+        using var fixture = new Fixture();
+        var other = Path.Combine(fixture.Root, new string('F', 64) + ".object");
+        await File.WriteAllBytesAsync(other, "preserve-this-object"u8.ToArray());
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            await File.WriteAllBytesAsync(Path.Combine(fixture.Root, Guid.NewGuid().ToString("N") + ".tmp"), "abandoned"u8.ToArray());
+            using var store = fixture.Open();
+            Assert.Null(await store.ReadAsync()); Assert.Empty(Directory.EnumerateFiles(fixture.Root, "*.tmp"));
+            Assert.Equal("preserve-this-object"u8.ToArray(), await File.ReadAllBytesAsync(other));
+        }
+    }
+
     [Fact]
     public async Task ActualProtectedJournalSurvivesReopenAndPreventsASecondWriter()
     {
