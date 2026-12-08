@@ -37,8 +37,11 @@ journal (actual merge `2a13cc0b2c29d8220f2ad2d190c10018d9e26425`,
 `2026-12-08T16:18:26Z`, CI2043/27 and review clear). The local OS compatibility
 gate was delivered by PR325 (actual merge `f423ed1db4419ddd3663f6732f45ce5971e5d2b5`,
 `2026-12-08T16:31:00Z`, all five exact-head checks green, CI2066/27 and review
-clear). The machine .NET dependency probe is under verification. The external
-authenticated bootstrap, remaining lifecycle adapters, complete installer and
+clear). The machine .NET dependency probe was delivered by PR326 (actual merge
+`c1decf0fcda38a8af74cc92d983b1802c8e9632b`, `2026-12-08T17:18:29Z`, exact-head
+CI2084/27 and review clear). Work now binds offline .NET packages to the verified
+operation staging lease. The external authenticated bootstrap, executable
+dependency handler, remaining lifecycle adapters, complete installer and
 service activation remain pending.
 The immediate delivery priority is FIN-278's
 installation execution path, then WPF and a runnable bundle. See the

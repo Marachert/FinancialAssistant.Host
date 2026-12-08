@@ -51,14 +51,24 @@ improvements must not delay independent free POC implementation.
 
 ## Active Work
 
-Current: `codex/fin-278-runtime-prerequisites`, based on actual merged PR325.
+Current: `codex/fin-278-offline-runtime-payloads`, based on actual merged PR326.
+Use the existing operation-bound staging lease to verify and hold the three
+allowed .NET installer packages. The installer can copy only the exact signed
+bytes for its own plan, with no package launch or machine mutation.
+Scoped Release build0warnings/0errors and361/361 Windows installer tests passed.
+Full exact-head CI and review pending.
+
+Delivered `codex/fin-278-runtime-prerequisites`, based on actual merged PR325.
 Confirm the machine .NET, ASP.NET Core and Windows Desktop runtimes match the
 signed release family before taking a dependency-complete claim or applying later
 journal steps. Read-only inventory is not installation, package qualification or
 permission to rerun a dependency installer. Scoped restore/Release build passed
 with zero warnings/errors and357/357 Windows installer tests passed. A read-only
 local inventory confirmed the expected .NET8 and .NET10 files and refused .NET9.
-Full exact-head CI and review pending.
+PR326 independently reports merged=true/CLOSED: actual protected squash
+`c1decf0fcda38a8af74cc92d983b1802c8e9632b` at `2026-12-08T17:18:29Z`, final
+`d27495b8f26aa1e6334182542c9d6dce2b3ee668`. All five exact-head checks passed,
+CI2084/2084 across27, zero failures/skips, configured review and final channels clear.
 
 Delivered `codex/fin-278-windows-host-compatibility`, based on actual merged PR324.
 Gate the journaled target on actual Windows build, installation type, native

@@ -165,6 +165,72 @@ public sealed class NativeApplicationPayloadTests(NativeReleaseSigningFixture si
     }
 
     [Theory]
+    [InlineData("package-dotnet-runtime", "missing")]
+    [InlineData("package-aspnet-runtime", "changed")]
+    [InlineData("package-desktop-runtime", "wrong-size")]
+    public async Task RejectsMissingOrMismatchedRuntimeObjectsWithoutLeakingTheLease(string component, string mutation)
+    {
+        if (!OperatingSystem.IsWindows()) { await PlatformGuard(); return; }
+        using var fixture = new Fixture(); var data = PreparedBundle(); var bytes = data.Build(); var plan = await Plan(data, bytes);
+        using var bundle = await fixture.Stage(bytes, plan, data.Clock);
+        var file = RuntimeBlob(fixture, data.Payloads[component]);
+        switch (mutation)
+        {
+            case "missing": File.Delete(file); break;
+            case "changed":
+                var changed = File.ReadAllBytes(file); changed[0] ^= 1; File.WriteAllBytes(file, changed); break;
+            default: File.AppendAllText(file, "extra"); break;
+        }
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Open(bundle, plan, data.Clock));
+        Assert.Null(error.InnerException);
+        Assert.DoesNotContain(fixture.Staging, error.ToString());
+        using var available = new ProtectedDirectory(fixture.Staging, fixture.Sid, 64);
+        Assert.NotEmpty(available.ListFiles());
+    }
+
+    [Fact]
+    public async Task CopiesOnlyTheThreePlanBoundRuntimePackagesFromPinnedFiles()
+    {
+        if (!OperatingSystem.IsWindows()) { await PlatformGuard(); return; }
+        using var fixture = new Fixture(); var data = PreparedBundle(); var bytes = data.Build(); var plan = await Plan(data, bytes);
+        using var bundle = await fixture.Stage(bytes, plan, data.Clock);
+        using var empty = new MemoryStream();
+        await using (var verified = await fixture.Open(bundle, plan, data.Clock))
+        {
+            var roster = new[]
+            {
+                (NativeDotnetPackage.Runtime, "package-dotnet-runtime"),
+                (NativeDotnetPackage.AspNetCore, "package-aspnet-runtime"),
+                (NativeDotnetPackage.WindowsDesktop, "package-desktop-runtime")
+            };
+            await Task.WhenAll(roster.Select(async pair =>
+            {
+                var (package, name) = pair;
+                var expected = data.Payloads[name];
+                var file = RuntimeBlob(fixture, expected);
+                Assert.Throws<IOException>(() => File.OpenWrite(file));
+                Assert.Throws<IOException>(() => File.Delete(file));
+                using var output = new MemoryStream();
+                var copied = await verified.CopyRuntimePackageAsync(package, plan, output);
+                Assert.Equal(name, copied.ComponentId);
+                Assert.Equal("exe", copied.Format);
+                Assert.Equal(expected, output.ToArray());
+                Assert.Equal(Convert.ToHexString(SHA256.HashData(expected)), copied.Sha256);
+            }));
+            var wrong = NativeApprovedInstallationPlan.Create(plan.Release, plan.Request.InstallationId, Guid.NewGuid(),
+                plan.SettingsSha256, data.Clock);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => verified.CopyRuntimePackageAsync(NativeDotnetPackage.Runtime, wrong, empty));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => verified.CopyRuntimePackageAsync((NativeDotnetPackage)99, plan, empty));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                verified.CopyRuntimePackageAsync(NativeDotnetPackage.Runtime, plan, empty, new CancellationToken(true)));
+            data.Clock.Now = plan.Release.ValidUntilUtc;
+            await Assert.ThrowsAsync<InvalidOperationException>(() => verified.CopyRuntimePackageAsync(NativeDotnetPackage.Runtime, plan, empty));
+            Assert.Empty(empty.ToArray());
+        }
+        using var writer = File.OpenWrite(RuntimeBlob(fixture, data.Payloads["package-dotnet-runtime"]));
+    }
+
+    [Theory]
     [InlineData("foreign-marker")]
     [InlineData("missing-marker")]
     [InlineData("altered-last")]
@@ -391,6 +457,8 @@ public sealed class NativeApplicationPayloadTests(NativeReleaseSigningFixture si
 
     private static NativeBundlePayload Payload(string serviceId, byte[] bytes) => new()
     { ComponentId = "service-" + serviceId, Format = "zip", Bytes = bytes.Length, Sha256 = Convert.ToHexString(SHA256.HashData(bytes)) };
+    private static string RuntimeBlob(Fixture fixture, byte[] bytes) =>
+        Path.Combine(fixture.Staging, Convert.ToHexString(SHA256.HashData(bytes)) + ".object");
     private static async Task<NativeApprovedInstallationPlan> Plan(SyntheticNativeBundle data, byte[] bytes) =>
         NativeApprovedInstallationPlan.Create(await data.Release(bytes), Guid.NewGuid(), Guid.NewGuid(), new string('B', 64), data.Clock);
     private static Task PlatformGuard() => Assert.ThrowsAsync<PlatformNotSupportedException>(() =>
