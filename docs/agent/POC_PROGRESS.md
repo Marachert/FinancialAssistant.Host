@@ -4,14 +4,19 @@ Last updated: 2026-12-08
 
 ## Current Snapshot
 
-Latest verified partial delivery is [PR324](https://github.com/Marachert/FinancialAssistant.Host/pull/324):
-actual protected squash `2a13cc0b2c29d8220f2ad2d190c10018d9e26425` at
-`2026-12-08T16:18:26Z`, final `eb31aa1bd6ec217597b06ec7c3d52d799f5502d7`, all five
-exact-head checks green, decoded CI2043/2043 across27, no failures/skips and
+Latest verified partial delivery is [PR325](https://github.com/Marachert/FinancialAssistant.Host/pull/325):
+actual protected squash `f423ed1db4419ddd3663f6732f45ce5971e5d2b5` at
+`2026-12-08T16:31:00Z`, final `977c2773dd874f55945a1d68629686ceca1a19c6`, all five
+exact-head checks green, decoded CI2066/2066 across27, no failures/skips and
 completed review without findings. Final channels were clear.
 Confluence synchronization is deferred. No first deployment is claimed.
 
-Current FIN-278 work adds an offline Windows version and installation-type check
+Current FIN-278 work adds a read-only machine .NET prerequisite check that blocks
+later install steps on missing or unverified runtimes. It does not install or run
+any dependencies. Scoped Windows installer357/357 passed; no closure credit.
+Package installation and an authenticated installer remain open.
+
+Delivered FIN-278 work adds an offline Windows version and installation-type check
 before machine mutation. Scoped Windows installer339/339 passed. It does not
 qualify an installed release.
 

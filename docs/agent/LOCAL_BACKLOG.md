@@ -51,13 +51,25 @@ improvements must not delay independent free POC implementation.
 
 ## Active Work
 
-Current: `codex/fin-278-windows-host-compatibility`, based on actual merged PR324.
+Current: `codex/fin-278-runtime-prerequisites`, based on actual merged PR325.
+Confirm the machine .NET, ASP.NET Core and Windows Desktop runtimes match the
+signed release family before taking a dependency-complete claim or applying later
+journal steps. Read-only inventory is not installation, package qualification or
+permission to rerun a dependency installer. Scoped restore/Release build passed
+with zero warnings/errors and357/357 Windows installer tests passed. A read-only
+local inventory confirmed the expected .NET8 and .NET10 files and refused .NET9.
+Full exact-head CI and review pending.
+
+Delivered `codex/fin-278-windows-host-compatibility`, based on actual merged PR324.
 Gate the journaled target on actual Windows build, installation type, native
 x64 architecture and signed target membership before changing files or services.
 Host lifecycle, prerequisites, resource and installed qualification are pending.
 Scoped restore/build and339/339 installer tests passed on Windows with zero build
 warnings/errors. Format0/1337, ledger22/22, privacy1371, Markdown161/673 passed.
-Full exact-head CI/review pending.
+PR325 independently reports merged=true/CLOSED: actual protected squash
+`f423ed1db4419ddd3663f6732f45ce5971e5d2b5` at `2026-12-08T16:31:00Z`, final
+`977c2773dd874f55945a1d68629686ceca1a19c6`. All five exact-head checks passed,
+CI2066/2066 across27, zero failures/skips, configured review and final channels clear.
 
 PR324 independently reports merged=true/CLOSED: actual protected squash
 `2a13cc0b2c29d8220f2ad2d190c10018d9e26425` at `2026-12-08T16:18:26Z`, final

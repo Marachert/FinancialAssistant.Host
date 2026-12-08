@@ -106,6 +106,8 @@ internal sealed class WindowsNativeInstallationTarget(NativeApprovedInstallation
                     result = await WindowsNativeServiceRegistration.InspectAsync(owner.Plan, receipts, owner.Clock, token);
                     break;
                 case NativeInstallationStep.Dependencies:
+                    result = WindowsNativeDotnetPrerequisites.Confirm(await owner.InspectLifecycleAsync(step, token), owner.Plan.Release.RuntimeTarget, token);
+                    break;
                 case NativeInstallationStep.ProtectedConfiguration:
                 case NativeInstallationStep.OwnedMigrations:
                 case NativeInstallationStep.HealthVerification:
@@ -122,6 +124,8 @@ internal sealed class WindowsNativeInstallationTarget(NativeApprovedInstallation
             await VerifyAsync(token);
             var state = await journal.ReadAsync(token);
             if (state is null || !state.StepPending || state.RebootRequired || state.CompletedSteps != (int)step) { throw Invalid(); }
+            if (step != NativeInstallationStep.Dependencies &&
+                !WindowsNativeDotnetPrerequisites.IsPresent(owner.Plan.Release.RuntimeTarget, token)) { throw Invalid(); }
             switch (step)
             {
                 case NativeInstallationStep.ApplicationFiles:

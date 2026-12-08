@@ -35,8 +35,11 @@ merge `4c6ad3f0a665b147e3a63f288a096c4dd08e4a80`, `2026-12-08T13:08:54Z`,
 CI2031/27 and review clear). PR324 joins their read/apply steps to the protected
 journal (actual merge `2a13cc0b2c29d8220f2ad2d190c10018d9e26425`,
 `2026-12-08T16:18:26Z`, CI2043/27 and review clear). The local OS compatibility
-gate is under verification. The external authenticated bootstrap, remaining
-lifecycle adapters, complete installer and service activation remain pending.
+gate was delivered by PR325 (actual merge `f423ed1db4419ddd3663f6732f45ce5971e5d2b5`,
+`2026-12-08T16:31:00Z`, all five exact-head checks green, CI2066/27 and review
+clear). The machine .NET dependency probe is under verification. The external
+authenticated bootstrap, remaining lifecycle adapters, complete installer and
+service activation remain pending.
 The immediate delivery priority is FIN-278's
 installation execution path, then WPF and a runnable bundle. See the
 [preparation contract](../engineering/windows-native-recovery.md#restore-preparation-contract).
