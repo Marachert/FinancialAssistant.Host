@@ -1,0 +1,285 @@
+using System.Buffers.Binary;
+using System.IO.Compression;
+using System.Security.AccessControl;
+using System.Security.Cryptography;
+using System.Security.Principal;
+using FinancialAssistant.Shared.Hosting;
+using FinancialAssistant.Shared.NativeFiles;
+using Xunit;
+
+namespace FinancialAssistant.Installer.Engine.Tests;
+
+public sealed class NativeApplicationPayloadTests(NativeReleaseSigningFixture signer) : IClassFixture<NativeReleaseSigningFixture>
+{
+    [Fact]
+    public async Task AuthenticatesTheArchiveThenProvidesExactFileBytesAndDigests()
+    {
+        var data = new SyntheticNativeBundle(signer); var plan = await Plan(data, data.Build());
+        var bytes = HostZip("income");
+        using var input = new MemoryStream(bytes, writable: false);
+        using var archive = await NativeServicePayloadArchive.OpenAsync(input, Payload("income", bytes), plan, "income", data.Clock, default);
+        var file = Assert.Single(archive.Files, value => value.RelativePath == "uk/Synthetic.resources.dll");
+        using var output = new MemoryStream();
+        await archive.CopyAsync(file.RelativePath, output, default);
+        Assert.Equal(file.Bytes, output.Length);
+        Assert.Equal(file.Sha256, Convert.ToHexString(SHA256.HashData(output.ToArray())));
+        Assert.Throws<NotSupportedException>(() => ((IList<NativeApplicationFile>)archive.Files).Clear());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => archive.CopyAsync("UK/Synthetic.resources.dll", output, default));
+    }
+
+    [Theory]
+    [InlineData("../foreign.dll")]
+    [InlineData("sub/../foreign.dll")]
+    [InlineData("sub\\foreign.dll")]
+    [InlineData("C:/foreign.dll")]
+    [InlineData("/foreign.dll")]
+    [InlineData("sub//foreign.dll")]
+    [InlineData("foreign.dll:alternate")]
+    [InlineData("NUL.dll")]
+    [InlineData("sub/COM1.dll")]
+    [InlineData("sub/LPT9.dll")]
+    [InlineData("sub /foreign.dll")]
+    [InlineData("sub./foreign.dll")]
+    [InlineData(".env")]
+    [InlineData("FOREIG~1.DLL")]
+    [InlineData("a/b/c/d/e/f/g/h/i.dll")]
+    [InlineData("runtimes/another.exe")]
+    [InlineData("Sub/")]
+    public async Task RejectsWindowsAliasesTraversalAndAdditionalExecutables(string path)
+    {
+        var data = new SyntheticNativeBundle(signer); var plan = await Plan(data, data.Build());
+        var bytes = HostZip("income", extra: [(path, 0)]);
+        await Reject(data, plan, bytes);
+    }
+
+    [Theory]
+    [InlineData("missing-apphost")]
+    [InlineData("missing-dll")]
+    [InlineData("missing-deps")]
+    [InlineData("missing-runtimeconfig")]
+    [InlineData("case-apphost")]
+    [InlineData("case-directory")]
+    [InlineData("duplicate")]
+    [InlineData("case-file")]
+    [InlineData("file-as-directory")]
+    [InlineData("link")]
+    [InlineData("directory-bit")]
+    [InlineData("reparse-bit")]
+    [InlineData("unreadable")]
+    [InlineData("too-many")]
+    [InlineData("noncontiguous-directory")]
+    [InlineData("end-comment")]
+    [InlineData("understated-directory")]
+    [InlineData("too-long")]
+    public async Task RejectsIncompleteAmbiguousOrOversizedFileLayouts(string mutation)
+    {
+        var data = new SyntheticNativeBundle(signer); var plan = await Plan(data, data.Build());
+        (string, int)[] extra = mutation switch
+        {
+            "case-directory" => [("UK/other.dll", 0)],
+            "duplicate" => [("uk/Synthetic.resources.dll", 0)],
+            "case-file" => [("uk/synthetic.Resources.dll", 0)],
+            "file-as-directory" => [("uk", 0)],
+            "link" => [("foreign.dll", 0xA000 << 16)],
+            "directory-bit" => [("foreign.dll", 0x10)],
+            "reparse-bit" => [("foreign.dll", 0x400)],
+            "too-many" => Enumerable.Range(0, NativeServicePayloadArchive.MaximumFiles).Select(i => ($"lib{i:D4}.dll", 0)).ToArray(),
+            "too-long" => [(new string('x', 113) + ".dll", 0)],
+            _ => []
+        };
+        var bytes = mutation == "unreadable" ? [1, 2, 3] : HostZip("income", mutation, extra);
+        if (mutation == "end-comment")
+        {
+            bytes = [.. bytes, 65];
+            BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(bytes.Length - 3), 1);
+        }
+        if (mutation is "noncontiguous-directory" or "understated-directory")
+        {
+            var info = bytes.AsSpan(bytes.Length - 22).ToArray();
+            var size = BinaryPrimitives.ReadUInt32LittleEndian(info.AsSpan(12));
+            if (mutation == "noncontiguous-directory") { BinaryPrimitives.WriteUInt32LittleEndian(info.AsSpan(12), size - 1); }
+            else
+            {
+                BinaryPrimitives.WriteUInt16LittleEndian(info.AsSpan(8), 4);
+                BinaryPrimitives.WriteUInt16LittleEndian(info.AsSpan(10), 4);
+            }
+            info.CopyTo(bytes, bytes.Length - 22);
+        }
+        await Reject(data, plan, bytes);
+    }
+
+    [Theory]
+    [InlineData("hash")]
+    [InlineData("length")]
+    [InlineData("service")]
+    [InlineData("format")]
+    [InlineData("writeable")]
+    [InlineData("expired")]
+    public async Task RejectsMisboundOrUntrustedSourceAndReleasesIt(string mutation)
+    {
+        var data = new SyntheticNativeBundle(signer); var plan = await Plan(data, data.Build()); var bytes = HostZip("income");
+        var payload = Payload("income", bytes);
+        payload = mutation switch
+        {
+            "hash" => payload with { Sha256 = new string('A', 64) },
+            "length" => payload with { Bytes = payload.Bytes + 1 },
+            "service" => payload with { ComponentId = "service-audit" },
+            "format" => payload with { Format = "exe" },
+            _ => payload
+        };
+        if (mutation == "expired") { data.Clock.Now = plan.Release.ValidUntilUtc; }
+        using var input = new MemoryStream(bytes, writable: mutation == "writeable");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => NativeServicePayloadArchive.OpenAsync(input, payload, plan, "income", data.Clock, default));
+        Assert.False(input.CanRead);
+    }
+
+    [Fact]
+    public async Task HoldsAllFifteenVerifiedStagingFilesAndSupportsSerializedCopies()
+    {
+        if (!OperatingSystem.IsWindows()) { await PlatformGuard(); return; }
+        using var fixture = new Fixture(); var data = PreparedBundle(); var bundleBytes = data.Build();
+        var plan = await Plan(data, bundleBytes);
+        using var bundle = await fixture.Stage(bundleBytes, plan, data.Clock);
+        var verified = await fixture.Open(bundle, plan, data.Clock);
+        try
+        {
+            Assert.Equal(15, verified.Files.Count);
+            foreach (var service in NativeServiceCatalog.Services) { Assert.Equal(5, verified.Files[service.Id].Count); }
+            var blob = fixture.Blob(Payload("income", data.Payloads["service-income"]));
+            Assert.Throws<IOException>(() => File.OpenWrite(blob));
+            var artifact = NativeServiceCatalog.Get("income").ExecutableName;
+            using var first = new MemoryStream(); using var second = new MemoryStream();
+            await Task.WhenAll(verified.CopyFileAsync("income", artifact, first), verified.CopyFileAsync("income", artifact, second));
+            Assert.Equal(first.ToArray(), second.ToArray());
+            data.Clock.Now = plan.Release.ValidUntilUtc;
+            var before = first.Length;
+            await Assert.ThrowsAsync<InvalidOperationException>(() => verified.CopyFileAsync("income", artifact, first));
+            Assert.Equal(before, first.Length);
+        }
+        finally { await verified.DisposeAsync(); }
+        await verified.DisposeAsync();
+        using var destination = new MemoryStream();
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => verified.CopyFileAsync("income", "nope", destination));
+        using var reopened = new ProtectedDirectory(fixture.Staging, fixture.Sid, 64);
+        Assert.NotEmpty(reopened.ListFiles());
+    }
+
+    [Theory]
+    [InlineData("foreign-marker")]
+    [InlineData("missing-marker")]
+    [InlineData("altered-last")]
+    [InlineData("missing-last")]
+    [InlineData("invalid-last-layout")]
+    [InlineData("cancelled")]
+    public async Task DoesNotReturnAPartialRosterAndReleasesLeases(string mutation)
+    {
+        if (!OperatingSystem.IsWindows()) { await PlatformGuard(); return; }
+        using var fixture = new Fixture(); var last = NativeServiceCatalog.Services[^1].Id;
+        var data = PreparedBundle(); var key = "service-" + last;
+        if (mutation == "invalid-last-layout") { data.Payloads[key] = HostZip(last, "missing-deps"); }
+        var bytes = data.Build(); var plan = await Plan(data, bytes);
+        using var bundle = await fixture.Stage(bytes, plan, data.Clock);
+        var file = fixture.Blob(Payload(last, data.Payloads[key]));
+        if (mutation == "missing-last") { File.Delete(file); }
+        if (mutation == "altered-last") { var changed = File.ReadAllBytes(file); changed[0] ^= 1; File.WriteAllBytes(file, changed); }
+        var marker = Path.Combine(fixture.Staging, WindowsNativeBundleStager.MarkerName);
+        if (mutation == "missing-marker") { File.Delete(marker); }
+        if (mutation == "foreign-marker")
+        { plan = NativeApprovedInstallationPlan.Create(plan.Release, plan.Request.InstallationId, Guid.NewGuid(), plan.SettingsSha256, data.Clock); }
+        if (mutation == "cancelled")
+        {
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => fixture.Open(bundle, plan, data.Clock, new CancellationToken(true)));
+        }
+        else
+        {
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Open(bundle, plan, data.Clock));
+            Assert.Null(error.InnerException); Assert.DoesNotContain(fixture.Staging, error.ToString());
+        }
+        using var target = new ProtectedDirectory(fixture.Staging, fixture.Sid, 64);
+        Assert.NotEmpty(target.ListFiles());
+    }
+
+    private SyntheticNativeBundle PreparedBundle()
+    {
+        var result = new SyntheticNativeBundle(signer);
+        foreach (var service in NativeServiceCatalog.Services) { result.Payloads["service-" + service.Id] = HostZip(service.Id); }
+        return result;
+    }
+
+    private static async Task Reject(SyntheticNativeBundle data, NativeApprovedInstallationPlan plan, byte[] bytes)
+    {
+        using var source = new MemoryStream(bytes, writable: false);
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            NativeServicePayloadArchive.OpenAsync(source, Payload("income", bytes), plan, "income", data.Clock, default));
+        Assert.Null(error.InnerException);
+        Assert.False(source.CanRead);
+    }
+
+    private static NativeBundlePayload Payload(string serviceId, byte[] bytes) => new()
+    { ComponentId = "service-" + serviceId, Format = "zip", Bytes = bytes.Length, Sha256 = Convert.ToHexString(SHA256.HashData(bytes)) };
+    private static async Task<NativeApprovedInstallationPlan> Plan(SyntheticNativeBundle data, byte[] bytes) =>
+        NativeApprovedInstallationPlan.Create(await data.Release(bytes), Guid.NewGuid(), Guid.NewGuid(), new string('B', 64), data.Clock);
+    private static Task PlatformGuard() => Assert.ThrowsAsync<PlatformNotSupportedException>(() =>
+        WindowsNativeApplicationPayloads.OpenAsync(null!, null!, "", ""));
+
+    private static byte[] HostZip(string id, string? mutation = null, (string Path, int Attributes)[]? extra = null)
+    {
+        using var output = new MemoryStream();
+        var executable = NativeServiceCatalog.Get(id).ExecutableName;
+        var assembly = executable[..^4];
+        using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            if (mutation != "missing-apphost") { Add(mutation == "case-apphost" ? executable.ToUpperInvariant() : executable); }
+            if (mutation != "missing-dll") { Add(assembly + ".dll"); }
+            if (mutation != "missing-deps") { Add(assembly + ".deps.json"); }
+            if (mutation != "missing-runtimeconfig") { Add(assembly + ".runtimeconfig.json"); }
+            Add("uk/Synthetic.resources.dll");
+            foreach (var (path, attributes) in extra ?? []) { Add(path, attributes); }
+            void Add(string path, int attributes = 0)
+            {
+                var entry = zip.CreateEntry(path);
+                entry.ExternalAttributes = attributes;
+                using var stream = entry.Open(); stream.Write("synthetic-host-file"u8);
+            }
+        }
+        return output.ToArray();
+    }
+
+    private sealed class Fixture : IDisposable
+    {
+        private readonly string root;
+        private string Cache => Path.Combine(root, "cache");
+        public string Staging => Path.Combine(root, "staging");
+        public string Sid { get; }
+        public Fixture()
+        {
+            if (!OperatingSystem.IsWindows()) { throw new PlatformNotSupportedException(); }
+            var repository = new DirectoryInfo(AppContext.BaseDirectory);
+            while (!File.Exists(Path.Combine(repository.FullName, "FinancialAssistant.Backend.sln")))
+            { repository = repository.Parent ?? throw new DirectoryNotFoundException(); }
+            root = Path.Combine(repository.FullName, ".codex-runtime", "application-payloads", Guid.NewGuid().ToString("N"));
+            using var identity = WindowsIdentity.GetCurrent(); var owner = identity.User ?? throw new InvalidOperationException();
+            Sid = owner.Value;
+            foreach (var path in new[] { Cache, Staging })
+            {
+                Directory.CreateDirectory(path);
+                var acl = new DirectorySecurity(); acl.SetAccessRuleProtection(true, false); acl.SetOwner(owner);
+                acl.AddAccessRule(new FileSystemAccessRule(owner, FileSystemRights.FullControl,
+                    InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+                new DirectoryInfo(path).SetAccessControl(acl);
+            }
+        }
+        public string Blob(NativeBundlePayload payload) => Path.Combine(Staging, payload.Sha256 + ".object");
+        public async Task<WindowsNativeVerifiedBundle> Stage(byte[] bytes, NativeApprovedInstallationPlan plan, TimeProvider clock)
+        {
+            await File.WriteAllBytesAsync(Path.Combine(Cache, plan.Release.BundleSha256 + ".object"), bytes);
+            var bundle = await WindowsNativeVerifiedBundle.OpenAsync(plan.Release, Cache, Sid, clock);
+            try { await WindowsNativeBundleStager.StageAsync(bundle, plan, Staging, Sid, clock); return bundle; }
+            catch { bundle.Dispose(); throw; }
+        }
+        public Task<WindowsNativeApplicationPayloads> Open(WindowsNativeVerifiedBundle bundle, NativeApprovedInstallationPlan plan,
+            TimeProvider clock, CancellationToken token = default) =>
+            WindowsNativeApplicationPayloads.OpenAsync(bundle, plan, Staging, Sid, clock, token);
+        public void Dispose() { Directory.Delete(root, recursive: true); }
+    }
+}

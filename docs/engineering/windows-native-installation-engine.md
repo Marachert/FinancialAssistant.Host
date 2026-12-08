@@ -253,9 +253,55 @@ write can still leave an ambiguous service, intentionally requiring recovery.
 The scoped Release build passed with zero warnings/errors. Windows installer
 tests passed242/242, including20 new cases using actual NTFS receipts and
 synthetic SCM effects; they do not invoke CreateServiceW on the owner's machine.
-Full format0/1330, ledger22/22, privacy1364 and Markdown161/666 passed. Full CI
-and review are pending. WPF/elevation, application files, activation and
+Full format0/1330, ledger22/22, privacy1364 and Markdown161/666 passed. PR321
+independently reports merged=true/CLOSED as `7216d3d663899de05767e6b34b5ff5fea55658db`
+at `2026-12-08T12:11:24Z`, final `5d1534cec4f02b3a1d0efeb5ce193a5b2bf4646d`;
+all five exact-head checks passed, CI1969/27, review without findings and
+final channels clear. WPF/elevation, application files, activation and
 installed qualification are not implemented or proven by this increment.
+
+## Verified Service Application Files
+
+The application source reader requires the exact signed bundle and operation
+marker from protected staging. It opens and pins all fifteen service archives
+through the existing NTFS lease, rechecks the nested archive hashes against the
+bundle metadata and validates the entire roster before exposing any file. Failed
+or cancelled opens release all acquired handles. A successful reader owns the
+handles until async disposal and serializes access to its ZIP streams.
+
+Each service ZIP must contain its canonical apphost, assembly, dependency
+manifest and runtime configuration with exact root names. Paths are bounded
+ASCII relative paths with forward-slash delimiters and at most eight segments
+and 112 characters. Explicit directory entries, alternate data streams,
+device/short-name aliases, duplicate or case-conflicting entries and parent
+directories, nonregular entries and other EXEs are refused. Bounds are 1024
+files and 512 MiB expanded per archive, 256 MiB per ZIP or file, and 4 GiB
+expanded across the roster. Before ZIP entry objects are allocated, scan the
+fixed headers of a contiguous central directory: single disk, ZIP32, no archive
+comment, at most 1 MiB of directory bytes and exactly the declared bounded record
+count. Encrypted entries are refused. Sizes and hashes are computed by bounded streaming
+before use and verified again when copied to a caller-owned temporary stream.
+See [the .NET ZIP safety guidance](https://learn.microsoft.com/en-us/dotnet/standard/io/zip-tar-best-practices)
+and [Windows naming rules](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file).
+
+The reader never chooses destination paths, publishes to Program Files or
+invokes a host. The future authenticated publisher must own destination ACLs,
+pin destination ancestry, atomically publish verified files without overwrite
+and discard uncommitted bytes after errors. File names and hashes alone do not
+qualify actual PE publishers, framework/runtime compatibility or execution.
+This scope does not validate nested third-party or WPF/admin asset layouts.
+
+Final local full restore and Release build passed (zero errors, five existing
+warnings). The initial Windows installer run rejected the incorrect digest with
+an inconsistent exception type; the reader now sanitizes failures and preserves
+cancellation. Final full2015/2015 across27 projects passed with zero failures/skips,
+including288/288 installer tests (46 new cases). Full TRX summary was saved before
+filtered tests. Format0/1333, ledger22/22, privacy1367 and Markdown161/668 passed.
+The valid ZIP metadata review finding reproduced two failures before the
+bounded central-directory scan. Post-fix scoped Windows291/291 and scoped build
+with zero warnings/errors passed; final full format0/1333 passed. Updated exact-head
+CI and review are required; the full local2015 result predates the review fix.
+Installed validation is separate.
 
 ## Verification And Remaining Work
 

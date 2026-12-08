@@ -4,16 +4,22 @@ Last updated: 2026-12-08
 
 ## Current Snapshot
 
-Latest verified partial delivery is [PR320](https://github.com/Marachert/FinancialAssistant.Host/pull/320):
-actual protected squash `117b847b41d49d9b7d7c0eddbdb0aee1b292f558` at
-`2026-12-08T11:53:31Z`, final `913e9defa0253218de88a2c7587094c4eddec9ee`, all five
-exact-head checks green, decoded CI1949/1949 across27, no failures/skips and
+Latest verified partial delivery is [PR321](https://github.com/Marachert/FinancialAssistant.Host/pull/321):
+actual protected squash `7216d3d663899de05767e6b34b5ff5fea55658db` at
+`2026-12-08T12:11:24Z`, final `5d1534cec4f02b3a1d0efeb5ce193a5b2bf4646d`, all five
+exact-head checks green, decoded CI1969/1969 across27, no failures/skips and
 completed review without findings. All final review channels were clear.
 Confluence synchronization is deferred. No first deployment is claimed.
 
-Current FIN-278 work implements guarded creation of disabled registrations, with
+Current FIN-278 work verifies application payload layouts and file bytes from
+the protected staging directory. Local Windows verification passed: 2015/2015
+tests across27 projects before review, including288 installer tests. The final
+ZIP directory check passed scoped Windows291/291. It does not publish or
+run installed files. GitHub CI/review/merge are pending.
+
+Delivered FIN-278 work implements guarded creation of disabled registrations, with
 protected intent and readback evidence. Local scoped Windows tests242/242 passed
-using synthetic SCM changes. Full CI/review, authenticated integration and actual
+using synthetic SCM changes. CI/review passed as PR321. Authenticated integration and actual
 installed acceptance remain pending; no task closure credit.
 
 Delivered FIN-278 work adds actual read-only Windows SCM inspection and a disabled
