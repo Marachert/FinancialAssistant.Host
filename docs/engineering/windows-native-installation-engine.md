@@ -276,7 +276,10 @@ and 112 characters. Explicit directory entries, alternate data streams,
 device/short-name aliases, duplicate or case-conflicting entries and parent
 directories, nonregular entries and other EXEs are refused. Bounds are 1024
 files and 512 MiB expanded per archive, 256 MiB per ZIP or file, and 4 GiB
-expanded across the roster. Sizes and hashes are computed by bounded streaming
+expanded across the roster. Before ZIP entry objects are allocated, scan the
+fixed headers of a contiguous central directory: single disk, ZIP32, no archive
+comment, at most 1 MiB of directory bytes and exactly the declared bounded record
+count. Encrypted entries are refused. Sizes and hashes are computed by bounded streaming
 before use and verified again when copied to a caller-owned temporary stream.
 See [the .NET ZIP safety guidance](https://learn.microsoft.com/en-us/dotnet/standard/io/zip-tar-best-practices)
 and [Windows naming rules](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file).
@@ -294,7 +297,11 @@ an inconsistent exception type; the reader now sanitizes failures and preserves
 cancellation. Final full2015/2015 across27 projects passed with zero failures/skips,
 including288/288 installer tests (46 new cases). Full TRX summary was saved before
 filtered tests. Format0/1333, ledger22/22, privacy1367 and Markdown161/668 passed.
-CI/review and installed validation are separate.
+The valid ZIP metadata review finding reproduced two failures before the
+bounded central-directory scan. Post-fix scoped Windows291/291 and scoped build
+with zero warnings/errors passed; final full format0/1333 passed. Updated exact-head
+CI and review are required; the full local2015 result predates the review fix.
+Installed validation is separate.
 
 ## Verification And Remaining Work
 

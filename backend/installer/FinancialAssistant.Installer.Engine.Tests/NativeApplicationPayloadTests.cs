@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
@@ -66,6 +67,9 @@ public sealed class NativeApplicationPayloadTests(NativeReleaseSigningFixture si
     [InlineData("reparse-bit")]
     [InlineData("unreadable")]
     [InlineData("too-many")]
+    [InlineData("noncontiguous-directory")]
+    [InlineData("end-comment")]
+    [InlineData("understated-directory")]
     [InlineData("too-long")]
     public async Task RejectsIncompleteAmbiguousOrOversizedFileLayouts(string mutation)
     {
@@ -84,6 +88,23 @@ public sealed class NativeApplicationPayloadTests(NativeReleaseSigningFixture si
             _ => []
         };
         var bytes = mutation == "unreadable" ? [1, 2, 3] : HostZip("income", mutation, extra);
+        if (mutation == "end-comment")
+        {
+            bytes = [.. bytes, 65];
+            BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(bytes.Length - 3), 1);
+        }
+        if (mutation is "noncontiguous-directory" or "understated-directory")
+        {
+            var info = bytes.AsSpan(bytes.Length - 22).ToArray();
+            var size = BinaryPrimitives.ReadUInt32LittleEndian(info.AsSpan(12));
+            if (mutation == "noncontiguous-directory") { BinaryPrimitives.WriteUInt32LittleEndian(info.AsSpan(12), size - 1); }
+            else
+            {
+                BinaryPrimitives.WriteUInt16LittleEndian(info.AsSpan(8), 4);
+                BinaryPrimitives.WriteUInt16LittleEndian(info.AsSpan(10), 4);
+            }
+            info.CopyTo(bytes, bytes.Length - 22);
+        }
         await Reject(data, plan, bytes);
     }
 

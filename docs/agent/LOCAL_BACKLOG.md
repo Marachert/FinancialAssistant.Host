@@ -58,7 +58,9 @@ Protected destination publication and the authenticated installer remain pending
 Full local restore/Release build passed (zero errors, five existing warnings).
 2015/2015 tests passed across27 projects, zero failures/skips, including288
 installer tests on Windows. Format0/1333, ledger22/22, privacy1367 and Markdown
-161/668 passed. Full TRX summary saved before filtered verification. CI/review pending.
+161/668 passed. Full TRX summary saved before filtered verification. After review,
+the ZIP directory bounds fix passed scoped Windows291/291 and full format0/1333.
+The earlier full local2015 result predates that fix; updated full CI/review pending.
 
 PR321 independently reports merged=true/CLOSED: actual protected squash
 `7216d3d663899de05767e6b34b5ff5fea55658db` at `2026-12-08T12:11:24Z`, final

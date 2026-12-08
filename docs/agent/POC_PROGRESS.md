@@ -13,7 +13,8 @@ Confluence synchronization is deferred. No first deployment is claimed.
 
 Current FIN-278 work verifies application payload layouts and file bytes from
 the protected staging directory. Local Windows verification passed: 2015/2015
-tests across27 projects, including288 installer tests. It does not publish or
+tests across27 projects before review, including288 installer tests. The final
+ZIP directory check passed scoped Windows291/291. It does not publish or
 run installed files. GitHub CI/review/merge are pending.
 
 Delivered FIN-278 work implements guarded creation of disabled registrations, with

@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.IO.Compression;
 using FinancialAssistant.Shared.Hosting;
 using FinancialAssistant.Shared.NativeFiles;
@@ -12,6 +13,7 @@ internal sealed class NativeServicePayloadArchive : IDisposable
     internal const int MaximumFiles = 1024;
     internal const long MaximumArchiveBytes = 256L * 1024 * 1024;
     internal const long MaximumExpandedBytes = 512L * 1024 * 1024;
+    private const int MaximumDirectoryBytes = 1024 * 1024;
     private readonly ZipArchive archive;
     private readonly IReadOnlyDictionary<string, NativeApplicationFile> files;
 
@@ -40,6 +42,7 @@ internal sealed class NativeServicePayloadArchive : IDisposable
             source.Position = 0;
             await NativeStreamIntegrity.VerifyAsync(source, payload.Bytes, Convert.FromHexString(payload.Sha256), token: token);
             NativeBundleArchive.Check(plan.Release, clock, token);
+            await CheckDirectoryBoundsAsync(source, token);
             source.Position = 0;
             archive = new ZipArchive(source, ZipArchiveMode.Read);
             if (archive.Entries.Count is < 4 or > MaximumFiles) { throw Invalid(); }
@@ -100,6 +103,40 @@ internal sealed class NativeServicePayloadArchive : IDisposable
         if (!files.TryGetValue(relativePath, out var file)) { throw Invalid(); }
         using var input = archive.GetEntry(file.RelativePath)!.Open();
         await NativeStreamIntegrity.VerifyAsync(input, file.Bytes, Convert.FromHexString(file.Sha256), destination, token);
+    }
+
+    // Service archives fit ZIP32. Bound actual central-directory records before ZipArchive allocates entry objects.
+    private static async Task CheckDirectoryBoundsAsync(Stream source, CancellationToken token)
+    {
+        const int endSize = 22, headerSize = 46;
+        var end = source.Length - endSize;
+        if (end < 0) { throw Invalid(); }
+        var record = new byte[headerSize];
+        source.Position = end;
+        await source.ReadExactlyAsync(record.AsMemory(0, endSize), token);
+        var expected = UInt16(10);
+        var bytes = UInt32(12);
+        var directory = (long)UInt32(16);
+        if (UInt32(0) != 0x06054B50 || UInt16(4) != 0 || UInt16(6) != 0 || UInt16(20) != 0 ||
+            UInt16(8) != expected || expected is < 4 or > MaximumFiles || bytes > MaximumDirectoryBytes ||
+            end - directory != bytes) { throw Invalid(); }
+        var actual = 0;
+        for (var position = directory; position < end;)
+        {
+            token.ThrowIfCancellationRequested();
+            if (++actual > expected || end - position < headerSize) { throw Invalid(); }
+            source.Position = position;
+            await source.ReadExactlyAsync(record, token);
+            if (UInt32(0) != 0x02014B50 || UInt16(28) is < 1 or > 112 || UInt16(34) != 0 ||
+                UInt32(20) == uint.MaxValue || UInt32(24) == uint.MaxValue || UInt32(42) >= directory ||
+                (UInt16(8) & 1) != 0) { throw Invalid(); }
+            position += headerSize + UInt16(28) + UInt16(30) + UInt16(32);
+            if (position > end) { throw Invalid(); }
+        }
+        if (actual != expected) { throw Invalid(); }
+
+        ushort UInt16(int offset) => BinaryPrimitives.ReadUInt16LittleEndian(record.AsSpan(offset));
+        uint UInt32(int offset) => BinaryPrimitives.ReadUInt32LittleEndian(record.AsSpan(offset));
     }
 
     private static void ValidatePath(string path)
