@@ -51,8 +51,29 @@ improvements must not delay independent free POC implementation.
 
 ## Active Work
 
-Current: `codex/fin-278-installation-engine`, based on actual merged PR316
-`35ab723bda91cf6e781f920cbd160baada318a6f`. Initial ordered execution core and
+Current: `codex/fin-278-qualified-plan`, based on actual merged PR317
+`b8d37f0752fe55a812fa6011857fa1ca65e61bcb`. Offline signed release-lock validation
+and exact operation/settings binding are implemented with protected pinned-byte
+verification, not archive extraction or execution. Scoped131/131 passed on Windows,
+full1858/1858 across27 passed with zero failures/skips, finished
+`2026-12-08T06:29:19.7285723Z`. Restore/full Release build passed (zero errors,
+five existing warnings); final scoped build0warnings/0errors and tests passed
+after a whitespace-only correction. Privacy1355/Markdown161/663 links passed;
+final format passed with zero changes across1321 files (existing workspace-cache
+warnings). CI/review/merge remain pending. The design inventory remains
+unqualified and is never execution input. Synthetic net10.0 metadata tests do
+not migrate the actual application: supported runtime delivery stays in FIN-280.
+
+PR317 independently reports merged=true/CLOSED: actual protected squash
+`b8d37f0752fe55a812fa6011857fa1ca65e61bcb` at `2026-12-08T05:47:52Z`, final
+`6915e41a9dae1f72ebe290b5e9013f520f2a2eeb`. All five exact-head checks passed,
+decoded CI1778/1778 across27, zero failures/skips, configured re-review clear.
+The valid P2 was reproduced by six failing regressions, fixed, answered with
+commit/test/green-CI evidence and resolved only after green; final channels clear.
+Confluence is deferred and Jira reconciliation remains pending, not fabricated.
+FIN-278 stays locally In Progress; no closure or installed acceptance credit.
+
+The delivered initial ordered execution core and
 protected durable journal are implemented; final51/51 installer tests passed on
 Windows on December7. Full restore/Release build passed (zero errors, four existing
 cache warnings), post-review full1778/1778 across27 passed with zero failures/skips,
@@ -61,7 +82,7 @@ Six valid review regressions first failed, then passed after bounded abandoned-t
 cleanup. Final scoped build/format passed, zero build warnings/errors.
 Privacy1350/Markdown161/661 links passed.
 Format passed with zero changes across1316 files (existing workspace-cache warnings);
-CI/review/merge remain pending.
+CI/review/merge subsequently passed as PR317.
 The engine accepts only fixed step identifiers, records intent before mutation,
 inspects actual owned state before retry, pauses for reboot and never activates
 services. Concrete authenticated elevated Windows/package adapters, qualified

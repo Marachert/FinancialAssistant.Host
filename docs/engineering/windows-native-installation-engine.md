@@ -64,6 +64,71 @@ Secrets, identity details, paths, command lines and provider payloads are absent
 The elevated adapter must supply the trusted root/SID, never accept an arbitrary
 untrusted UI path or treat a writable file as package approval.
 
+## Qualified Release And Plan Gate
+
+The follow-on `codex/fin-278-qualified-plan` increment is implemented and under
+verification, not yet a delivered installer. `NativeQualifiedReleaseVerifier`
+uses Microsoft IdentityModel JsonWebTokens8.19.1, with an offline directly pinned
+RSA public key. Bootstrap supplies SubjectPublicKeyInfo and its independent SHA256;
+neither can come from the imported archive/token. RSA3072/4096, RS256, exact
+`fa-native-release+jwt` type, qualification issuer and installer audience are
+mandatory. No discovery, remote key fetch or financial access-token reuse occurs.
+See [Microsoft's validator contract](https://learn.microsoft.com/en-us/dotnet/api/microsoft.identitymodel.jsonwebtokens.jsonwebtokenhandler.validatetokenasync).
+
+Only the signed `qualified-native-release` schema is accepted, not the FIN-272
+design inventory or unqualified publish candidate. Strict bounded JSON rejects
+missing/unknown/duplicate fields, wrong types and ambiguous claims. UTC not-before,
+issued-at and expiry are checked with zero skew and at most30 days of validity.
+The manifest binds qualification/release/application identity, NSIS/win-x64,
+one safe bundle basename, byte length/SHA256, all three supported targets and the
+exact30 components (15 service hosts, 12 native packages and 3 application assets).
+Complete offline delivery/data retention must be true; automatic downloads,
+spending, external providers and shared-dependency removal must be false.
+
+Independent conservative exclusive runtime release cutoffs are enforced for
+net8.0 (2026-11-10) and net10.0 (2028-11-14), based on the
+[Microsoft support policy](https://dotnet.microsoft.com/en-us/platform/support/policy).
+Signed archive claims cannot extend these dates. Current .NET8 development code
+has NOT been migrated by synthetic net10.0 manifest tests: FIN-280 must deliver
+and qualify the actual supported-runtime payload before release. Other runtime
+families/format changes need an explicit reviewed policy update, not auto-upgrade.
+
+`NativeApprovedInstallationPlan` deterministically hashes the signed token digest,
+installation/operation IDs and exact approved settings digest into the engine's
+request. Expired/future approvals and invalid identifiers/digests are refused.
+This binds metadata; it does not prove operator consent, identity, ownership or
+elevation. The trusted target must independently verify those and the actual
+settings before each machine operation. No production signing/trust keys or
+qualified release are supplied by these tests.
+
+`WindowsNativeVerifiedBundle` then verifies actual cache bytes through the
+existing protected local NTFS directory policy. It opens the digest-named `.object`
+read-only, with exact signed length, no links/untrusted ACLs and an exclusive cache
+lease; hashes the held stream, rechecks expiry/cancellation and rewinds it.
+Write/delete replacement is denied while the handle remains open. Consumers must
+keep the lease and use that stream, never reopen a path after verification.
+`ProtectedDirectory.OpenRead` has a separate8GiB streaming cap; existing buffered
+read/write bounds remain unchanged. No whole-bundle memory allocation is required.
+
+`PayloadBytesVerified=true` means only length/hash of that pinned file. Archive
+contents/extraction, payload qualification, authenticated elevation/IPC, machine
+execution and installed readiness are NOT inferred: `ArchiveContentsVerified`,
+`ExecutionAuthorized` and `Installed` stay false. Unsafe archive handling cannot
+be skipped merely because metadata or a file digest verified. Root/SID selection
+belongs to the trusted adapter, not arbitrary untrusted UI paths.
+
+Scoped build passed with zero warnings/errors and131/131 installer tests passed
+on Windows on December8, including69 new signature/plan cases and11 protected-file
+cases. Tests use ephemeral synthetic signing keys/files only. Linux exercises the
+native-file unsupported-platform guards, not NTFS acceptance. Full restore/Release
+build passed (zero errors, five existing warnings); full1858/1858 across27 passed,
+zero failures/skips, finished `2026-12-08T06:29:19.7285723Z`. Full TRX summary was
+saved before filtered runs. Final scoped build0warnings/0errors and131/131 tests
+passed again after a whitespace-only format correction. Privacy1355 and
+Markdown161/663 links passed. Final format passed with zero changes across1321
+files (existing workspace-cache warnings); CI/review/merge remain pending for this
+increment. FIN-278 stays open.
+
 ## Verification And Remaining Work
 
 Final December7 verification passed:51/51 installer tests on Windows, including
@@ -79,8 +144,13 @@ Final scoped build passed with zero warnings/errors and scoped format passed.
 The sandbox review-fix run aborted at testhost connection; the approved outside
 sandbox full repeat passed. No aborted run is counted as passed.
 Privacy1350 and Markdown161/661 links passed. Final format passed with zero changes
-across1316 files (existing workspace-cache warnings); CI/review/merge remain
-pending. The earlier December1 baseline1771/27 and format0/1316 predate the final
+across1316 files (existing workspace-cache warnings). PR317 was independently
+verified merged=true/CLOSED: actual protected squash
+`b8d37f0752fe55a812fa6011857fa1ca65e61bcb` at `2026-12-08T05:47:52Z`, final
+`6915e41a9dae1f72ebe290b5e9013f520f2a2eeb`. All five exact-head checks and
+configured re-review passed, decoded CI1778/27, final channels clear. The valid
+abandoned-write finding was answered and resolved only after green CI.
+The earlier December1 baseline1771/27 and format0/1316 predate the final
 ordering regression and remain historical evidence, not the current final result.
 Linux CI exercises the native store's unsupported-platform guard, not NTFS behavior.
 
