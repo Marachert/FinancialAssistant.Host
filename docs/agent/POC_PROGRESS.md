@@ -4,14 +4,18 @@ Last updated: 2026-12-08
 
 ## Current Snapshot
 
-Latest verified partial delivery is [PR327](https://github.com/Marachert/FinancialAssistant.Host/pull/327):
-actual protected squash `6a3cee3514066b389dd479322b2660437cbf96b8` at
-`2026-12-08T17:28:09Z`, final `b056e4115ce2756154f2c17ca8c9216281419091`, all five
-exact-head checks green, decoded CI2088/2088 across27, no failures/skips and
+Latest verified partial delivery is [PR328](https://github.com/Marachert/FinancialAssistant.Host/pull/328):
+actual protected squash `90410f45a3726e4fdac04e16262c718327100069` at
+`2026-12-08T20:36:54Z`, final `7ced4a5530a6fa43ee25c74d0d42f6886bffb928`, all five
+exact-head checks green, decoded CI2101/2101 across27, no failures/skips and
 completed review without findings. Final channels were clear.
 Confluence synchronization is deferred. No first deployment is claimed.
 
-Current FIN-278 work journals each .NET package attempt and checks live evidence
+Current FIN-278 work publishes the exact planned .NET installer files in a
+protected operation directory. Windows installer379/379 passed. No package is
+launched; no closure credit is claimed.
+
+Delivered FIN-278 work journals each .NET package attempt and checks live evidence
 before resuming. Windows installer374/374 passed. No actual package is executed;
 no closure credit is claimed.
 

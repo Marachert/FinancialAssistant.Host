@@ -15,10 +15,11 @@ internal sealed class NativeApplicationPublication : IDisposable
     private readonly List<IDisposable> held;
     private readonly NativeApprovedInstallationPlan plan;
     private readonly bool canonicalRoot;
+    private readonly string? runtimeDirectory;
     private bool disposed;
 
-    internal NativeApplicationPublication(List<IDisposable> held, NativeApprovedInstallationPlan plan, bool canonicalRoot)
-    { this.held = held; this.plan = plan; this.canonicalRoot = canonicalRoot; }
+    internal NativeApplicationPublication(List<IDisposable> held, NativeApprovedInstallationPlan plan, bool canonicalRoot, string? runtimeDirectory)
+    { this.held = held; this.plan = plan; this.canonicalRoot = canonicalRoot; this.runtimeDirectory = runtimeDirectory; }
 
     internal void CheckRegistrationBinding(NativeApprovedInstallationPlan expected, TimeProvider? clock, CancellationToken token)
     {
@@ -26,6 +27,16 @@ internal sealed class NativeApplicationPublication : IDisposable
         NativeBundleArchive.Check(plan.Release, clock, token);
         if (!canonicalRoot || expected.Request != plan.Request || expected.Release.TokenSha256 != plan.Release.TokenSha256)
         { throw new InvalidOperationException("Native installed files are not bound to this registration."); }
+    }
+
+    internal string GetRuntimeInstallerPath(NativeApprovedInstallationPlan expected, NativeDotnetPackage package,
+        TimeProvider? clock, CancellationToken token)
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        NativeBundleArchive.Check(plan.Release, clock, token);
+        if (runtimeDirectory is null || expected.Request != plan.Request || expected.Release.TokenSha256 != plan.Release.TokenSha256)
+        { throw new InvalidOperationException("Native runtime package is not bound to this installation."); }
+        return Path.Combine(runtimeDirectory, WindowsNativeApplicationPublisher.RuntimeFileName(package));
     }
 
     public void Dispose()
@@ -40,6 +51,8 @@ internal static class WindowsNativeApplicationPublisher
 {
     private const string Ownership = ".owner";
     private const string LeaseName = ".publish.lock";
+    private enum Publication { Application, RuntimePackages, RuntimeFixture }
+    private sealed record PublicationFile(long Bytes, string Sha256, Func<Stream, CancellationToken, Task> Copy);
 
     // Production uses the same fixed releases root as the SCM command plan.
     internal static Task<NativeApplicationPublication> PublishAsync(WindowsNativeApplicationPayloads payloads, NativeApprovedInstallationPlan plan,
@@ -49,7 +62,7 @@ internal static class WindowsNativeApplicationPublisher
     // This root is provided by trusted installer composition, never by a UI or the ZIP.
     internal static async Task<NativeApplicationPublication> PublishCoreAsync(WindowsNativeApplicationPayloads payloads, NativeApprovedInstallationPlan plan,
         string releasesRoot, Func<CancellationToken, ValueTask> verifyAuthorizedTarget, TimeProvider? clock = null, CancellationToken token = default) =>
-        await AccessAsync(payloads, plan, releasesRoot, verifyAuthorizedTarget, publish: true, clock, token) ?? throw Invalid();
+        await AccessAsync(payloads, plan, releasesRoot, verifyAuthorizedTarget, Publication.Application, publish: true, clock, token) ?? throw Invalid();
 
     internal static Task<NativeApplicationPublication?> InspectAsync(WindowsNativeApplicationPayloads payloads, NativeApprovedInstallationPlan plan,
         Func<CancellationToken, ValueTask> verifyAuthorizedTarget, TimeProvider? clock = null, CancellationToken token = default) =>
@@ -57,10 +70,37 @@ internal static class WindowsNativeApplicationPublisher
 
     internal static Task<NativeApplicationPublication?> InspectCoreAsync(WindowsNativeApplicationPayloads payloads, NativeApprovedInstallationPlan plan,
         string releasesRoot, Func<CancellationToken, ValueTask> verifyAuthorizedTarget, TimeProvider? clock = null, CancellationToken token = default) =>
-        AccessAsync(payloads, plan, releasesRoot, verifyAuthorizedTarget, publish: false, clock, token);
+        AccessAsync(payloads, plan, releasesRoot, verifyAuthorizedTarget, Publication.Application, publish: false, clock, token);
+
+    internal static async Task<NativeApplicationPublication> PublishRuntimePackagesAsync(WindowsNativeApplicationPayloads payloads,
+        NativeApprovedInstallationPlan plan, Func<CancellationToken, ValueTask> verifyAuthorizedTarget,
+        TimeProvider? clock = null, CancellationToken token = default) =>
+        await AccessAsync(payloads, plan, RuntimeRoot(), verifyAuthorizedTarget, Publication.RuntimePackages, publish: true, clock, token) ?? throw Invalid();
+
+    internal static async Task<NativeApplicationPublication> PublishRuntimeFixtureAsync(WindowsNativeApplicationPayloads payloads,
+        NativeApprovedInstallationPlan plan, string fixtureRoot, Func<CancellationToken, ValueTask> verifyAuthorizedTarget,
+        TimeProvider? clock = null, CancellationToken token = default) =>
+        await AccessAsync(payloads, plan, fixtureRoot, verifyAuthorizedTarget, Publication.RuntimeFixture, publish: true, clock, token) ?? throw Invalid();
+
+    internal static string RuntimeFileName(NativeDotnetPackage package) => package switch
+    {
+        NativeDotnetPackage.Runtime => "dotnet-runtime.exe",
+        NativeDotnetPackage.AspNetCore => "aspnetcore-runtime.exe",
+        NativeDotnetPackage.WindowsDesktop => "windowsdesktop-runtime.exe",
+        _ => throw Invalid()
+    };
+
+    private static string RuntimeRoot()
+    {
+        if (!OperatingSystem.IsWindows()) { throw new PlatformNotSupportedException("Native runtime publication requires Windows."); }
+        var programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+        if (!Path.IsPathFullyQualified(programData)) { throw Invalid(); }
+        return Path.Combine(programData, "FinancialAssistant", "Installer", "RuntimePackages");
+    }
 
     private static async Task<NativeApplicationPublication?> AccessAsync(WindowsNativeApplicationPayloads payloads, NativeApprovedInstallationPlan plan,
-        string releasesRoot, Func<CancellationToken, ValueTask> verifyAuthorizedTarget, bool publish, TimeProvider? clock, CancellationToken token)
+        string releasesRoot, Func<CancellationToken, ValueTask> verifyAuthorizedTarget, Publication purpose,
+        bool publish, TimeProvider? clock, CancellationToken token)
     {
         if (!OperatingSystem.IsWindows()) { throw new PlatformNotSupportedException("Native application publication requires Windows."); }
         var held = new List<IDisposable>();
@@ -76,7 +116,16 @@ internal static class WindowsNativeApplicationPublisher
             var drive = new DriveInfo(Path.GetPathRoot(root)!);
             if (drive.DriveType != DriveType.Fixed || drive.DriveFormat != "NTFS") { throw Invalid(); }
             using var identity = WindowsIdentity.GetCurrent();
-            var canonical = string.Equals(root, NativeServicePlan.ReleasesRoot, StringComparison.OrdinalIgnoreCase);
+            var runtime = purpose != Publication.Application;
+            var canonical = purpose == Publication.RuntimePackages ||
+                !runtime && string.Equals(root, NativeServicePlan.ReleasesRoot, StringComparison.OrdinalIgnoreCase);
+            if (purpose == Publication.RuntimeFixture)
+            {
+                var production = RuntimeRoot();
+                if (root.Equals(production, StringComparison.OrdinalIgnoreCase) ||
+                    root.StartsWith(production + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
+                    production.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) { throw Invalid(); }
+            }
             // A split-token user's ordinary processes must not be able to rewrite installed binaries.
             var fixtureOwner = canonical ? null : identity.User?.Value ?? throw Invalid();
             var chain = new Stack<string>();
@@ -89,8 +138,9 @@ internal static class WindowsNativeApplicationPublisher
                 RequireCanonical(ancestor, path);
                 if (path == root) { ValidateAcl(ancestor, fixtureOwner, directory: true, requireProtected: true); }
             }
-            var target = Path.Combine(root, plan.Release.ReleaseId);
-            var pending = Path.Combine(root, ".pending-" + plan.Request.OperationId.ToString("N"));
+            var operationId = plan.Request.OperationId.ToString("N");
+            var target = Path.Combine(root, runtime ? operationId : plan.Release.ReleaseId);
+            var pending = Path.Combine(root, ".pending-" + operationId);
             var leasePath = Path.Combine(root, LeaseName);
             using (var currentLease = NativeConfigurationFileHandles.OpenIfPresent(leasePath, directory: false))
             {
@@ -110,18 +160,27 @@ internal static class WindowsNativeApplicationPublisher
             CheckHandle(lease.SafeFileHandle, leasePath, fixtureOwner, directory: false);
 
             var marker = WindowsNativeBundleStager.EncodeMarker(plan);
-            var files = new Dictionary<string, (string ServiceId, NativeApplicationFile File)>(StringComparer.Ordinal);
+            if (runtime) { marker = [.. "runtime-package-publication-v1\n"u8, .. marker]; }
+            var files = new Dictionary<string, PublicationFile>(StringComparer.Ordinal);
             var directories = new HashSet<string>(StringComparer.Ordinal);
             var temporaries = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var (service, entries) in payloads.Files)
-                foreach (var file in entries)
+            if (runtime)
+            {
+                foreach (var package in Enum.GetValues<NativeDotnetPackage>())
                 {
-                    var relative = Path.Combine("services", service, file.RelativePath.Replace('/', Path.DirectorySeparatorChar));
-                    files.Add(relative, (service, file));
-                    for (var parent = Path.GetDirectoryName(relative); parent is not null && parent.Length != 0; parent = Path.GetDirectoryName(parent))
-                    { directories.Add(parent); }
-                    temporaries.Add(Temporary(relative));
+                    var file = payloads.DescribeRuntimePackage(package, plan);
+                    Add(RuntimeFileName(package), new(file.Bytes, file.Sha256,
+                        (destination, cancellation) => payloads.CopyRuntimePackageAsync(package, plan, destination, cancellation)));
                 }
+            }
+            else
+            {
+                foreach (var (service, entries) in payloads.Files)
+                    foreach (var file in entries)
+                        Add(Path.Combine("services", service, file.RelativePath.Replace('/', Path.DirectorySeparatorChar)),
+                            new(file.Bytes, file.Sha256, (destination, cancellation) =>
+                                payloads.CopyFileAsync(service, file.RelativePath, destination, cancellation)));
+            }
 
             using (var published = NativeConfigurationFileHandles.OpenIfPresent(target, directory: true))
             {
@@ -199,10 +258,11 @@ internal static class WindowsNativeApplicationPublisher
                     }
                     using (var stream = CreateFile(temporary))
                     {
-                        await payloads.CopyFileAsync(item.ServiceId, item.File.RelativePath, stream, token);
+                        await item.Copy(stream, token);
                         Flush(stream, token);
                     }
                     NativeBundleArchive.Check(plan.Release, clock, token);
+                    if (runtime) { await Verify(); }
                     File.Move(temporary, path, overwrite: false);
                 }
             }
@@ -224,6 +284,20 @@ internal static class WindowsNativeApplicationPublisher
                 NativeBundleArchive.Check(plan.Release, clock, token);
                 await verifyAuthorizedTarget(token);
                 NativeBundleArchive.Check(plan.Release, clock, token);
+                if (purpose == Publication.RuntimePackages)
+                {
+                    using var impersonation = WindowsIdentity.GetCurrent(ifImpersonating: true);
+                    using var administrator = WindowsIdentity.GetCurrent();
+                    if (impersonation is not null || !new WindowsPrincipal(administrator).IsInRole(WindowsBuiltInRole.Administrator)) { throw Invalid(); }
+                }
+            }
+
+            void Add(string relative, PublicationFile file)
+            {
+                files.Add(relative, file);
+                for (var parent = Path.GetDirectoryName(relative); parent is not null && parent.Length != 0; parent = Path.GetDirectoryName(parent))
+                { directories.Add(parent); }
+                temporaries.Add(Temporary(relative));
             }
 
             FileStream CreateFile(string path)
@@ -275,8 +349,8 @@ internal static class WindowsNativeApplicationPublisher
                             if (!seen.Add(name)) { throw Invalid(); }
                             var stream = OpenVerifiedFile(child);
                             handles.Add(stream);
-                            if (stream.Length != entry.File.Bytes) { throw Invalid(); }
-                            await NativeStreamIntegrity.VerifyAsync(stream, entry.File.Bytes, Convert.FromHexString(entry.File.Sha256), token: token);
+                            if (stream.Length != entry.Bytes) { throw Invalid(); }
+                            await NativeStreamIntegrity.VerifyAsync(stream, entry.Bytes, Convert.FromHexString(entry.Sha256), token: token);
                         }
                         else if (!complete && temporaries.Contains(name)) { using var temp = OpenVerifiedFile(child); }
                         else { throw Invalid(); }
@@ -293,7 +367,8 @@ internal static class WindowsNativeApplicationPublisher
 
             NativeApplicationPublication Transfer()
             {
-                var result = new NativeApplicationPublication(held, plan, canonical);
+                var result = new NativeApplicationPublication(held, plan, canonical && !runtime,
+                    canonical && runtime ? target : null);
                 transferred = true;
                 return result;
             }

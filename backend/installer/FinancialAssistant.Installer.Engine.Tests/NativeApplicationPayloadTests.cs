@@ -266,6 +266,92 @@ public sealed class NativeApplicationPayloadTests(NativeReleaseSigningFixture si
     }
 
     [Fact]
+    public async Task PublishesAndPinsOnlyTheThreeOperationBoundRuntimeInstallers()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            await Assert.ThrowsAsync<PlatformNotSupportedException>(() =>
+                WindowsNativeApplicationPublisher.PublishRuntimePackagesAsync(null!, null!, null!));
+            return;
+        }
+        using var fixture = new Fixture();
+        var data = PreparedBundle(); var bytes = data.Build(); var plan = await Plan(data, bytes);
+        using var bundle = await fixture.Stage(bytes, plan, data.Clock);
+        await using var payloads = await fixture.Open(bundle, plan, data.Clock);
+        var directory = Path.Combine(fixture.Releases, plan.Request.OperationId.ToString("N"));
+        var path = Path.Combine(directory, "dotnet-runtime.exe");
+        using (var publication = await Publish())
+        {
+            Assert.Equal(new[] { ".owner", "aspnetcore-runtime.exe", "dotnet-runtime.exe", "windowsdesktop-runtime.exe" },
+                Directory.EnumerateFiles(directory).Select(Path.GetFileName).OrderBy(x => x, StringComparer.Ordinal));
+            Assert.Equal(data.Payloads["package-dotnet-runtime"], await File.ReadAllBytesAsync(path));
+            Assert.Equal(data.Payloads["package-aspnet-runtime"], await File.ReadAllBytesAsync(Path.Combine(directory, "aspnetcore-runtime.exe")));
+            Assert.Equal(data.Payloads["package-desktop-runtime"], await File.ReadAllBytesAsync(Path.Combine(directory, "windowsdesktop-runtime.exe")));
+            Assert.Throws<IOException>(() => File.OpenWrite(path));
+            Assert.Throws<IOException>(() => File.Delete(path));
+            Assert.Throws<InvalidOperationException>(() => publication.GetRuntimeInstallerPath(plan, NativeDotnetPackage.Runtime, data.Clock, default));
+            Assert.Throws<InvalidOperationException>(() => publication.CheckRegistrationBinding(plan, data.Clock, default));
+            await Assert.ThrowsAsync<InvalidOperationException>(Publish);
+        }
+        var lastWrite = File.GetLastWriteTimeUtc(path);
+        using var reused = await Publish();
+        Assert.Equal(lastWrite, File.GetLastWriteTimeUtc(path));
+        Task<NativeApplicationPublication> Publish() => WindowsNativeApplicationPublisher.PublishRuntimeFixtureAsync(
+            payloads, plan, fixture.Releases, _ => ValueTask.CompletedTask, data.Clock);
+    }
+
+    [Fact]
+    public async Task RuntimePublicationResumesAfterAnUnpublishedCopy()
+    {
+        if (!OperatingSystem.IsWindows()) { return; }
+        using var fixture = new Fixture();
+        using var cancel = new CancellationTokenSource();
+        var data = PreparedBundle(); var bytes = data.Build(); var plan = await Plan(data, bytes);
+        using var bundle = await fixture.Stage(bytes, plan, data.Clock);
+        await using var payloads = await fixture.Open(bundle, plan, data.Clock);
+        var target = Path.Combine(fixture.Releases, plan.Request.OperationId.ToString("N"));
+        var gates = 0;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => WindowsNativeApplicationPublisher.PublishRuntimeFixtureAsync(
+            payloads, plan, fixture.Releases, _ =>
+            {
+                if (++gates == 3) { cancel.Cancel(); }
+                return ValueTask.CompletedTask;
+            }, data.Clock, cancel.Token));
+        Assert.False(Directory.Exists(target));
+        Assert.Single(Directory.GetFiles(fixture.Pending(plan), "*.tmp"));
+        using var resumed = await WindowsNativeApplicationPublisher.PublishRuntimeFixtureAsync(
+            payloads, plan, fixture.Releases, _ => ValueTask.CompletedTask, data.Clock);
+        Assert.False(Directory.Exists(fixture.Pending(plan)));
+        Assert.Equal(4, Directory.GetFiles(target).Length);
+    }
+
+    [Theory]
+    [InlineData("tampered-package")]
+    [InlineData("foreign-marker")]
+    [InlineData("unexpected-executable")]
+    public async Task RuntimePublicationNeverOverwritesConflictingFiles(string mutation)
+    {
+        if (!OperatingSystem.IsWindows()) { return; }
+        using var fixture = new Fixture();
+        var data = PreparedBundle(); var bytes = data.Build(); var plan = await Plan(data, bytes);
+        using var bundle = await fixture.Stage(bytes, plan, data.Clock);
+        await using var payloads = await fixture.Open(bundle, plan, data.Clock);
+        (await Publish()).Dispose();
+        var path = Path.Combine(fixture.Releases, plan.Request.OperationId.ToString("N"), mutation switch
+        {
+            "tampered-package" => "dotnet-runtime.exe",
+            "foreign-marker" => ".owner",
+            _ => "other.exe"
+        });
+        var altered = "synthetic conflict"u8.ToArray();
+        await File.WriteAllBytesAsync(path, altered);
+        await Assert.ThrowsAsync<InvalidOperationException>(Publish);
+        Assert.Equal(altered, await File.ReadAllBytesAsync(path));
+        Task<NativeApplicationPublication> Publish() => WindowsNativeApplicationPublisher.PublishRuntimeFixtureAsync(
+            payloads, plan, fixture.Releases, _ => ValueTask.CompletedTask, data.Clock);
+    }
+
+    [Fact]
     public async Task PublishesCompleteVersionAndPinsEveryFileUntilReleased()
     {
         if (!OperatingSystem.IsWindows()) { await PublicationPlatformGuard(); return; }
