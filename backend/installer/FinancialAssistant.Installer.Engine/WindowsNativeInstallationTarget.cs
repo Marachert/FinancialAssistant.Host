@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.Principal;
 using FinancialAssistant.Shared.NativeFiles;
@@ -45,6 +44,7 @@ internal sealed class WindowsNativeInstallationTarget(NativeApprovedInstallation
     {
         NativeBundleArchive.Check(plan.Release, clock, token);
         EnsureElevatedIdentity(operatorSid);
+        _ = WindowsNativeHostCompatibility.RequireLocalTarget(plan.Release.Targets);
         await verifyConsentAndTarget(plan.Request, token);
         NativeBundleArchive.Check(plan.Release, clock, token);
         EnsureElevatedIdentity(operatorSid);
@@ -52,7 +52,7 @@ internal sealed class WindowsNativeInstallationTarget(NativeApprovedInstallation
 
     private static void EnsureElevatedIdentity(string operatorSid)
     {
-        if (!OperatingSystem.IsWindows() || RuntimeInformation.OSArchitecture != Architecture.X64 || !Environment.Is64BitProcess) { throw Invalid(); }
+        if (!OperatingSystem.IsWindows()) { throw Invalid(); }
         using var impersonation = WindowsIdentity.GetCurrent(ifImpersonating: true);
         if (impersonation is not null) { throw Invalid(); }
         using var identity = WindowsIdentity.GetCurrent();

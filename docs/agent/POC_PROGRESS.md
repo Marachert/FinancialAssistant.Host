@@ -4,14 +4,18 @@ Last updated: 2026-12-08
 
 ## Current Snapshot
 
-Latest verified partial delivery is [PR323](https://github.com/Marachert/FinancialAssistant.Host/pull/323):
-actual protected squash `4c6ad3f0a665b147e3a63f288a096c4dd08e4a80` at
-`2026-12-08T13:08:54Z`, final `4ec87dd2fd086b739ed4cdd730afe4b1a787ba6d`, all five
-exact-head checks green, decoded CI2031/2031 across27, no failures/skips and
+Latest verified partial delivery is [PR324](https://github.com/Marachert/FinancialAssistant.Host/pull/324):
+actual protected squash `2a13cc0b2c29d8220f2ad2d190c10018d9e26425` at
+`2026-12-08T16:18:26Z`, final `eb31aa1bd6ec217597b06ec7c3d52d799f5502d7`, all five
+exact-head checks green, decoded CI2043/2043 across27, no failures/skips and
 completed review without findings. Final channels were clear.
 Confluence synchronization is deferred. No first deployment is claimed.
 
-Current FIN-278 work binds the protected journal, file and disabled service
+Current FIN-278 work adds an offline Windows version and installation-type check
+before machine mutation. Scoped Windows installer339/339 passed. It does not
+qualify an installed release.
+
+Delivered FIN-278 work binds the protected journal, file and disabled service
 steps. It requires an authenticated bootstrap and real handlers for the other
 steps; no closed ticket or installed release is claimed.
 Local2043/2043 tests across27 passed, including Windows installer316/316.

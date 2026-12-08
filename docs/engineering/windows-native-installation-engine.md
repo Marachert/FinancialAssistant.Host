@@ -357,8 +357,8 @@ host/consent gate before opening storage and throughout the session. It holds
 the protected installation journal lease outermost and the registration receipt
 lease for the session. The trusted bootstrap must authenticate the input and
 choose the same owned journal root for an installation, not a root provided
-by the UI. This component does not supply UAC, authenticated IPC, supported
-build/resource checks or provisioning of that root.
+by the UI. This component does not supply UAC, authenticated IPC,
+resource checks or provisioning of that root.
 
 The engine observes application files without publishing or creating a
 publisher lock. A safely incomplete pending tree is retryable; an unexplained
@@ -379,7 +379,36 @@ machine changes. Installed and end-to-end bootstrap validation remain pending.
 Full local restore/Release build passed, zero errors and five existing warnings.
 All2043/2043 local tests across27 projects passed without failures/skips, including
 316 Windows installer tests and12 new cases. Final format0/1335, ledger22/22,
-privacy1369 and Markdown161/669 passed. CI/review pending.
+privacy1369 and Markdown161/669 passed. CI/review passed as PR324:
+merged=true/CLOSED at `2026-12-08T16:18:26Z`, actual squash
+`2a13cc0b2c29d8220f2ad2d190c10018d9e26425`, final
+`eb31aa1bd6ec217597b06ec7c3d52d799f5502d7`; five exact-head checks succeeded,
+CI2043/27, configured review and final channels clear.
+
+## Windows Host Compatibility
+
+The journaled target fails closed before opening the journal and during later
+authorization checks unless the local OS and process are native x64, the OS
+version and installation type agree on an allowed target, and the target is
+present in the signed release qualification. The read-only probe uses the
+[actual runtime Windows version](https://learn.microsoft.com/en-us/dotnet/core/compatibility/core-libraries/5.0/environment-osversion-returns-correct-version)
+and [64-bit local registry installation type](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/legacy/ee391629(v=vs.85)).
+It does not trust UI values, user environment variables, localized product
+names or a numerical build alone.
+
+Approved compatibility families are Windows 11 Client builds 26100, 26200,
+26300 and 28000, and Desktop Experience Server builds 20348 (Server 2022) and
+26100 (Server 2025). Unknown/older families, Server Core and ARM/x86 are refused.
+See [Microsoft's client families](https://learn.microsoft.com/en-us/windows/release-health/supported-versions-windows-client)
+and [server releases](https://learn.microsoft.com/en-us/windows-server/get-started/windows-server-release-info).
+This is an offline compatibility gate, not a patch, edition servicing, capacity,
+package or installed-host qualification claim. The trusted host gate still owns
+those checks; it cannot widen the compatibility list. Scoped restore/Release
+build and339/339 installer tests passed on Windows, including23 new cases
+and an actual read-only local probe. The initial restricted restore failed;
+the approved retry succeeded with no new dependencies and audit enabled.
+Scoped build zero warnings/errors; final format0/1337, ledger22/22,
+privacy1371 and Markdown161/673 passed. Full exact-head CI/review pending.
 
 ## Verification And Remaining Work
 

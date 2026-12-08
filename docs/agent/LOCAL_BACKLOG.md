@@ -51,7 +51,20 @@ improvements must not delay independent free POC implementation.
 
 ## Active Work
 
-Current: `codex/fin-278-installation-session`, based on actual merged PR323.
+Current: `codex/fin-278-windows-host-compatibility`, based on actual merged PR324.
+Gate the journaled target on actual Windows build, installation type, native
+x64 architecture and signed target membership before changing files or services.
+Host lifecycle, prerequisites, resource and installed qualification are pending.
+Scoped restore/build and339/339 installer tests passed on Windows with zero build
+warnings/errors. Format0/1337, ledger22/22, privacy1371, Markdown161/673 passed.
+Full exact-head CI/review pending.
+
+PR324 independently reports merged=true/CLOSED: actual protected squash
+`2a13cc0b2c29d8220f2ad2d190c10018d9e26425` at `2026-12-08T16:18:26Z`, final
+`eb31aa1bd6ec217597b06ec7c3d52d799f5502d7`. All five exact-head checks passed,
+CI2043/2043 across27, zero failures/skips, review and final channels clear.
+
+Delivered `codex/fin-278-installation-session`, based on actual merged PR323.
 The protected Windows target joins the journal, file publication and disabled
 registration. Read-only reconciliation checks the real filesystem and SCM
 receipts before work resumes. The authenticated bootstrap and concrete remaining
@@ -59,7 +72,7 @@ lifecycle adapters are still required; no installed acceptance is claimed.
 Full local restore/Release build passed, zero errors and five existing warnings.
 Local2043/2043 tests across27 projects, no failures/skips, including Windows
 installer316/316. Final format0/1335, ledger22/22, privacy1369 and Markdown161/669
-passed. Exact-head CI/review pending.
+passed. Exact-head CI/review passed as PR324.
 
 PR323 independently reports merged=true/CLOSED: actual protected squash
 `4c6ad3f0a665b147e3a63f288a096c4dd08e4a80` at `2026-12-08T13:08:54Z`, final
