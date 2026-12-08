@@ -43,8 +43,10 @@ CI2084/27 and review clear). PR327 binds offline .NET packages to the verified
 operation staging lease (actual merge `6a3cee3514066b389dd479322b2660437cbf96b8`,
 `2026-12-08T17:28:09Z`, CI2088/27 and review clear). PR328 journals each package
 attempt and restart gate (actual merge `90410f45a3726e4fdac04e16262c718327100069`,
-`2026-12-08T20:36:54Z`, CI2101/27 and review clear). Current work prepares
-the protected execution files. The external authenticated bootstrap, executable
+`2026-12-08T20:36:54Z`, CI2101/27 and review clear). PR329 prepares the
+protected execution files (actual merge `20ba871cd7a77da21798b93022fbca1812cc335f`,
+`2026-12-08T20:46:32Z`, CI2106/27 and review clear). A bounded .NET process
+adapter is under verification. The external authenticated bootstrap, complete
 dependency handler, remaining lifecycle adapters, complete installer and
 service activation remain pending.
 The immediate delivery priority is FIN-278's

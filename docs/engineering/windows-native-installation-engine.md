@@ -525,6 +525,32 @@ process environment, actual boot/package probes and owner-run installed
 qualification remain separate; the publisher runs no vendor executable.
 Scoped Release build passed with zero warnings/errors and379/379 installer
 tests passed on Windows, including5 new publication cases in isolated fixtures.
+PR329 independently reports merged=true: protected squash
+`20ba871cd7a77da21798b93022fbca1812cc335f` at `2026-12-08T20:46:32Z`, final
+`1af532b767fdf1fa420fb62080efc035c40b6a7c`, five exact-head checks green,
+decoded CI2106/27 without failures/skips and final channels clear.
+
+## Offline .NET Process Adapter
+
+After durable intent, the authenticated worker may invoke the native adapter
+using the held production publication, exact plan, fixed runtime role and live
+authorization. The adapter only accepts the pinned executable path. It requires
+an existing, empty, administrator-protected per-operation/per-package scratch
+directory at `FinancialAssistant/Installer/RuntimeScratch` under system
+ProgramData. The trusted bootstrap provisions that directory separately.
+
+[CreateProcessW](https://learn.microsoft.com/en-us/windows/win32/procthread/creating-processes)
+uses the exact image name and fixed `/install /quiet /norestart` arguments,
+no shell, no console, no inherited handles, and an explicit environment restricted
+to system paths and the private scratch directory. No arbitrary caller paths,
+environment, commands or output are returned. The adapter waits up to20 minutes
+for a real exit; a timeout or uncertain exit does not terminate or retry the
+installer and leaves operator recovery to the receipt policy. There is no
+automatic restart. Host probes, bootstrap composition, publisher/patch
+qualification and owner-run installed tests remain required. Scoped Release
+build passed with zero warnings/errors and384/384 Windows tests passed.
+Tests cover fixed command and environment construction and rejection of a
+fixture publication; they do not perform a vendor or native launch.
 
 ## Verification And Remaining Work
 
