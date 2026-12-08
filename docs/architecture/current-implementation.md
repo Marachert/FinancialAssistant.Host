@@ -5,7 +5,10 @@ inactive target, including exact-journal resume and full artifact authentication
 before target mutation. Fresh November30 full1727/1727 tests across26 projects,
 including Recovery264/264, passed with zero failures/skips; restore/Release build
 passed with zero errors and five existing warnings. Format passed with zero
-changes across1305 files; CI/review/merge remain pending. No actual target adapter, installer
+changes across1305 files. PR316 merged as `35ab723bda91cf6e781f920cbd160baada318a6f`
+at `2026-11-30T20:32:10Z`, all five exact-head checks green, CI1727/26 and review
+clear. FIN-278's [ordered execution core and protected journal](../engineering/windows-native-installation-engine.md)
+are now underway; concrete privileged adapters remain pending. No actual target adapter, installer
 or service activation is claimed. The immediate delivery priority is FIN-278's
 installation execution path, then WPF and a runnable bundle. See the
 [preparation contract](../engineering/windows-native-recovery.md#restore-preparation-contract).

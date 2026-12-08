@@ -51,7 +51,32 @@ improvements must not delay independent free POC implementation.
 
 ## Active Work
 
-Current: `codex/fin-209-restore-preparation`, based on actual merged PR315
+Current: `codex/fin-278-installation-engine`, based on actual merged PR316
+`35ab723bda91cf6e781f920cbd160baada318a6f`. Initial ordered execution core and
+protected durable journal are implemented; final51/51 installer tests passed on
+Windows on December7. Full restore/Release build passed (zero errors, four existing
+cache warnings), post-review full1778/1778 across27 passed with zero failures/skips,
+finished `2026-12-07T17:49:39.1771975Z`; full TRX evidence was saved before filtered runs.
+Six valid review regressions first failed, then passed after bounded abandoned-temp
+cleanup. Final scoped build/format passed, zero build warnings/errors.
+Privacy1350/Markdown161/661 links passed.
+Format passed with zero changes across1316 files (existing workspace-cache warnings);
+CI/review/merge remain pending.
+The engine accepts only fixed step identifiers, records intent before mutation,
+inspects actual owned state before retry, pauses for reboot and never activates
+services. Concrete authenticated elevated Windows/package adapters, qualified
+release enforcement, WPF integration and installed-host acceptance remain pending.
+See the [engine contract](../engineering/windows-native-installation-engine.md).
+FIN-278 is locally In Progress, not Done; no installation or closure credit.
+
+PR316 is independently verified merged=true/CLOSED: actual protected squash
+`35ab723bda91cf6e781f920cbd160baada318a6f` at `2026-11-30T20:32:10Z`, final
+`a07fe4c5e7a22d91fd999701246c9c0d50b132b6`. All five exact-head checks succeeded,
+decoded CI1727/1727 across26 projects, zero failures/skips, configured review
+completed without findings and all final review channels clear. Confluence is
+explicitly deferred; no Jira transition is claimed. FIN-209 remains open.
+
+The delivered `codex/fin-209-restore-preparation` increment was based on PR315
 `8368c5054725819293a52c4b797b7fd1da8eabf1`. The preparation coordinator validates
 the trusted package binding and all30 artifacts before target acquisition,
 stages/resumes only an exact owned inactive journal, and requires all13 owner
@@ -60,7 +85,7 @@ not activate services. Fresh November30 restore/Release build passed (zero error
 five existing warnings); full1727/1727 across26 projects, including Recovery264/264,
 passed with zero failures/skips, finished `2026-11-30T20:24:51.0098534Z`. Full TRX
 evidence was saved before filtered tests. Format passed with zero changes across
-1305 files (existing workspace-cache warnings); CI/review/merge remain pending.
+1305 files (existing workspace-cache warnings); guarded delivery completed as PR316.
 Privacy1343 and Markdown160/658 links passed; the official skill validator passed.
 The same branch
 includes owner-requested delivery-skill/policy alignment, not unrelated plugin
@@ -73,8 +98,7 @@ decoded CI1623/1623 across26 projects with no failures/skips, configured review
 clear and all twelve post-merge Confluence full bodies verified. Evidence below
 predates that merge and remains historical, not the current branch state.
 
-Release-first next step: finish this already implemented preparation contract,
-then implement FIN-278's actual installation execution path, FIN-279's WPF wizard
+Release-first next step: complete FIN-278's actual installation execution path, FIN-279's WPF wizard
 and FIN-280's runnable bundle. FIN-207/208/209 integration and approved-host
 qualification stay explicitly pending; do not turn them into false Done states
 or add unrelated backup refinements. No service installation on the owner's PC.
@@ -121,7 +145,7 @@ credit or first-user readiness.
 | FIN-207 | In Progress; implementation merged, qualification pending | [PR299](https://github.com/Marachert/FinancialAssistant.Host/pull/299) independently verified merged=true/CLOSED: actual protected squash `f3e117ce127d4f204bb2a88d568badaf6ad3e358` at `2026-11-02T14:30:58Z`, final `d057950852f78b163bef5ca913384c38fa1431d0`; all five exact-head checks passed (Backend41460084729/Mobile41460084524/Admin41460084647), re-review completed `2026-11-02T14:18:08.465944Z` with no findings. One valid finding was reproduced, fixed, regressed, answered with commit/test/CI evidence and resolved only after green; final channels/labels/scope/mergeability were clear. [Direct Kestrel HTTPS contract](../engineering/windows-native-https.md), full1344/1344 across25 projects, zero failures/skips, Gateway80/80, Hosting102/102; full baseline build0errors/5pre-existing warnings, review-fix scoped build0warnings/0errors, format/privacy1303/Markdown158/574/manifest passed. Ten affected Confluence full bodies verified; the actual-merge snapshot was verified at Delivery157/Bootstrap546. FIN-278 integration and approved-host acceptance remain required: FIN-207 is NOT Done and adds no closure credit. No public exposure, certificate purchase, machine installation or additional spending. |
 | FIN-208 | In Progress; runtime component merged, integration/qualification pending | [PR301](https://github.com/Marachert/FinancialAssistant.Host/pull/301) independently verified merged=true/CLOSED: actual protected squash `63fe6b12e8ba2e9cd6f7e24a16b52c91cf74cfb6` at `2026-11-02T20:45:37Z`, final `b2072ab474616f6eb854619555d66da28814e7ea`. All five exact-head checks passed (Backend41519403037/Mobile41519402763/Admin41519402719); configured re-review completed `2026-11-02T20:30:12.075428Z` with no findings. The valid missing-baseline P1 was reproduced by six regressions, fixed, evidenced in reply4447399430 and resolved only after green. [Typed protected configuration, Windows DPAPI packages, service-bound read-only artifact loading, mandatory SCM configuration and conservative rotation preflight](../engineering/windows-native-protected-configuration.md); final full1451/1451 across25 projects, zero failures/skips, Hosting209/209, Gateway80/80. Nine final pre-merge Confluence full bodies verified; central actual-merge snapshots verified at Delivery164/Bootstrap552. Privileged atomic activation, first-admin bootstrap, coordinated credential rotation, FIN-278/279 integration, FIN-209 portable recovery and approved-host qualification remain mandatory. Machine-bound protection alone is not a backup. No paid provider, machine installation or closure credit. |
 | FIN-209 | In Progress; portable component merged, complete recovery/integration pending | [PR303](https://github.com/Marachert/FinancialAssistant.Host/pull/303) independently verified merged=true/CLOSED: actual protected squash `379e6fc630b62aa0f1f269188db89c3e45ac66bd` at `2026-11-03T08:21:44Z`, final `4515a8229b89a43a0e94866d2972369b84df8237`. All five exact-head checks passed (Backend41600143931/Mobile41600143848/Admin41600143814); configured review completed `2026-11-03T08:03:10.597513Z` without findings, all final channels/labels clear. [Portable authenticated artifacts/key wrapping and actual owned Income/Expense restore drill](../engineering/windows-native-recovery.md); full1484/1484 across26 projects, zero failures/skips, real wrong-key denial and crash/restart business reconciliation with verified cleanup. Nine pre-merge Confluence full bodies verified. All-owner consistency, receipt/configuration capture, authenticated complete manifests, broker/search recovery, retention/scheduling, update/repair preservation, FIN-278/280 integration and approved-host qualification remain mandatory. Same-cluster synthetic two-owner proof is not complete POC backup; no Done or completion credit. No production/shared restore, installation or additional spending. |
-| FIN-278 | Pending | Restart-safe privileged installation engine; prerequisite ordering must preserve security/configuration/recovery requirements. No SCM installation on this working PC. |
+| FIN-278 | In Progress locally | Ordered execution core and protected journal underway; authenticated privileged adapters, package enforcement and integration remain pending. No SCM installation on this working PC. |
 | FIN-279 | Pending | WPF installation/maintenance wizard. |
 | FIN-280 | Pending | Qualified versioned packaging, repair/update/safe uninstall, integrity/notices/support checks. Do not replace package trust checks with paid purchases or silent bypasses. |
 | FIN-281/206 | Pending owner-run qualification | Reproducible Windows lifecycle harness and actual installed-host acceptance. Mark unavailable environments/tests pending, not passed. |

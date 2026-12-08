@@ -288,6 +288,12 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinancialAssistant.Shared.R
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinancialAssistant.NativeRecovery.Integration", "backend\shared\recovery\FinancialAssistant.NativeRecovery.Integration\FinancialAssistant.NativeRecovery.Integration.csproj", "{BD5831EA-D72B-4981-AA50-5C8E2B81DC6A}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "installer", "installer", "{3E98CBCA-7882-475E-9FBA-2FF9E4DDD208}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinancialAssistant.Installer.Engine", "backend\installer\FinancialAssistant.Installer.Engine\FinancialAssistant.Installer.Engine.csproj", "{4DF43FA6-2D6F-47B3-970F-A6F89F365A47}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinancialAssistant.Installer.Engine.Tests", "backend\installer\FinancialAssistant.Installer.Engine.Tests\FinancialAssistant.Installer.Engine.Tests.csproj", "{4F7105D1-8BD6-4B25-9E53-E0B3CE55C548}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -798,6 +804,14 @@ Global
 		{BD5831EA-D72B-4981-AA50-5C8E2B81DC6A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{BD5831EA-D72B-4981-AA50-5C8E2B81DC6A}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{BD5831EA-D72B-4981-AA50-5C8E2B81DC6A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4DF43FA6-2D6F-47B3-970F-A6F89F365A47}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4DF43FA6-2D6F-47B3-970F-A6F89F365A47}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4DF43FA6-2D6F-47B3-970F-A6F89F365A47}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4DF43FA6-2D6F-47B3-970F-A6F89F365A47}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4F7105D1-8BD6-4B25-9E53-E0B3CE55C548}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4F7105D1-8BD6-4B25-9E53-E0B3CE55C548}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4F7105D1-8BD6-4B25-9E53-E0B3CE55C548}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4F7105D1-8BD6-4B25-9E53-E0B3CE55C548}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{7AC3F48D-624D-4E99-8B8A-4D491602CEE2} = {FB7E6B6E-BA1A-4D09-96DE-E4179EB6DA47}
@@ -867,5 +881,8 @@ Global
 		{BF9DF877-BC3A-4FF0-91DA-9EBD98DF37CD} = {C196AE59-86A3-41EC-B47E-9440FEEE4FC8}
 		{3B9F08EA-76F6-4451-B901-C17739DDFDB7} = {C196AE59-86A3-41EC-B47E-9440FEEE4FC8}
 		{BD5831EA-D72B-4981-AA50-5C8E2B81DC6A} = {C196AE59-86A3-41EC-B47E-9440FEEE4FC8}
+		{3E98CBCA-7882-475E-9FBA-2FF9E4DDD208} = {FB7E6B6E-BA1A-4D09-96DE-E4179EB6DA47}
+		{4DF43FA6-2D6F-47B3-970F-A6F89F365A47} = {3E98CBCA-7882-475E-9FBA-2FF9E4DDD208}
+		{4F7105D1-8BD6-4B25-9E53-E0B3CE55C548} = {3E98CBCA-7882-475E-9FBA-2FF9E4DDD208}
 	EndGlobalSection
 EndGlobal

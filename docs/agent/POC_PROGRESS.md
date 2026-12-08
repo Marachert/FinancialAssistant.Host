@@ -1,22 +1,35 @@
 # POC Readiness Progress
 
-Last updated: 2026-11-30
+Last updated: 2026-12-07
 
 ## Current Snapshot
 
-Latest verified partial delivery is [PR315](https://github.com/Marachert/FinancialAssistant.Host/pull/315):
-actual protected squash `8368c5054725819293a52c4b797b7fd1da8eabf1` at
-`2026-11-22T22:01:20Z`, final `57c13c715b9dc9f09fd19ad41b4483295ef3a155`, all five
-exact-head checks green, decoded CI1623/1623 across26, no failures/skips and
-completed review without findings. All twelve post-merge Confluence bodies were
-verified before the owner's release-first deferral. No first deployment is claimed.
+Latest verified partial delivery is [PR316](https://github.com/Marachert/FinancialAssistant.Host/pull/316):
+actual protected squash `35ab723bda91cf6e781f920cbd160baada318a6f` at
+`2026-11-30T20:32:10Z`, final `a07fe4c5e7a22d91fd999701246c9c0d50b132b6`, all five
+exact-head checks green, decoded CI1727/1727 across26, no failures/skips and
+completed review without findings. All final review channels were clear.
+Confluence synchronization is deferred. No first deployment is claimed.
 
-Current FIN-209 preparation-contract work passed fresh November30 restore/Release
+FIN-278 installation-engine implementation has started from that verified main:
+ordered execution, intent-before-mutation, exact-operation resume, reboot pause
+and an actual protected journal. Final51/51 installer tests passed on Windows on
+December7; post-review full1778/1778 across27 passed with zero failures/skips, finished
+`2026-12-07T17:49:39.1771975Z`. Six review regressions reproduced and fixed abandoned
+temporary-file accumulation; final scoped build/format passed without build warnings.
+Full restore/Release build passed with zero errors
+and four existing cache warnings. Privacy1350 and Markdown161/661 links passed;
+format passed with zero changes across1316 files (existing workspace-cache warnings).
+CI/review/merge remain pending. Privileged adapters,
+qualified packages, WPF/bundle and installed acceptance remain pending. No closure
+credit or installed readiness follows from this component work.
+
+Delivered FIN-209 preparation-contract work passed fresh November30 restore/Release
 build (zero errors, five existing warnings) and full1727/1727 tests across26
 projects, including Recovery264/264, with zero failures/skips. Full TRX evidence
 finished `2026-11-30T20:24:51.0098534Z` and was saved before filtered tests.
 Format passed with zero changes across1305 files (existing workspace-cache
-warnings); CI/review/merge remain pending. Privacy1343, Markdown160/658 links and the
+warnings); CI/review/merge subsequently passed as PR316. Privacy1343, Markdown160/658 links and the
 official skill validator passed. It also aligns the
 project delivery skill with deferred Atlassian synchronization and restart-safe
 verification. Keep the POC census unchanged until an actual unique leaf closure.
