@@ -408,7 +408,40 @@ build and339/339 installer tests passed on Windows, including23 new cases
 and an actual read-only local probe. The initial restricted restore failed;
 the approved retry succeeded with no new dependencies and audit enabled.
 Scoped build zero warnings/errors; final format0/1337, ledger22/22,
-privacy1371 and Markdown161/673 passed. Full exact-head CI/review pending.
+privacy1371 and Markdown161/673 passed. PR325 independently reports merged=true:
+actual protected squash `f423ed1db4419ddd3663f6732f45ce5971e5d2b5` at
+`2026-12-08T16:31:00Z`, final `977c2773dd874f55945a1d68629686ceca1a19c6`.
+All five exact-head checks passed, decoded CI2066/27 without failures/skips,
+configured review and final channels clear.
+
+## Machine .NET Prerequisites
+
+The journaled target independently checks a lifecycle result of Dependencies
+Applied and checks again before each later step applies. If the runtime check
+cannot confirm Applied, the dependency observation is Unknown, not permission
+to reinstall. NotApplied, RebootRequired and Unknown from the qualified
+dependency adapter are unchanged. Missing .NET does not prevent initial consent
+and journal acquisition or a separately authorized dependency install.
+
+The x64-only probe reads the
+[system Program Files .NET layout](https://learn.microsoft.com/en-us/dotnet/core/install/how-to-detect-installed-versions#check-for-install-folders)
+without using PATH, a wizard value, `DOTNET_ROOT`, network access, native library
+loading or a child process. It checks the highest canonical stable version in the
+signed family for each of the .NET, ASP.NET Core and Windows Desktop frameworks
+independently, plus a stable hostfxr of that major or newer. Each version scan is
+bounded. It inspects required nonempty files and x64 headers of the native host,
+hostfxr and CoreCLR. It rejects noncanonical entries, reparse points, hard-linked
+files and unprivileged owners or writers in the inspected Program Files ancestry
+and runtime directories/files. No installation, reboot or registry changes occur.
+
+This is point-in-time structural evidence. It does not certify publisher, patch
+baseline, loader behavior, machine configuration or service launch; these belong
+to release qualification and installed health verification. It does not verify
+other dependencies (PostgreSQL, RabbitMQ or Erlang) or implement package execution.
+Scoped restore and Release build passed with zero warnings/errors;357/357
+installer tests passed on Windows, including18 new cases. A separate local
+read-only run found both .NET8 and .NET10 and refused the unsupported .NET9
+family. These are not installed-product or release support claims.
 
 ## Verification And Remaining Work
 
