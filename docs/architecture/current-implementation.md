@@ -8,7 +8,10 @@ passed with zero errors and five existing warnings. Format passed with zero
 changes across1305 files. PR316 merged as `35ab723bda91cf6e781f920cbd160baada318a6f`
 at `2026-11-30T20:32:10Z`, all five exact-head checks green, CI1727/26 and review
 clear. FIN-278's [ordered execution core and protected journal](../engineering/windows-native-installation-engine.md)
-are now underway; concrete privileged adapters remain pending. No actual target adapter, installer
+were delivered by PR317, actual merge `b8d37f0752fe55a812fa6011857fa1ca65e61bcb`
+at `2026-12-08T05:47:52Z`, final `6915e41a9dae1f72ebe290b5e9013f520f2a2eeb`,
+all five exact-head checks green, CI1778/27 and re-review clear. Qualified release/
+plan enforcement is now underway; concrete privileged adapters remain pending. No actual target adapter, installer
 or service activation is claimed. The immediate delivery priority is FIN-278's
 installation execution path, then WPF and a runnable bundle. See the
 [preparation contract](../engineering/windows-native-recovery.md#restore-preparation-contract).

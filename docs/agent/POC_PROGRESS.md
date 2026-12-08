@@ -1,17 +1,28 @@
 # POC Readiness Progress
 
-Last updated: 2026-12-07
+Last updated: 2026-12-08
 
 ## Current Snapshot
 
-Latest verified partial delivery is [PR316](https://github.com/Marachert/FinancialAssistant.Host/pull/316):
-actual protected squash `35ab723bda91cf6e781f920cbd160baada318a6f` at
-`2026-11-30T20:32:10Z`, final `a07fe4c5e7a22d91fd999701246c9c0d50b132b6`, all five
-exact-head checks green, decoded CI1727/1727 across26, no failures/skips and
-completed review without findings. All final review channels were clear.
+Latest verified partial delivery is [PR317](https://github.com/Marachert/FinancialAssistant.Host/pull/317):
+actual protected squash `b8d37f0752fe55a812fa6011857fa1ca65e61bcb` at
+`2026-12-08T05:47:52Z`, final `6915e41a9dae1f72ebe290b5e9013f520f2a2eeb`, all five
+exact-head checks green, decoded CI1778/1778 across27, no failures/skips and
+completed re-review without findings. The valid P2 was fixed/regressed/evidenced
+and resolved only after green CI. All final review channels were clear.
 Confluence synchronization is deferred. No first deployment is claimed.
 
-FIN-278 installation-engine implementation has started from that verified main:
+Current FIN-278 work verifies the offline signed qualified release-lock and binds
+the exact installation/operation/settings plan, plus protected pinned package
+bytes. It is not executable installation authorization or archive qualification.
+Scoped131/131 and full1858/1858 across27 passed with zero failures/skips, finished
+`2026-12-08T06:29:19.7285723Z`; full restore/build passed (zero errors, five existing
+warnings). Final scoped build/tests passed after whitespace-only correction.
+Privacy1355/Markdown161/663 links passed; final format passed with zero changes
+across1321 files (existing workspace-cache warnings). CI/review/merge remain pending.
+No installed readiness, runtime migration or additional closure credit is claimed.
+
+Delivered FIN-278 preparation-engine implementation includes
 ordered execution, intent-before-mutation, exact-operation resume, reboot pause
 and an actual protected journal. Final51/51 installer tests passed on Windows on
 December7; post-review full1778/1778 across27 passed with zero failures/skips, finished
@@ -20,7 +31,7 @@ temporary-file accumulation; final scoped build/format passed without build warn
 Full restore/Release build passed with zero errors
 and four existing cache warnings. Privacy1350 and Markdown161/661 links passed;
 format passed with zero changes across1316 files (existing workspace-cache warnings).
-CI/review/merge remain pending. Privileged adapters,
+CI/review/merge subsequently passed as PR317. Privileged adapters,
 qualified packages, WPF/bundle and installed acceptance remain pending. No closure
 credit or installed readiness follows from this component work.
 

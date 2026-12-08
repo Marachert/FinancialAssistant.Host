@@ -100,6 +100,25 @@ public sealed partial class ProtectedDirectory : IDisposable
         return names.OrderBy(name => name, StringComparer.Ordinal).ToArray();
     }
 
+    public Stream OpenRead(string name, long expectedBytes)
+    {
+        if (!OperatingSystem.IsWindows()) { throw new PlatformNotSupportedException(); }
+        ObjectDisposedException.ThrowIf(disposed, this);
+        ValidateName(name);
+        if (expectedBytes is < 1 or > 8589934592) { throw new ArgumentOutOfRangeException(nameof(expectedBytes)); }
+        var handle = Open(Path.Combine(root, name), directory: false);
+        FileStream? stream = null;
+        try
+        {
+            Inspect(handle, directory: false);
+            stream = new FileStream(handle, FileAccess.Read);
+            ValidateAcl(stream.GetAccessControl(), requireProtected: false);
+            if (stream.Length != expectedBytes) { throw new IOException("Native package size does not match its approved manifest."); }
+            return stream;
+        }
+        catch { if (stream is null) { handle.Dispose(); } else { stream.Dispose(); } throw; }
+    }
+
     public async Task<byte[]?> ReadAsync(string name, int maximumBytes, CancellationToken token = default)
     {
         if (!OperatingSystem.IsWindows()) { throw new PlatformNotSupportedException(); }
