@@ -51,14 +51,29 @@ improvements must not delay independent free POC implementation.
 
 ## Active Work
 
-Current: `codex/fin-278-owned-service-registration`, based on actual merged PR320.
+Current: `codex/fin-278-application-payloads`, based on actual merged PR321.
+Verify the fifteen signed, operation-staged service ZIPs, validate the Windows
+application file layouts and expose hash-bound streaming reads from held files.
+Protected destination publication and the authenticated installer remain pending.
+Full local restore/Release build passed (zero errors, five existing warnings).
+2015/2015 tests passed across27 projects, zero failures/skips, including288
+installer tests on Windows. Format0/1333, ledger22/22, privacy1367 and Markdown
+161/668 passed. Full TRX summary saved before filtered verification. CI/review pending.
+
+PR321 independently reports merged=true/CLOSED: actual protected squash
+`7216d3d663899de05767e6b34b5ff5fea55658db` at `2026-12-08T12:11:24Z`, final
+`5d1534cec4f02b3a1d0efeb5ce193a5b2bf4646d`. All five checks passed on the exact
+head, CI1969/1969 across27, zero failures/skips, configured review without
+findings and all final channels clear. FIN-278 remains open.
+
+Delivered `codex/fin-278-owned-service-registration`, based on actual merged PR320.
 The internal registration step passed focused Windows verification. It creates only canonical
 disabled Windows services behind a trusted session's authorization/file gate,
 using protected per-service intent and confirmation receipts. No service is
 changed on this PC; authenticated session integration and installed testing remain open.
 Local Release build: zero warnings/errors; installer tests242/242 including20 new;
 format0/1330; ledger22/22; privacy1364; Markdown161/666. Full backend CI, review
-and merge are pending.
+and merge passed as PR321.
 
 PR320 independently reports merged=true/CLOSED: actual protected squash
 `117b847b41d49d9b7d7c0eddbdb0aee1b292f558` at `2026-12-08T11:53:31Z`, final

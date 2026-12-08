@@ -16,7 +16,16 @@ public sealed record NativeBundleStagingResult(int WrittenObjects, int ReusedObj
 
 public static class WindowsNativeBundleStager
 {
-    private static readonly string MarkerName = Convert.ToHexString(SHA256.HashData(Encoding.ASCII.GetBytes("FinancialAssistant.NativeBundleStaging.v1"))) + ".object";
+    internal static readonly string MarkerName = Convert.ToHexString(SHA256.HashData(Encoding.ASCII.GetBytes("FinancialAssistant.NativeBundleStaging.v1"))) + ".object";
+
+    internal static byte[] EncodeMarker(NativeApprovedInstallationPlan plan) => JsonSerializer.SerializeToUtf8Bytes(new
+    {
+        SchemaVersion = 1,
+        plan.Request.InstallationId,
+        plan.Request.OperationId,
+        plan.Request.ApprovedPlanSha256,
+        plan.Release.TokenSha256
+    });
 
     // The trusted adapter selects a pre-created protected staging root, separate from the pinned source cache.
     public static async Task<NativeBundleStagingResult> StageAsync(WindowsNativeVerifiedBundle bundle, NativeApprovedInstallationPlan plan,
@@ -38,14 +47,7 @@ public static class WindowsNativeBundleStager
             }).ToArray();
             var allowed = payloads.Select(payload => payload.Sha256 + ".object").ToHashSet(StringComparer.Ordinal);
             if (allowed.Contains(MarkerName)) { throw Invalid(); }
-            var marker = JsonSerializer.SerializeToUtf8Bytes(new
-            {
-                SchemaVersion = 1,
-                plan.Request.InstallationId,
-                plan.Request.OperationId,
-                plan.Request.ApprovedPlanSha256,
-                plan.Release.TokenSha256
-            });
+            var marker = EncodeMarker(plan);
             using var target = new ProtectedDirectory(protectedStagingRoot, operatorSid, maximumFiles: 64);
             NativeBundleArchive.Check(bundle.Release, clock, token);
             var files = target.ListFiles();

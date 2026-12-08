@@ -25,7 +25,10 @@ registration preview passed scoped restore/build0warnings/0errors,222/222 Window
 tests, format0/1328 and privacy/docs checks. PR320 merged as
 `117b847b41d49d9b7d7c0eddbdb0aee1b292f558` at `2026-12-08T11:53:31Z`,
 all five checks green, CI1949/27 and review clear. An internal create-only,
-disabled service registration step is under verification. Authenticated
+disabled service registration step was delivered by PR321, actual merge
+`7216d3d663899de05767e6b34b5ff5fea55658db` at `2026-12-08T12:11:24Z`, all five
+checks green, CI1969/27 and review clear. Signed staged service application file
+layouts and bytes are being verified separately from publication. Authenticated
 integration and the other privileged adapters remain
 pending. No actual installation target adapter, installer
 or service activation is claimed. The immediate delivery priority is FIN-278's
