@@ -4,20 +4,28 @@ Last updated: 2026-12-08
 
 ## Current Snapshot
 
-Latest verified partial delivery is [PR318](https://github.com/Marachert/FinancialAssistant.Host/pull/318):
-actual protected squash `d7cdb17ea39da42e4bd658d971ad2cf8f6bbbd7d` at
-`2026-12-08T06:43:30Z`, final `aa958f7bb3471bfe9c86643d00f62fe3038fc689`, all five
-exact-head checks green, decoded CI1858/1858 across27, no failures/skips and
+Latest verified partial delivery is [PR319](https://github.com/Marachert/FinancialAssistant.Host/pull/319):
+actual protected squash `edebbea98e179779ca7feddf519fb66f3949eeee` at
+`2026-12-08T11:12:52Z`, final `b9aac148fc045f11bb4834c9943feb86c8bd8d2e`, all five
+exact-head checks green, decoded CI1923/1923 across27, no failures/skips and
 completed review without findings. All final review channels were clear.
 Confluence synchronization is deferred. No first deployment is claimed.
 
-Current FIN-278 work adds outer offline archive inspection and operation-owned
+Current FIN-278 work adds actual read-only Windows SCM inspection and a disabled
+registration preview. Scoped restore/Release build0warnings/0errors and222/222
+installer tests passed on Windows;26 new cases include real read-only SCM queries.
+Full format0/1328, Ledger22/22, privacy1362 and Markdown161/665 links passed.
+Full backend CI/review/merge remain pending; no new full local baseline is claimed. Existing
+registration is a conflict, never inferred ownership. No service mutation or
+closure credit is claimed.
+
+Delivered FIN-278 work adds outer offline archive inspection and operation-owned
 protected staging; scoped196/196 and full1923/1923 across27 passed, zero failures/
 skips, finished `2026-12-08T10:59:01.2746673Z`. Full restore/Release build passed
 (zero errors, five existing warnings), final scoped build0warnings/0errors,
 privacy1360/Markdown161/663 links and Ledger22/22 passed. Final format passed
 with zero changes across1326 files (existing workspace-cache warnings).
-CI/review/merge remain pending. No nested payload extraction, execution or deployment is claimed.
+CI/review/merge passed as PR319. No nested payload extraction, execution or deployment is claimed.
 
 Delivered FIN-278 work verifies the offline signed qualified release-lock and binds
 the exact installation/operation/settings plan, plus protected pinned package

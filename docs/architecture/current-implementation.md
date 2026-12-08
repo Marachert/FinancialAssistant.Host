@@ -15,10 +15,16 @@ plan and pinned-byte enforcement were delivered by PR318, actual merge
 `d7cdb17ea39da42e4bd658d971ad2cf8f6bbbd7d` at `2026-12-08T06:43:30Z`, final
 `aa958f7bb3471bfe9c86643d00f62fe3038fc689`, all five exact-head checks green,
 CI1858/27 and review clear. Outer offline archive inspection/protected staging is
-implemented; scoped196/196 and full1923/1923 across27 passed with zero failures/
+delivered by PR319: actual merge `edebbea98e179779ca7feddf519fb66f3949eeee` at
+`2026-12-08T11:12:52Z`, final `b9aac148fc045f11bb4834c9943feb86c8bd8d2e`, all five
+exact-head checks green, CI1923/27 and configured review clear.
+Scoped196/196 and full1923/1923 across27 passed with zero failures/
 skips, finished `2026-12-08T10:59:01.2746673Z`. Final format passed with zero
-changes across1326 files; CI/review/merge and concrete privileged adapters remain
-pending. No actual target adapter, installer
+changes across1326 files. Actual read-only Windows SCM inspection and a disabled
+registration preview passed scoped restore/build0warnings/0errors,222/222 Windows
+tests, format0/1328 and privacy/docs checks; full backend CI/review/merge remain
+pending. Mutating privileged adapters remain
+pending. No actual installation target adapter, installer
 or service activation is claimed. The immediate delivery priority is FIN-278's
 installation execution path, then WPF and a runnable bundle. See the
 [preparation contract](../engineering/windows-native-recovery.md#restore-preparation-contract).
