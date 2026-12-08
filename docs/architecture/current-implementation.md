@@ -28,7 +28,10 @@ all five checks green, CI1949/27 and review clear. An internal create-only,
 disabled service registration step was delivered by PR321, actual merge
 `7216d3d663899de05767e6b34b5ff5fea55658db` at `2026-12-08T12:11:24Z`, all five
 checks green, CI1969/27 and review clear. Signed staged service application file
-layouts and bytes are being verified separately from publication. Authenticated
+layouts and bytes were delivered by PR322 (actual merge
+`ae710b3a11c0c980f5ea542a5b94f13cb3ac2617`, `2026-12-08T12:42:38Z`, CI2018/27).
+The follow-on file publisher and registration binding are undergoing isolated
+Windows verification, not deployed. Authenticated
 integration and the other privileged adapters remain
 pending. No actual installation target adapter, installer
 or service activation is claimed. The immediate delivery priority is FIN-278's

@@ -9,15 +9,26 @@ namespace FinancialAssistant.Shared.Hosting;
 [SupportedOSPlatform("windows")]
 internal static class NativeConfigurationFileHandles
 {
-    internal static SafeFileHandle Open(string path, bool directory)
+    internal static SafeFileHandle Open(string path, bool directory) =>
+        OpenIfPresent(path, directory) ?? throw new IOException("Native file entry is unavailable.");
+
+    internal static SafeFileHandle? OpenIfPresent(string path, bool directory)
     {
         // No delete sharing pins the selected entry; file reads also prohibit concurrent writers.
-        var handle = CreateFileW(path, directory ? 0x00020081u : 0x80020000u, directory ? 3u : 1u,
+        var handle = CreateFileW(ExtendedLocalPath(path), directory ? 0x00020081u : 0x80020000u, directory ? 3u : 1u,
             IntPtr.Zero, 3, 0x00200000u | (directory ? 0x02000000u : 0u), IntPtr.Zero);
-        if (handle.IsInvalid) { handle.Dispose(); throw new IOException("Native configuration entry is unavailable."); }
+        if (handle.IsInvalid)
+        {
+            var error = Marshal.GetLastWin32Error(); handle.Dispose();
+            if (error is 2 or 3) { return null; }
+            throw new IOException("Native file entry is unavailable.");
+        }
         try { Inspect(handle, directory); return handle; }
         catch { handle.Dispose(); throw; }
     }
+
+    internal static string ExtendedLocalPath(string path) => path.Length >= 3 &&
+        char.IsAsciiLetter(path[0]) && path[1] == ':' && path[2] == '\\' ? @"\\?\" + path : path;
 
     internal static void Inspect(SafeFileHandle handle, bool directory)
     {
@@ -26,7 +37,10 @@ internal static class NativeConfigurationFileHandles
         { throw new IOException("Native configuration links or unexpected entry types are forbidden."); }
     }
 
-    internal static void ValidateAcl(SafeFileHandle handle, string serviceSid, bool directory = false)
+    internal static void ValidateAcl(SafeFileHandle handle, string serviceSid, bool directory = false) =>
+        NativeConfigurationAccessPolicy.Validate(ReadAcl(handle, directory), serviceSid);
+
+    internal static FileSystemSecurity ReadAcl(SafeFileHandle handle, bool directory)
     {
         var status = GetSecurityInfo(handle, 1, 5, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, out var security);
         try
@@ -37,7 +51,7 @@ internal static class NativeConfigurationFileHandles
             var bytes = new byte[(int)length]; Marshal.Copy(security, bytes, 0, bytes.Length);
             FileSystemSecurity descriptor = directory ? new DirectorySecurity() : new FileSecurity();
             descriptor.SetSecurityDescriptorBinaryForm(bytes);
-            NativeConfigurationAccessPolicy.Validate(descriptor, serviceSid);
+            return descriptor;
         }
         finally { if (security != IntPtr.Zero) { _ = LocalFree(security); } }
     }

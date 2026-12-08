@@ -199,6 +199,116 @@ public sealed class NativeApplicationPayloadTests(NativeReleaseSigningFixture si
         Assert.NotEmpty(target.ListFiles());
     }
 
+    [Fact]
+    public async Task PublishesCompleteVersionAndPinsEveryFileUntilReleased()
+    {
+        if (!OperatingSystem.IsWindows()) { await PublicationPlatformGuard(); return; }
+        using var fixture = new Fixture(); var data = PreparedBundle(); var bytes = data.Build(); var plan = await Plan(data, bytes);
+        using var bundle = await fixture.Stage(bytes, plan, data.Clock); await using var payloads = await fixture.Open(bundle, plan, data.Clock);
+        var target = fixture.Published(plan);
+        var important = Path.Combine(target, "services", "income", NativeServiceCatalog.Get("income").ExecutableName);
+        using (var result = await fixture.Publish(payloads, plan, data.Clock))
+        {
+            Assert.Equal(76, Directory.GetFiles(target, "*", SearchOption.AllDirectories).Length);
+            Assert.False(Directory.Exists(fixture.Pending(plan)));
+            Assert.Throws<IOException>(() => File.OpenWrite(important));
+            Assert.Throws<IOException>(() => File.Delete(important));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Publish(payloads, plan, data.Clock));
+            Assert.Throws<InvalidOperationException>(() => result.CheckRegistrationBinding(plan, data.Clock, default));
+        }
+        var written = File.GetLastWriteTimeUtc(important);
+        using var resumed = await fixture.Publish(payloads, plan, data.Clock);
+        Assert.Equal(written, File.GetLastWriteTimeUtc(important));
+        Assert.Equal("synthetic-host-file", File.ReadAllText(important));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InterruptedPublicationResumesBeforeOrAfterAtomicRename(bool afterRename)
+    {
+        if (!OperatingSystem.IsWindows()) { await PublicationPlatformGuard(); return; }
+        using var fixture = new Fixture(); var data = PreparedBundle(); var bytes = data.Build(); var plan = await Plan(data, bytes);
+        using var bundle = await fixture.Stage(bytes, plan, data.Clock); await using var payloads = await fixture.Open(bundle, plan, data.Clock);
+        using var cancellation = new CancellationTokenSource(); var calls = 0;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => fixture.Publish(payloads, plan, data.Clock, _ =>
+        {
+            if (++calls == (afterRename ? 4 : 3)) { cancellation.Cancel(); }
+            return ValueTask.CompletedTask;
+        }, cancellation.Token));
+        Assert.Equal(afterRename, Directory.Exists(fixture.Published(plan)));
+        Assert.Equal(!afterRename, Directory.Exists(fixture.Pending(plan)));
+        if (!afterRename)
+        {
+            var relative = Path.Combine("services", "income", NativeServiceCatalog.Get("income").ExecutableName);
+            var pendingFile = Path.Combine(fixture.Pending(plan), relative);
+            File.Delete(pendingFile);
+            var name = ".fa-" + Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(relative)))[..24] + ".tmp";
+            File.WriteAllText(Path.Combine(Path.GetDirectoryName(pendingFile)!, name), "interrupted");
+        }
+        using var resumed = await fixture.Publish(payloads, plan, data.Clock);
+        Assert.Equal(76, Directory.GetFiles(fixture.Published(plan), "*", SearchOption.AllDirectories).Length);
+        Assert.False(Directory.Exists(fixture.Pending(plan)));
+    }
+
+    [Theory]
+    [InlineData("foreign-published")]
+    [InlineData("foreign-pending")]
+    [InlineData("malformed-marker")]
+    [InlineData("changed-file")]
+    [InlineData("extra-file")]
+    [InlineData("missing-file")]
+    public async Task NeverOverwritesOrAdoptsForeignOrDriftedTrees(string mutation)
+    {
+        if (!OperatingSystem.IsWindows()) { await PublicationPlatformGuard(); return; }
+        using var fixture = new Fixture(); var data = PreparedBundle(); var bytes = data.Build(); var plan = await Plan(data, bytes);
+        using var bundle = await fixture.Stage(bytes, plan, data.Clock); await using var payloads = await fixture.Open(bundle, plan, data.Clock);
+        var directory = mutation == "foreign-pending" ? fixture.Pending(plan) : fixture.Published(plan);
+        var file = Path.Combine(directory, "services", "income", NativeServiceCatalog.Get("income").ExecutableName);
+        if (mutation.StartsWith("foreign-", StringComparison.Ordinal)) { Directory.CreateDirectory(directory); }
+        else
+        {
+            (await fixture.Publish(payloads, plan, data.Clock)).Dispose();
+            if (mutation == "malformed-marker") { File.WriteAllText(Path.Combine(directory, ".owner"), "foreign"); }
+            if (mutation == "changed-file") { File.WriteAllText(file, "unowned"); }
+            if (mutation == "extra-file") { File.WriteAllText(Path.Combine(directory, "foreign.txt"), "unowned"); }
+            if (mutation == "missing-file") { File.Delete(file); }
+        }
+        var before = Directory.GetFiles(directory, "*", SearchOption.AllDirectories).OrderBy(path => path).ToDictionary(path => path, File.ReadAllBytes);
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Publish(payloads, plan, data.Clock));
+        Assert.Null(error.InnerException); Assert.DoesNotContain(fixture.Releases, error.ToString());
+        Assert.Equal(before.Keys, Directory.GetFiles(directory, "*", SearchOption.AllDirectories).OrderBy(path => path));
+        foreach (var pair in before) { Assert.Equal(pair.Value, File.ReadAllBytes(pair.Key)); }
+    }
+
+    [Theory]
+    [InlineData("different-plan")]
+    [InlineData("unauthorized")]
+    [InlineData("unsafe-acl")]
+    [InlineData("expired")]
+    public async Task RejectsUnsafeTargetsBeforeWritingAnOperation(string mutation)
+    {
+        if (!OperatingSystem.IsWindows()) { await PublicationPlatformGuard(); return; }
+        using var fixture = new Fixture(); var data = PreparedBundle(); var bytes = data.Build(); var plan = await Plan(data, bytes);
+        using var bundle = await fixture.Stage(bytes, plan, data.Clock); await using var payloads = await fixture.Open(bundle, plan, data.Clock);
+        if (mutation == "different-plan")
+        { plan = NativeApprovedInstallationPlan.Create(plan.Release, plan.Request.InstallationId, Guid.NewGuid(), plan.SettingsSha256, data.Clock); }
+        if (mutation == "unsafe-acl")
+        {
+            var info = new DirectoryInfo(fixture.Releases);
+            var acl = info.GetAccessControl();
+            acl.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier("S-1-5-11"), FileSystemRights.Modify, AccessControlType.Allow));
+            info.SetAccessControl(acl);
+        }
+        if (mutation == "expired") { data.Clock.Now = plan.Release.ValidUntilUtc; }
+        await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Publish(payloads, plan, data.Clock,
+            _ => mutation == "unauthorized" ? ValueTask.FromException(new InvalidOperationException("denied")) : ValueTask.CompletedTask));
+        Assert.Empty(Directory.GetFileSystemEntries(fixture.Releases));
+    }
+
+    private static Task PublicationPlatformGuard() => Assert.ThrowsAsync<PlatformNotSupportedException>(() =>
+        WindowsNativeApplicationPublisher.PublishCoreAsync(null!, null!, "", null!));
+
     private SyntheticNativeBundle PreparedBundle()
     {
         var result = new SyntheticNativeBundle(signer);
@@ -250,6 +360,7 @@ public sealed class NativeApplicationPayloadTests(NativeReleaseSigningFixture si
         private readonly string root;
         private string Cache => Path.Combine(root, "cache");
         public string Staging => Path.Combine(root, "staging");
+        public string Releases => Path.Combine(root, "releases");
         public string Sid { get; }
         public Fixture()
         {
@@ -260,7 +371,7 @@ public sealed class NativeApplicationPayloadTests(NativeReleaseSigningFixture si
             root = Path.Combine(repository.FullName, ".codex-runtime", "application-payloads", Guid.NewGuid().ToString("N"));
             using var identity = WindowsIdentity.GetCurrent(); var owner = identity.User ?? throw new InvalidOperationException();
             Sid = owner.Value;
-            foreach (var path in new[] { Cache, Staging })
+            foreach (var path in new[] { Cache, Staging, Releases })
             {
                 Directory.CreateDirectory(path);
                 var acl = new DirectorySecurity(); acl.SetAccessRuleProtection(true, false); acl.SetOwner(owner);
@@ -280,6 +391,11 @@ public sealed class NativeApplicationPayloadTests(NativeReleaseSigningFixture si
         public Task<WindowsNativeApplicationPayloads> Open(WindowsNativeVerifiedBundle bundle, NativeApprovedInstallationPlan plan,
             TimeProvider clock, CancellationToken token = default) =>
             WindowsNativeApplicationPayloads.OpenAsync(bundle, plan, Staging, Sid, clock, token);
+        public string Published(NativeApprovedInstallationPlan plan) => Path.Combine(Releases, plan.Release.ReleaseId);
+        public string Pending(NativeApprovedInstallationPlan plan) => Path.Combine(Releases, ".pending-" + plan.Request.OperationId.ToString("N"));
+        public Task<NativeApplicationPublication> Publish(WindowsNativeApplicationPayloads payloads, NativeApprovedInstallationPlan plan,
+            TimeProvider clock, Func<CancellationToken, ValueTask>? authorization = null, CancellationToken token = default) =>
+            WindowsNativeApplicationPublisher.PublishCoreAsync(payloads, plan, Releases, authorization ?? (_ => ValueTask.CompletedTask), clock, token);
         public void Dispose() { Directory.Delete(root, recursive: true); }
     }
 }

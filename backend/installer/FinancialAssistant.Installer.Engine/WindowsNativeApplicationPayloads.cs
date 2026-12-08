@@ -26,6 +26,8 @@ internal sealed class WindowsNativeApplicationPayloads : IAsyncDisposable
     }
 
     internal IReadOnlyDictionary<string, IReadOnlyList<NativeApplicationFile>> Files { get; }
+    internal bool Matches(NativeApprovedInstallationPlan expected) =>
+        plan.Request == expected.Request && plan.Release.TokenSha256 == expected.Release.TokenSha256;
 
     internal static async Task<WindowsNativeApplicationPayloads> OpenAsync(WindowsNativeVerifiedBundle bundle, NativeApprovedInstallationPlan plan,
         string protectedStagingRoot, string operatorSid, TimeProvider? clock = null, CancellationToken token = default)

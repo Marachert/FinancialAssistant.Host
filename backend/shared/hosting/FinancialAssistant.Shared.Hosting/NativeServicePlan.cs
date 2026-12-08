@@ -18,6 +18,8 @@ public sealed record NativeServicePlan(
     IReadOnlyList<string> RequiredComponents,
     bool UninstallRetainsData)
 {
+    internal const string ReleasesRoot = @"C:\Program Files\FinancialAssistant\releases";
+
     public static NativeServicePlan Create(
         string serviceId,
         string releaseId,
@@ -34,7 +36,7 @@ public sealed record NativeServicePlan(
             throw new InvalidOperationException("Native service plan requires a bounded release ID, installation GUID and product executable basename.");
         }
 
-        const string root = @"C:\Program Files\FinancialAssistant\releases";
+        const string root = ReleasesRoot;
         var ownedPathPattern = $"\\A{Regex.Escape(root)}\\\\[a-z0-9][a-z0-9-]{{0,63}}\\\\services\\\\{Regex.Escape(service.Id)}\\\\{Regex.Escape(executableName)}\\z";
         var matches = existingServices.Where(existing =>
             string.Equals(existing.ServiceName, service.ServiceName, StringComparison.OrdinalIgnoreCase)).ToArray();

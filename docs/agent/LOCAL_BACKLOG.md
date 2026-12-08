@@ -51,16 +51,31 @@ improvements must not delay independent free POC implementation.
 
 ## Active Work
 
-Current: `codex/fin-278-application-payloads`, based on actual merged PR321.
+Current: `codex/fin-278-publish-application-files`, based on actual merged PR322.
+The guarded application publisher prepares a protected operation tree, commits
+the whole version without overwrite, and pins verified files through registration.
+Actual Program Files/SCM operations and the authenticated installer remain pending.
+Local full restore/Release build passed with zero errors and five existing
+warnings. Full2031/2031 across27 passed with zero failures/skips, including Windows
+installer304/304. Full format0/1334, ledger22/22, privacy1368 and Markdown161/669
+passed. CI/review pending.
+
+PR322 independently reports merged=true/CLOSED: actual protected squash
+`ae710b3a11c0c980f5ea542a5b94f13cb3ac2617` at `2026-12-08T12:42:38Z`, final
+`cbbf8cac8d4a45cfbd3f6ea2aa76202eb08c7647`. All five exact-head checks passed,
+CI2018/2018 across27 with zero failures/skips, re-review clear. The valid ZIP
+directory finding was fixed, answered and resolved only after green CI.
+
+Delivered `codex/fin-278-application-payloads`, based on actual merged PR321.
 Verify the fifteen signed, operation-staged service ZIPs, validate the Windows
 application file layouts and expose hash-bound streaming reads from held files.
-Protected destination publication and the authenticated installer remain pending.
+Protected destination publication was outside that increment.
 Full local restore/Release build passed (zero errors, five existing warnings).
 2015/2015 tests passed across27 projects, zero failures/skips, including288
 installer tests on Windows. Format0/1333, ledger22/22, privacy1367 and Markdown
 161/668 passed. Full TRX summary saved before filtered verification. After review,
 the ZIP directory bounds fix passed scoped Windows291/291 and full format0/1333.
-The earlier full local2015 result predates that fix; updated full CI/review pending.
+The earlier full local2015 result predates that fix; final CI/review passed as PR322.
 
 PR321 independently reports merged=true/CLOSED: actual protected squash
 `7216d3d663899de05767e6b34b5ff5fea55658db` at `2026-12-08T12:11:24Z`, final

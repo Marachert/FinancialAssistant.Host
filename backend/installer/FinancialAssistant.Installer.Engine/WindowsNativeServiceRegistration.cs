@@ -51,12 +51,17 @@ internal static class WindowsNativeServiceRegistration
 
     // The trusted session must own the dedicated receipt directory lease and keep verified application files pinned.
     // The gate rechecks operator consent, exact plan, ownership and file trust, not just elevation.
-    internal static async Task RegisterAsync(NativeApprovedInstallationPlan plan, ProtectedDirectory receipts,
+    internal static async Task RegisterAsync(NativeApprovedInstallationPlan plan, ProtectedDirectory receipts, NativeApplicationPublication publication,
         Func<CancellationToken, ValueTask> verifyAuthorizedTarget, TimeProvider? clock = null, CancellationToken token = default)
     {
         if (!OperatingSystem.IsWindows()) { throw new PlatformNotSupportedException("Native registration requires Windows."); }
+        publication.CheckRegistrationBinding(plan, clock, token);
         using var scm = new WindowsRegistration();
-        await RegisterCoreAsync(plan, receipts, scm, verifyAuthorizedTarget, clock, token);
+        await RegisterCoreAsync(plan, receipts, scm, async cancellation =>
+        {
+            await verifyAuthorizedTarget(cancellation);
+            publication.CheckRegistrationBinding(plan, clock, cancellation);
+        }, clock, token);
     }
 
     internal static async Task RegisterCoreAsync(NativeApprovedInstallationPlan plan, ProtectedDirectory receipts,
