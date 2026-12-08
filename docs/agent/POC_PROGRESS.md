@@ -4,18 +4,23 @@ Last updated: 2026-12-08
 
 ## Current Snapshot
 
-Latest verified partial delivery is [PR321](https://github.com/Marachert/FinancialAssistant.Host/pull/321):
-actual protected squash `7216d3d663899de05767e6b34b5ff5fea55658db` at
-`2026-12-08T12:11:24Z`, final `5d1534cec4f02b3a1d0efeb5ce193a5b2bf4646d`, all five
-exact-head checks green, decoded CI1969/1969 across27, no failures/skips and
-completed review without findings. All final review channels were clear.
+Latest verified partial delivery is [PR322](https://github.com/Marachert/FinancialAssistant.Host/pull/322):
+actual protected squash `ae710b3a11c0c980f5ea542a5b94f13cb3ac2617` at
+`2026-12-08T12:42:38Z`, final `cbbf8cac8d4a45cfbd3f6ea2aa76202eb08c7647`, all five
+exact-head checks green, decoded CI2018/2018 across27, no failures/skips and
+completed re-review without findings. The valid finding was resolved after green CI.
 Confluence synchronization is deferred. No first deployment is claimed.
 
-Current FIN-278 work verifies application payload layouts and file bytes from
+Current FIN-278 work publishes the verified version from an operation-bound
+protected tree without overwrite and binds pinned files to registration.
+Local2031/2031 across27 passed, including Windows installer304/304. Only isolated
+Windows fixtures are exercised; no closed ticket or deployment.
+
+Delivered FIN-278 work verifies application payload layouts and file bytes from
 the protected staging directory. Local Windows verification passed: 2015/2015
 tests across27 projects before review, including288 installer tests. The final
 ZIP directory check passed scoped Windows291/291. It does not publish or
-run installed files. GitHub CI/review/merge are pending.
+run installed files. GitHub CI/review/merge passed as PR322.
 
 Delivered FIN-278 work implements guarded creation of disabled registrations, with
 protected intent and readback evidence. Local scoped Windows tests242/242 passed

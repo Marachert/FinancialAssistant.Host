@@ -285,9 +285,7 @@ See [the .NET ZIP safety guidance](https://learn.microsoft.com/en-us/dotnet/stan
 and [Windows naming rules](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file).
 
 The reader never chooses destination paths, publishes to Program Files or
-invokes a host. The future authenticated publisher must own destination ACLs,
-pin destination ancestry, atomically publish verified files without overwrite
-and discard uncommitted bytes after errors. File names and hashes alone do not
+invokes a host. File names and hashes alone do not
 qualify actual PE publishers, framework/runtime compatibility or execution.
 This scope does not validate nested third-party or WPF/admin asset layouts.
 
@@ -300,8 +298,51 @@ filtered tests. Format0/1333, ledger22/22, privacy1367 and Markdown161/668 passe
 The valid ZIP metadata review finding reproduced two failures before the
 bounded central-directory scan. Post-fix scoped Windows291/291 and scoped build
 with zero warnings/errors passed; final full format0/1333 passed. Updated exact-head
-CI and review are required; the full local2015 result predates the review fix.
+CI and review passed as PR322; the full local2015 result predates the review fix.
+GitHub independently reported merged=true/CLOSED as
+`ae710b3a11c0c980f5ea542a5b94f13cb3ac2617` at `2026-12-08T12:42:38Z`, final
+`cbbf8cac8d4a45cfbd3f6ea2aa76202eb08c7647`, all five exact-head checks green,
+CI2018/27, re-review clear and the valid finding answered and resolved after green.
 Installed validation is separate.
+
+## Protected Application Publication
+
+The internal publisher uses the same canonical releases root as the disabled
+SCM registration plan. Trusted composition must pre-provision that root on
+local NTFS and authenticate the caller, plan and consent before mutation.
+Publication does not grant privileges or create the trusted releases root.
+It pins and checks canonical ancestry without following reparse points, checks
+ownership and ACLs by handle, and holds an exclusive publisher lease. The
+production policy permits only SYSTEM/Administrators as owners and writers,
+with optional Authenticated Users read/execute. The elevated caller must be
+able to create objects with trusted ownership; ordinary user write access is
+not an acceptable substitute. The noncanonical-root path is internal and used
+for isolated tests; its result never authorizes SCM registration.
+
+The exact installation/operation/plan/release marker is persisted before the
+private pending tree is populated. File copies are flushed and moved without
+overwrite. A retry verifies all previously written files under the lease,
+and may remove only a known temporary name inside the exactly bound pending
+tree after validating its handle. Foreign, extra, linked, misowned or corrupt
+entries are refused. A pending directory without a valid marker requires
+operator recovery, not adoption. No recursive cleanup or replacement is done.
+
+The complete tree is read back before and after same-volume, no-replace
+publication. On resume an already published tree must match the exact marker,
+roster and per-file hashes. Use extended paths for native calls so temporary
+roots do not truncate valid names. See the [Win32 move contract](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexw).
+The result pins all verified files and directories for the caller's session;
+real registration now requires a live result for the exact canonical plan.
+This does not activate services, guarantee recovery from every power-loss
+scenario, or substitute for an authenticated session and installed acceptance.
+
+Isolated NTFS verification passed304/304 installer tests after a Win32
+long-path correction; the initial run failed seven scenarios before that fix.
+Full local restore/Release build passed, zero errors and five existing warnings.
+All2031/2031 tests across27 projects passed, zero failures/skips; full TRX evidence
+was saved before filtered runs. Final format0/1334, ledger22/22, privacy1368 and
+Markdown161/669 passed. No Program Files or SCM mutation occurred. Exact-head
+CI and review remain pending.
 
 ## Verification And Remaining Work
 

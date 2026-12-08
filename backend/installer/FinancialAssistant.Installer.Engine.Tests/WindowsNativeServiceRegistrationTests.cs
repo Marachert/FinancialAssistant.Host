@@ -154,7 +154,7 @@ public sealed class WindowsNativeServiceRegistrationTests(NativeReleaseSigningFi
     }
 
     private static Task PlatformGuard() => Assert.ThrowsAsync<PlatformNotSupportedException>(() =>
-        WindowsNativeServiceRegistration.RegisterAsync(null!, null!, null!));
+        WindowsNativeServiceRegistration.RegisterAsync(null!, null!, null!, null!));
     private static Task Apply(Fixture fixture, SyntheticNativeBundle data, NativeApprovedInstallationPlan plan, FakeScm scm,
         Func<CancellationToken, ValueTask>? gate = null, CancellationToken token = default) =>
         WindowsNativeServiceRegistration.RegisterCoreAsync(plan, fixture.Files, scm, gate ?? (_ => ValueTask.CompletedTask), data.Clock, token);
