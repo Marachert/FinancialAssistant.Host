@@ -291,6 +291,8 @@ public sealed class NativeApplicationPayloadTests(NativeReleaseSigningFixture si
             Assert.Throws<IOException>(() => File.Delete(path));
             Assert.Throws<InvalidOperationException>(() => publication.GetRuntimeInstallerPath(plan, NativeDotnetPackage.Runtime, data.Clock, default));
             Assert.Throws<InvalidOperationException>(() => publication.CheckRegistrationBinding(plan, data.Clock, default));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => WindowsNativeDotnetPackageLauncher.RunAsync(
+                plan, NativeDotnetPackage.Runtime, publication, _ => throw new NotSupportedException(), data.Clock).AsTask());
             await Assert.ThrowsAsync<InvalidOperationException>(Publish);
         }
         var lastWrite = File.GetLastWriteTimeUtc(path);

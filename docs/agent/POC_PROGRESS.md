@@ -4,14 +4,18 @@ Last updated: 2026-12-08
 
 ## Current Snapshot
 
-Latest verified partial delivery is [PR328](https://github.com/Marachert/FinancialAssistant.Host/pull/328):
-actual protected squash `90410f45a3726e4fdac04e16262c718327100069` at
-`2026-12-08T20:36:54Z`, final `7ced4a5530a6fa43ee25c74d0d42f6886bffb928`, all five
-exact-head checks green, decoded CI2101/2101 across27, no failures/skips and
+Latest verified partial delivery is [PR329](https://github.com/Marachert/FinancialAssistant.Host/pull/329):
+actual protected squash `20ba871cd7a77da21798b93022fbca1812cc335f` at
+`2026-12-08T20:46:32Z`, final `1af532b767fdf1fa420fb62080efc035c40b6a7c`, all five
+exact-head checks green, decoded CI2106/2106 across27, no failures/skips and
 completed review without findings. Final channels were clear.
 Confluence synchronization is deferred. No first deployment is claimed.
 
-Current FIN-278 work publishes the exact planned .NET installer files in a
+Current FIN-278 work adds a native process adapter for the verified .NET
+installers. Windows installer384/384 passed; the adapter is not yet composed
+into authenticated installation and no closure credit is claimed.
+
+Delivered FIN-278 work publishes the exact planned .NET installer files in a
 protected operation directory. Windows installer379/379 passed. No package is
 launched; no closure credit is claimed.
 

@@ -51,12 +51,23 @@ improvements must not delay independent free POC implementation.
 
 ## Active Work
 
-Current: `codex/fin-278-publish-runtime-installers`, based on actual merged PR328.
+Current: `codex/fin-278-runtime-process-launcher`, based on actual merged PR329.
+Add a bounded native process adapter for the exact protected installer path,
+with fixed offline arguments, isolated environment and no inherited handles.
+No real vendor installer is run. Authenticated composition and host probes
+remain pending. Scoped Release build and384/384 Windows installer tests passed;
+exact-head CI and review pending.
+
+Delivered `codex/fin-278-publish-runtime-installers`, based on actual merged PR328.
 Publish the three fixed runtime installer files into a protected operation
 directory with readback and pinned handles. A fixture never authorizes a
 machine launch; executable and actual host composition remain pending.
 Scoped Release build passed with zero warnings/errors and379/379 Windows
-installer tests passed. Exact-head CI and review pending.
+installer tests passed. PR329 independently reports merged=true/CLOSED: actual
+protected squash `20ba871cd7a77da21798b93022fbca1812cc335f` at
+`2026-12-08T20:46:32Z`, final `1af532b767fdf1fa420fb62080efc035c40b6a7c`.
+All five exact-head checks passed, CI2106/2106 across27, zero failures/skips
+and final review clear.
 
 Delivered `codex/fin-278-runtime-package-preparation`, based on actual merged PR327.
 Record per-package intent before starting each qualified .NET prerequisite,
