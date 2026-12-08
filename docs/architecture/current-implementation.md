@@ -1,6 +1,6 @@
 # Current Implementation And Product Target
 
-Current FIN-209 work adds guarded restore preparation for a trusted, newly owned
+Delivered FIN-209 work adds guarded restore preparation for a trusted, newly owned
 inactive target, including exact-journal resume and full artifact authentication
 before target mutation. Fresh November30 full1727/1727 tests across26 projects,
 including Recovery264/264, passed with zero failures/skips; restore/Release build
@@ -11,7 +11,14 @@ clear. FIN-278's [ordered execution core and protected journal](../engineering/w
 were delivered by PR317, actual merge `b8d37f0752fe55a812fa6011857fa1ca65e61bcb`
 at `2026-12-08T05:47:52Z`, final `6915e41a9dae1f72ebe290b5e9013f520f2a2eeb`,
 all five exact-head checks green, CI1778/27 and re-review clear. Qualified release/
-plan enforcement is now underway; concrete privileged adapters remain pending. No actual target adapter, installer
+plan and pinned-byte enforcement were delivered by PR318, actual merge
+`d7cdb17ea39da42e4bd658d971ad2cf8f6bbbd7d` at `2026-12-08T06:43:30Z`, final
+`aa958f7bb3471bfe9c86643d00f62fe3038fc689`, all five exact-head checks green,
+CI1858/27 and review clear. Outer offline archive inspection/protected staging is
+implemented; scoped196/196 and full1923/1923 across27 passed with zero failures/
+skips, finished `2026-12-08T10:59:01.2746673Z`. Final format passed with zero
+changes across1326 files; CI/review/merge and concrete privileged adapters remain
+pending. No actual target adapter, installer
 or service activation is claimed. The immediate delivery priority is FIN-278's
 installation execution path, then WPF and a runnable bundle. See the
 [preparation contract](../engineering/windows-native-recovery.md#restore-preparation-contract).

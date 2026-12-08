@@ -66,8 +66,8 @@ untrusted UI path or treat a writable file as package approval.
 
 ## Qualified Release And Plan Gate
 
-The follow-on `codex/fin-278-qualified-plan` increment is implemented and under
-verification, not yet a delivered installer. `NativeQualifiedReleaseVerifier`
+The delivered `codex/fin-278-qualified-plan` increment is not a runnable installer.
+`NativeQualifiedReleaseVerifier`
 uses Microsoft IdentityModel JsonWebTokens8.19.1, with an offline directly pinned
 RSA public key. Bootstrap supplies SubjectPublicKeyInfo and its independent SHA256;
 neither can come from the imported archive/token. RSA3072/4096, RS256, exact
@@ -126,8 +126,57 @@ zero failures/skips, finished `2026-12-08T06:29:19.7285723Z`. Full TRX summary w
 saved before filtered runs. Final scoped build0warnings/0errors and131/131 tests
 passed again after a whitespace-only format correction. Privacy1355 and
 Markdown161/663 links passed. Final format passed with zero changes across1321
-files (existing workspace-cache warnings); CI/review/merge remain pending for this
-increment. FIN-278 stays open.
+files (existing workspace-cache warnings). PR318 independently reports merged=true:
+actual protected squash `d7cdb17ea39da42e4bd658d971ad2cf8f6bbbd7d` at
+`2026-12-08T06:43:30Z`, final `aa958f7bb3471bfe9c86643d00f62fe3038fc689`, all five
+exact-head checks green, decoded CI1858/27, configured review completed without
+findings and final channels clear. FIN-278 stays open.
+
+## Outer Bundle Inspection And Staging
+
+The follow-on `codex/fin-278-bundle-staging` is implemented and under verification,
+not yet merged. The BCL `ZipArchive` reader accepts exactly `bundle.json` and
+30 computed `payloads/<component-id>.payload` files. No directories, arbitrary
+paths, case aliases, duplicate entries, symlinks/devices or extra entries are
+accepted. The strict 256KiB JSON manifest binds schema1, qualification/release,
+application version and runtime to the signed release. Each required component
+declares only componentId, format, bytes and uppercase SHA256; format is fixed by
+reviewed policy (runtime/Erlang/RabbitMQ EXE, Grafana MSI, other components ZIP).
+No commands, download URLs or installation paths come from the archive.
+
+Whole-container signed length/hash and all30 uncompressed payload lengths/hashes
+are verified before acquiring/writing a staging target. Individual payloads are
+bounded to8GiB and aggregate expansion to16GiB. Streaming uses a64KiB buffer and
+rejects short/long streams. Portable inspection is informational, not reusable
+privileged authority. Nested ZIP contents and publisher qualification remain
+separate mandatory gates before any payload may be installed or executed.
+
+`WindowsNativeBundleStager` accepts only the held protected/pinned bundle and an
+exact-token bound plan. The trusted adapter supplies a separate pre-created
+protected NTFS root/SID. An exclusive lease, non-secret installation/operation/
+plan/release marker and exact inventory prevent foreign-operation adoption.
+Validated abandoned temporary files are cleaned only under the lease; unrelated
+objects fail closed. Every existing blob is rehashed without rewriting; missing
+blobs stream into write-through temporary files, hash/length verified and flushed
+before atomic no-overwrite publication. Committed partial progress survives
+cancellation/failure for the same exact plan. No committed object is deleted.
+Shared content hashes may reuse one verified blob, never conflicting sizes.
+
+Staging does not extract inner payloads, install packages, register/start services,
+modify firewall/certificate trust or grant execution/elevation/consent. All such
+acceptance remains pending. Final scoped build passed with zero warnings/errors;
+196/196 installer tests passed on Windows, including65 new cases for strict ZIP/
+manifest/payload verification, actual NTFS streaming staging, exact-plan reuse,
+partial cancellation/resume, expiry, foreign/corrupt object preservation,
+interrupted-write cleanup and16MiB streaming without weakening buffered limits.
+Only portable archive/integrity tests and explicit unsupported-platform guards
+run on Linux; Linux CI is not NTFS or installed-host qualification.
+Full restore/Release build passed (zero errors, five existing warnings), full
+1923/1923 across27 passed with zero failures/skips, finished
+`2026-12-08T10:59:01.2746673Z`; full TRX summary saved before filtered runs.
+Privacy1360/Markdown161/663 links and Ledger22/22 passed. Final format passed with
+zero changes across1326 files in96051ms (existing workspace-cache warnings).
+CI/review/merge remain pending; no completion percentage changes.
 
 ## Verification And Remaining Work
 

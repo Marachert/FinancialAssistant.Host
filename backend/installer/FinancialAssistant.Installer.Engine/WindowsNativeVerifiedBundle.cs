@@ -27,12 +27,12 @@ public sealed class WindowsNativeVerifiedBundle : IDisposable
         ProtectedDirectory? directory = null; Stream? stream = null;
         try
         {
-            token.ThrowIfCancellationRequested(); EnsureCurrent(release, clock);
+            token.ThrowIfCancellationRequested(); release.EnsureCurrent(clock);
             token.ThrowIfCancellationRequested();
             directory = new ProtectedDirectory(protectedCacheRoot, operatorSid, maximumFiles: 64);
             stream = directory.OpenRead(release.BundleSha256 + ".object", release.BundleBytes);
             var digest = await SHA256.HashDataAsync(stream, token);
-            token.ThrowIfCancellationRequested(); EnsureCurrent(release, clock);
+            token.ThrowIfCancellationRequested(); release.EnsureCurrent(clock);
             token.ThrowIfCancellationRequested();
             if (!CryptographicOperations.FixedTimeEquals(digest, Convert.FromHexString(release.BundleSha256))) { throw Invalid(); }
             stream.Position = 0;
@@ -43,11 +43,6 @@ public sealed class WindowsNativeVerifiedBundle : IDisposable
         catch { stream?.Dispose(); directory?.Dispose(); throw Invalid(); }
     }
 
-    private static void EnsureCurrent(NativeVerifiedRelease release, TimeProvider? clock)
-    {
-        var now = (clock ?? TimeProvider.System).GetUtcNow();
-        if (now.Offset != TimeSpan.Zero || now < release.ValidFromUtc || now >= release.ValidUntilUtc || now >= release.RuntimeSupportUntilUtc) { throw Invalid(); }
-    }
     public void Dispose()
     {
         if (disposed) { return; }

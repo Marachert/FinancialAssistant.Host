@@ -51,7 +51,25 @@ improvements must not delay independent free POC implementation.
 
 ## Active Work
 
-Current: `codex/fin-278-qualified-plan`, based on actual merged PR317
+Current: `codex/fin-278-bundle-staging`, based on actual merged PR318
+`d7cdb17ea39da42e4bd658d971ad2cf8f6bbbd7d`. Outer offline ZIP inspection and
+operation-bound protected staging are implemented, not yet merged. Final scoped
+build passed with zero warnings/errors;196/196 installer tests and full1923/1923
+across27 passed, zero failures/skips, finished `2026-12-08T10:59:01.2746673Z`.
+Full restore/Release build passed (zero errors, five existing warnings); full TRX
+summary saved before filtered runs. Privacy1360/Markdown161/663 links passed.
+Final format passed with zero changes across1326 files (existing workspace-cache
+warnings), Ledger22/22 passed. CI/review/merge remain pending. Nested payload extraction, execution
+and installed acceptance remain pending.
+
+PR318 independently reports merged=true/CLOSED: actual protected squash
+`d7cdb17ea39da42e4bd658d971ad2cf8f6bbbd7d` at `2026-12-08T06:43:30Z`, final
+`aa958f7bb3471bfe9c86643d00f62fe3038fc689`. All five exact-head checks passed,
+decoded CI1858/1858 across27, zero failures/skips, configured review completed
+without findings and final channels/labels clear. FIN-278 remains open; no closure
+credit. Jira reconciliation and Confluence synchronization remain deferred.
+
+Delivered `codex/fin-278-qualified-plan` was based on actual merged PR317
 `b8d37f0752fe55a812fa6011857fa1ca65e61bcb`. Offline signed release-lock validation
 and exact operation/settings binding are implemented with protected pinned-byte
 verification, not archive extraction or execution. Scoped131/131 passed on Windows,
@@ -60,7 +78,7 @@ full1858/1858 across27 passed with zero failures/skips, finished
 five existing warnings); final scoped build0warnings/0errors and tests passed
 after a whitespace-only correction. Privacy1355/Markdown161/663 links passed;
 final format passed with zero changes across1321 files (existing workspace-cache
-warnings). CI/review/merge remain pending. The design inventory remains
+warnings). CI/review/merge subsequently passed as PR318. The design inventory remains
 unqualified and is never execution input. Synthetic net10.0 metadata tests do
 not migrate the actual application: supported runtime delivery stays in FIN-280.
 
