@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="FinancialAssistant.Installer.Engine.Tests" />
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.19.1" />
     <ProjectReference Include="../../shared/hosting/FinancialAssistant.Shared.Hosting/FinancialAssistant.Shared.Hosting.csproj" />
     <ProjectReference Include="../../shared/native-files/FinancialAssistant.Shared.NativeFiles/FinancialAssistant.Shared.NativeFiles.csproj" />

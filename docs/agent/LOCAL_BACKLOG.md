@@ -51,15 +51,36 @@ improvements must not delay independent free POC implementation.
 
 ## Active Work
 
-Current: `codex/fin-278-bundle-staging`, based on actual merged PR318
+Current: `codex/fin-278-service-preflight`, based on actual merged PR319
+`edebbea98e179779ca7feddf519fb66f3949eeee`. Read-only actual Windows SCM queries
+and a canonical disabled-registration preview are under verification. This does
+not create/change/start/stop/delete services or prove ownership from matching
+configuration. All existing registrations remain conflicts pending protected
+ownership integration; fresh queries remain mandatory before any future mutation.
+Scoped restore/Release build passed with zero warnings/errors; final222/222
+installer tests passed on Windows, including26 new cases and actual read-only
+SCM/config/status queries. Restricted restore failed; approved outside-sandbox
+repeat passed without disabling auditing or changing dependencies. Full format
+passed with zero changes across1328 files (existing workspace-cache warnings),
+Ledger22/22, privacy1362 and Markdown161/665 links passed. Full backend CI and
+review/merge remain pending; no current full local backend rerun is claimed.
+
+PR319 independently reports merged=true/CLOSED: actual protected squash
+`edebbea98e179779ca7feddf519fb66f3949eeee` at `2026-12-08T11:12:52Z`, final
+`b9aac148fc045f11bb4834c9943feb86c8bd8d2e`. All five exact-head checks passed,
+decoded CI1923/1923 across27, zero failures/skips, configured review completed
+without findings and all final channels/labels clear. FIN-278 remains open;
+no closure credit, installed acceptance or first deployment. Atlassian remains deferred.
+
+Delivered `codex/fin-278-bundle-staging` was based on actual merged PR318
 `d7cdb17ea39da42e4bd658d971ad2cf8f6bbbd7d`. Outer offline ZIP inspection and
-operation-bound protected staging are implemented, not yet merged. Final scoped
+operation-bound protected staging are implemented and merged. Final scoped
 build passed with zero warnings/errors;196/196 installer tests and full1923/1923
 across27 passed, zero failures/skips, finished `2026-12-08T10:59:01.2746673Z`.
 Full restore/Release build passed (zero errors, five existing warnings); full TRX
 summary saved before filtered runs. Privacy1360/Markdown161/663 links passed.
 Final format passed with zero changes across1326 files (existing workspace-cache
-warnings), Ledger22/22 passed. CI/review/merge remain pending. Nested payload extraction, execution
+warnings), Ledger22/22 passed. CI/review/merge passed as PR319. Nested payload extraction, execution
 and installed acceptance remain pending.
 
 PR318 independently reports merged=true/CLOSED: actual protected squash

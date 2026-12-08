@@ -134,8 +134,8 @@ findings and final channels clear. FIN-278 stays open.
 
 ## Outer Bundle Inspection And Staging
 
-The follow-on `codex/fin-278-bundle-staging` is implemented and under verification,
-not yet merged. The BCL `ZipArchive` reader accepts exactly `bundle.json` and
+The delivered `codex/fin-278-bundle-staging` uses the BCL `ZipArchive` reader,
+accepting exactly `bundle.json` and
 30 computed `payloads/<component-id>.payload` files. No directories, arbitrary
 paths, case aliases, duplicate entries, symlinks/devices or extra entries are
 accepted. The strict 256KiB JSON manifest binds schema1, qualification/release,
@@ -176,7 +176,49 @@ Full restore/Release build passed (zero errors, five existing warnings), full
 `2026-12-08T10:59:01.2746673Z`; full TRX summary saved before filtered runs.
 Privacy1360/Markdown161/663 links and Ledger22/22 passed. Final format passed with
 zero changes across1326 files in96051ms (existing workspace-cache warnings).
-CI/review/merge remain pending; no completion percentage changes.
+PR319 independently reports merged=true/CLOSED: actual protected squash
+`edebbea98e179779ca7feddf519fb66f3949eeee` at `2026-12-08T11:12:52Z`, final
+`b9aac148fc045f11bb4834c9943feb86c8bd8d2e`. All five exact-head checks passed,
+decoded CI1923/27, configured review completed without findings and final
+channels/labels clear. No completion percentage changes.
+
+## Read-Only Service Preflight
+
+`codex/fin-278-service-preflight` is under verification, not merged. The Windows
+adapter opens only the local SCM with CONNECT and each of the15 canonical product
+services with QUERY_CONFIG|QUERY_STATUS. No create/change/start/stop/delete rights
+or corresponding mutation imports exist. Missing is recognized only from the
+specific service-not-found error; access denial, concurrent deletion, unreadable
+configuration or unexpected state fails closed, never becomes permission to create.
+Configuration reads use a bounded8KiB native buffer with checked UTF16 pointer/
+terminator boundaries; raw foreign paths/accounts/arguments and native errors
+are never exposed in the preview or exception details. Handles/buffers are released.
+See [Microsoft's query contract](https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-queryserviceconfigw)
+and [service access rights](https://learn.microsoft.com/en-us/windows/win32/services/service-security-and-access-rights).
+
+The immutable preview binds the exact approved plan/release digests, canonical
+virtual accounts, quoted owned release executables, fixed WindowsNative arguments
+and Disabled startup. An existing registration always conflicts until protected
+ownership is independently proven, even if its account/path/configuration match.
+The preview is not a file/trust/resource probe, elevation/consent approval or
+installation capability; a later actuator must re-query actual SCM under its
+authenticated installation lock. Reading a stopped/disabled service is not runtime
+health, recovery-policy validation or installed lifecycle acceptance.
+
+Scoped restore/Release build passed with zero warnings/errors; final222/222
+installer tests passed on Windows, including26 new cases for canonical quoting,
+disabled/no-adoption policy, failures, cancellation, expiry, bounded UTF16 reads,
+minimal access rights and a mutation-free import surface. Actual local SCM reads
+covered all15 canonical names plus fixed built-in EventLog configuration/status;
+no service was created or changed. Linux exercises pure policy/buffer checks and
+the explicit unsupported-platform guard, not native SCM acceptance.
+Restricted restore failed; the approved outside-sandbox repeat passed without
+disabling auditing or adding dependencies. Full format passed with zero changes
+across1328 files in108662ms (existing workspace-cache warnings). Ledger22/22,
+privacy1362 and Markdown161/665 links passed. Current local verification is
+focused on the isolated installer change; the earlier full1923 local result
+belongs to PR319. Full backend CI/review/merge remain pending for this increment.
+FIN-278 remains open, with no installed or closure credit.
 
 ## Verification And Remaining Work
 
