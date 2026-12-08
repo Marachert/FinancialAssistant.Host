@@ -25,7 +25,8 @@ choice, consistent with [Windows virtual-account service registration](https://l
 The adapter must maintain the no-activation barrier, including across reboot;
 automatic/delayed startup is enabled only by a later authorized activation.
 No arbitrary command, executable path, script or shell argument is accepted by
-the core API. Production Windows/package adapters are not implemented yet.
+the core API. The internal journaled target covers file and service steps;
+the complete production bootstrap/package and remaining lifecycle adapters are pending.
 
 Persist and read back intent before applying a step. Inspect actual owned resources
 first: Applied advances without repeat; NotApplied explicitly attests safe-to-apply;
@@ -342,7 +343,43 @@ Full local restore/Release build passed, zero errors and five existing warnings.
 All2031/2031 tests across27 projects passed, zero failures/skips; full TRX evidence
 was saved before filtered runs. Final format0/1334, ledger22/22, privacy1368 and
 Markdown161/669 passed. No Program Files or SCM mutation occurred. Exact-head
-CI and review remain pending.
+CI and review passed as PR323. GitHub independently reported merged=true/CLOSED
+as `4c6ad3f0a665b147e3a63f288a096c4dd08e4a80` at `2026-12-08T13:08:54Z`,
+final `4ec87dd2fd086b739ed4cdd730afe4b1a787ba6d`. All five exact-head checks
+passed, CI2031/27 with zero failures/skips, review and final channels clear.
+
+## Journaled Windows Target
+
+The internal Windows target binds the request to the approved plan and staged
+payloads, requires the configured operator SID and an effective elevated x64
+administrator token without thread impersonation, and calls a mandatory live
+host/consent gate before opening storage and throughout the session. It holds
+the protected installation journal lease outermost and the registration receipt
+lease for the session. The trusted bootstrap must authenticate the input and
+choose the same owned journal root for an installation, not a root provided
+by the UI. This component does not supply UAC, authenticated IPC, supported
+build/resource checks or provisioning of that root.
+
+The engine observes application files without publishing or creating a
+publisher lock. A safely incomplete pending tree is retryable; an unexplained
+tree or failed verification blocks. A verified committed tree retains pinned
+handles for registration. Registration observation independently reads SCM
+with read-only rights and checks all receipts: only whole-roster live matches
+are Applied. Missing unconfirmed registrations are retryable, while uncertain
+effects, foreign or changed registrations are Unknown. Apply requires the
+exact durable pending journal step. Registration requires a live canonical
+publication and never starts a service.
+
+Dependencies, protected configuration, migrations and health require explicit
+trusted lifecycle handlers; the target does not simulate them or treat them as
+successful. Release approval, journal leases and effective elevation do not
+replace authenticated operator consent. Local tests exercise the NTFS and SCM
+reconciliation policies and reject wrong requests/identities without making
+machine changes. Installed and end-to-end bootstrap validation remain pending.
+Full local restore/Release build passed, zero errors and five existing warnings.
+All2043/2043 local tests across27 projects passed without failures/skips, including
+316 Windows installer tests and12 new cases. Final format0/1335, ledger22/22,
+privacy1369 and Markdown161/669 passed. CI/review pending.
 
 ## Verification And Remaining Work
 
