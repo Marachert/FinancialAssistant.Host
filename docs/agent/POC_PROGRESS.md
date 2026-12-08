@@ -4,18 +4,23 @@ Last updated: 2026-12-08
 
 ## Current Snapshot
 
-Latest verified partial delivery is [PR319](https://github.com/Marachert/FinancialAssistant.Host/pull/319):
-actual protected squash `edebbea98e179779ca7feddf519fb66f3949eeee` at
-`2026-12-08T11:12:52Z`, final `b9aac148fc045f11bb4834c9943feb86c8bd8d2e`, all five
-exact-head checks green, decoded CI1923/1923 across27, no failures/skips and
+Latest verified partial delivery is [PR320](https://github.com/Marachert/FinancialAssistant.Host/pull/320):
+actual protected squash `117b847b41d49d9b7d7c0eddbdb0aee1b292f558` at
+`2026-12-08T11:53:31Z`, final `913e9defa0253218de88a2c7587094c4eddec9ee`, all five
+exact-head checks green, decoded CI1949/1949 across27, no failures/skips and
 completed review without findings. All final review channels were clear.
 Confluence synchronization is deferred. No first deployment is claimed.
 
-Current FIN-278 work adds actual read-only Windows SCM inspection and a disabled
+Current FIN-278 work implements guarded creation of disabled registrations, with
+protected intent and readback evidence. Local scoped Windows tests242/242 passed
+using synthetic SCM changes. Full CI/review, authenticated integration and actual
+installed acceptance remain pending; no task closure credit.
+
+Delivered FIN-278 work adds actual read-only Windows SCM inspection and a disabled
 registration preview. Scoped restore/Release build0warnings/0errors and222/222
 installer tests passed on Windows;26 new cases include real read-only SCM queries.
 Full format0/1328, Ledger22/22, privacy1362 and Markdown161/665 links passed.
-Full backend CI/review/merge remain pending; no new full local baseline is claimed. Existing
+Full backend CI/review/merge passed as PR320. Existing
 registration is a conflict, never inferred ownership. No service mutation or
 closure credit is claimed.
 

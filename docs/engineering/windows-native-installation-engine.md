@@ -184,7 +184,7 @@ channels/labels clear. No completion percentage changes.
 
 ## Read-Only Service Preflight
 
-`codex/fin-278-service-preflight` is under verification, not merged. The Windows
+`codex/fin-278-service-preflight` was delivered by PR320. The Windows
 adapter opens only the local SCM with CONNECT and each of the15 canonical product
 services with QUERY_CONFIG|QUERY_STATUS. No create/change/start/stop/delete rights
 or corresponding mutation imports exist. Missing is recognized only from the
@@ -217,8 +217,45 @@ disabling auditing or adding dependencies. Full format passed with zero changes
 across1328 files in108662ms (existing workspace-cache warnings). Ledger22/22,
 privacy1362 and Markdown161/665 links passed. Current local verification is
 focused on the isolated installer change; the earlier full1923 local result
-belongs to PR319. Full backend CI/review/merge remain pending for this increment.
+belongs to PR319. PR320 independently reports merged=true/CLOSED as
+`117b847b41d49d9b7d7c0eddbdb0aee1b292f558` at `2026-12-08T11:53:31Z` on final
+`913e9defa0253218de88a2c7587094c4eddec9ee`; all five exact-head checks passed,
+CI1949/27 with no failures/skips, configured review and final channels clear.
 FIN-278 remains open, with no installed or closure credit.
+
+## Disabled Registration Step
+
+The internal create-only adapter operates on the fifteen catalog entries, not
+caller-supplied names, paths or arguments. It asks SCM to create each service as
+an own-process, disabled service with its canonical virtual account and no
+password. It reads configuration and stopped status on the returned handle before
+recording completion. It does not enable, start, change or remove services.
+See [CreateServiceW](https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-createservicew).
+
+The intended caller is a trusted elevated session, not WPF or an untrusted IPC
+request. It must hold the dedicated protected receipt lease, pin verified
+application files and recheck the exact plan, host ownership, file trust and
+operator consent. The callback is an internal composition requirement, not
+proof that an authenticated session or verified application layout exists today.
+
+Before creating any service, check the complete roster for conflicts. Persist
+and read back a non-secret intent bound to the release, operation, installation
+and plan; then recheck live authorization and absence. A confirmed receipt and
+fresh matching stopped/disabled SCM configuration, including an operation marker
+in the display name, allow same-operation reuse. The marker alone is not proof
+of ownership. An intent with no current registration can be retried. A service
+present after an unconfirmed attempt, disappearance/drift after confirmation or
+a foreign receipt requires operator recovery; nothing is adopted or repaired
+automatically. Once creation and readback succeed, finish the receipt write even
+if cancellation arrives during the native call. Hard interruption before that
+write can still leave an ambiguous service, intentionally requiring recovery.
+
+The scoped Release build passed with zero warnings/errors. Windows installer
+tests passed242/242, including20 new cases using actual NTFS receipts and
+synthetic SCM effects; they do not invoke CreateServiceW on the owner's machine.
+Full format0/1330, ledger22/22, privacy1364 and Markdown161/666 passed. Full CI
+and review are pending. WPF/elevation, application files, activation and
+installed qualification are not implemented or proven by this increment.
 
 ## Verification And Remaining Work
 

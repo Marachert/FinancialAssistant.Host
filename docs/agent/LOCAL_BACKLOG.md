@@ -51,9 +51,24 @@ improvements must not delay independent free POC implementation.
 
 ## Active Work
 
-Current: `codex/fin-278-service-preflight`, based on actual merged PR319
+Current: `codex/fin-278-owned-service-registration`, based on actual merged PR320.
+The internal registration step passed focused Windows verification. It creates only canonical
+disabled Windows services behind a trusted session's authorization/file gate,
+using protected per-service intent and confirmation receipts. No service is
+changed on this PC; authenticated session integration and installed testing remain open.
+Local Release build: zero warnings/errors; installer tests242/242 including20 new;
+format0/1330; ledger22/22; privacy1364; Markdown161/666. Full backend CI, review
+and merge are pending.
+
+PR320 independently reports merged=true/CLOSED: actual protected squash
+`117b847b41d49d9b7d7c0eddbdb0aee1b292f558` at `2026-12-08T11:53:31Z`, final
+`913e9defa0253218de88a2c7587094c4eddec9ee`. All five exact-head checks passed,
+CI1949/1949 across27, zero failures/skips, configured review completed without
+findings and all final channels clear. No FIN-278 closure or installed acceptance.
+
+Delivered `codex/fin-278-service-preflight` was based on actual merged PR319
 `edebbea98e179779ca7feddf519fb66f3949eeee`. Read-only actual Windows SCM queries
-and a canonical disabled-registration preview are under verification. This does
+and a canonical disabled-registration preview were verified. This does
 not create/change/start/stop/delete services or prove ownership from matching
 configuration. All existing registrations remain conflicts pending protected
 ownership integration; fresh queries remain mandatory before any future mutation.
@@ -63,7 +78,7 @@ SCM/config/status queries. Restricted restore failed; approved outside-sandbox
 repeat passed without disabling auditing or changing dependencies. Full format
 passed with zero changes across1328 files (existing workspace-cache warnings),
 Ledger22/22, privacy1362 and Markdown161/665 links passed. Full backend CI and
-review/merge remain pending; no current full local backend rerun is claimed.
+review/merge passed as PR320; no full local backend rerun is claimed for that PR.
 
 PR319 independently reports merged=true/CLOSED: actual protected squash
 `edebbea98e179779ca7feddf519fb66f3949eeee` at `2026-12-08T11:12:52Z`, final

@@ -22,8 +22,11 @@ Scoped196/196 and full1923/1923 across27 passed with zero failures/
 skips, finished `2026-12-08T10:59:01.2746673Z`. Final format passed with zero
 changes across1326 files. Actual read-only Windows SCM inspection and a disabled
 registration preview passed scoped restore/build0warnings/0errors,222/222 Windows
-tests, format0/1328 and privacy/docs checks; full backend CI/review/merge remain
-pending. Mutating privileged adapters remain
+tests, format0/1328 and privacy/docs checks. PR320 merged as
+`117b847b41d49d9b7d7c0eddbdb0aee1b292f558` at `2026-12-08T11:53:31Z`,
+all five checks green, CI1949/27 and review clear. An internal create-only,
+disabled service registration step is under verification. Authenticated
+integration and the other privileged adapters remain
 pending. No actual installation target adapter, installer
 or service activation is claimed. The immediate delivery priority is FIN-278's
 installation execution path, then WPF and a runnable bundle. See the
