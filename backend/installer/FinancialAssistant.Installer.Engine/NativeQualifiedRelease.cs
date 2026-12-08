@@ -65,6 +65,12 @@ public sealed class NativeVerifiedRelease
     public bool ExecutionAuthorized => false;
     public bool Installed => false;
     public bool ReleaseReady => false;
+    internal void EnsureCurrent(TimeProvider? clock)
+    {
+        var now = (clock ?? TimeProvider.System).GetUtcNow();
+        if (now.Offset != TimeSpan.Zero || now < ValidFromUtc || now >= ValidUntilUtc || now >= RuntimeSupportUntilUtc)
+        { throw new InvalidOperationException("Native release approval is unavailable or expired."); }
+    }
     public override string ToString() => "Verified native release metadata; payload and installation authorization are separate.";
 }
 
@@ -175,7 +181,7 @@ public sealed class NativeQualifiedReleaseVerifier
         var document = JsonDocument.Parse(Base64UrlEncoder.DecodeBytes(segment), new JsonDocumentOptions { MaxDepth = 8 });
         try { Unique(document.RootElement); return document; } catch { document.Dispose(); throw; }
     }
-    private static void Unique(JsonElement value)
+    internal static void Unique(JsonElement value)
     {
         if (value.ValueKind == JsonValueKind.Object)
         {

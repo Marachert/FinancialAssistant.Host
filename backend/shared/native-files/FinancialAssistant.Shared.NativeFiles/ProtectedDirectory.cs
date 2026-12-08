@@ -172,6 +172,33 @@ public sealed partial class ProtectedDirectory : IDisposable
         finally { if (File.Exists(temporary)) { File.Delete(temporary); } }
     }
 
+    public async Task WriteFromAsync(string name, Stream source, long expectedBytes, ReadOnlyMemory<byte> sha256, CancellationToken token = default)
+    {
+        if (!OperatingSystem.IsWindows()) { throw new PlatformNotSupportedException(); }
+        ObjectDisposedException.ThrowIf(disposed, this);
+        ValidateName(name);
+        if (expectedBytes is < 1 or > NativeStreamIntegrity.MaximumBytes || sha256.Length != 32 || !source.CanRead)
+        { throw new ArgumentException("Invalid bounded native stream request."); }
+        token.ThrowIfCancellationRequested();
+        var entries = ListFiles();
+        if (entries.Contains(name) || entries.Count >= maximumFiles - 1) { throw new IOException("Native staging object exists or capacity is exhausted."); }
+        var temporary = Path.Combine(root, Guid.NewGuid().ToString("N") + ".tmp");
+        try
+        {
+            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, FileOptions.WriteThrough))
+            {
+                Inspect(stream.SafeFileHandle, directory: false);
+                ValidateAcl(stream.GetAccessControl(), requireProtected: false);
+                await NativeStreamIntegrity.VerifyAsync(source, expectedBytes, sha256, stream, token);
+                await stream.FlushAsync(token);
+                stream.Flush(flushToDisk: true);
+            }
+            token.ThrowIfCancellationRequested();
+            File.Move(temporary, Path.Combine(root, name), overwrite: false);
+        }
+        finally { if (File.Exists(temporary)) { File.Delete(temporary); } }
+    }
+
     public void DeleteTemporary(string name)
     {
         ObjectDisposedException.ThrowIf(disposed, this);

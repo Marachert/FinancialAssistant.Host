@@ -4,22 +4,29 @@ Last updated: 2026-12-08
 
 ## Current Snapshot
 
-Latest verified partial delivery is [PR317](https://github.com/Marachert/FinancialAssistant.Host/pull/317):
-actual protected squash `b8d37f0752fe55a812fa6011857fa1ca65e61bcb` at
-`2026-12-08T05:47:52Z`, final `6915e41a9dae1f72ebe290b5e9013f520f2a2eeb`, all five
-exact-head checks green, decoded CI1778/1778 across27, no failures/skips and
-completed re-review without findings. The valid P2 was fixed/regressed/evidenced
-and resolved only after green CI. All final review channels were clear.
+Latest verified partial delivery is [PR318](https://github.com/Marachert/FinancialAssistant.Host/pull/318):
+actual protected squash `d7cdb17ea39da42e4bd658d971ad2cf8f6bbbd7d` at
+`2026-12-08T06:43:30Z`, final `aa958f7bb3471bfe9c86643d00f62fe3038fc689`, all five
+exact-head checks green, decoded CI1858/1858 across27, no failures/skips and
+completed review without findings. All final review channels were clear.
 Confluence synchronization is deferred. No first deployment is claimed.
 
-Current FIN-278 work verifies the offline signed qualified release-lock and binds
+Current FIN-278 work adds outer offline archive inspection and operation-owned
+protected staging; scoped196/196 and full1923/1923 across27 passed, zero failures/
+skips, finished `2026-12-08T10:59:01.2746673Z`. Full restore/Release build passed
+(zero errors, five existing warnings), final scoped build0warnings/0errors,
+privacy1360/Markdown161/663 links and Ledger22/22 passed. Final format passed
+with zero changes across1326 files (existing workspace-cache warnings).
+CI/review/merge remain pending. No nested payload extraction, execution or deployment is claimed.
+
+Delivered FIN-278 work verifies the offline signed qualified release-lock and binds
 the exact installation/operation/settings plan, plus protected pinned package
 bytes. It is not executable installation authorization or archive qualification.
 Scoped131/131 and full1858/1858 across27 passed with zero failures/skips, finished
 `2026-12-08T06:29:19.7285723Z`; full restore/build passed (zero errors, five existing
 warnings). Final scoped build/tests passed after whitespace-only correction.
 Privacy1355/Markdown161/663 links passed; final format passed with zero changes
-across1321 files (existing workspace-cache warnings). CI/review/merge remain pending.
+across1321 files (existing workspace-cache warnings). CI/review/merge passed as PR318.
 No installed readiness, runtime migration or additional closure credit is claimed.
 
 Delivered FIN-278 preparation-engine implementation includes
