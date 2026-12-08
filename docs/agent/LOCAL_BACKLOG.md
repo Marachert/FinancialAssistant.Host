@@ -51,12 +51,21 @@ improvements must not delay independent free POC implementation.
 
 ## Active Work
 
-Current: `codex/fin-278-offline-runtime-payloads`, based on actual merged PR326.
+Current: `codex/fin-278-runtime-package-preparation`, based on actual merged PR327.
+Record per-package intent before starting each qualified .NET prerequisite,
+record actual process results, and stop safely on reboot, failure or uncertain
+effects. Scoped Release build and374/374 Windows installer tests passed. The
+process launcher and machine probes are still separate; CI and review pending.
+
+Delivered `codex/fin-278-offline-runtime-payloads`, based on actual merged PR326.
 Use the existing operation-bound staging lease to verify and hold the three
 allowed .NET installer packages. The installer can copy only the exact signed
 bytes for its own plan, with no package launch or machine mutation.
 Scoped Release build0warnings/0errors and361/361 Windows installer tests passed.
-Full exact-head CI and review pending.
+PR327 independently reports merged=true/CLOSED: actual protected squash
+`6a3cee3514066b389dd479322b2660437cbf96b8` at `2026-12-08T17:28:09Z`, final
+`b056e4115ce2756154f2c17ca8c9216281419091`. All five exact-head checks passed,
+CI2088/2088 across27, zero failures/skips, configured review and final channels clear.
 
 Delivered `codex/fin-278-runtime-prerequisites`, based on actual merged PR325.
 Confirm the machine .NET, ASP.NET Core and Windows Desktop runtimes match the

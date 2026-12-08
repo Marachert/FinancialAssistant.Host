@@ -39,8 +39,10 @@ gate was delivered by PR325 (actual merge `f423ed1db4419ddd3663f6732f45ce5971e5d
 `2026-12-08T16:31:00Z`, all five exact-head checks green, CI2066/27 and review
 clear). The machine .NET dependency probe was delivered by PR326 (actual merge
 `c1decf0fcda38a8af74cc92d983b1802c8e9632b`, `2026-12-08T17:18:29Z`, exact-head
-CI2084/27 and review clear). Work now binds offline .NET packages to the verified
-operation staging lease. The external authenticated bootstrap, executable
+CI2084/27 and review clear). PR327 binds offline .NET packages to the verified
+operation staging lease (actual merge `6a3cee3514066b389dd479322b2660437cbf96b8`,
+`2026-12-08T17:28:09Z`, CI2088/27 and review clear). Current work journals each
+package attempt and restart gate. The external authenticated bootstrap, executable
 dependency handler, remaining lifecycle adapters, complete installer and
 service activation remain pending.
 The immediate delivery priority is FIN-278's
