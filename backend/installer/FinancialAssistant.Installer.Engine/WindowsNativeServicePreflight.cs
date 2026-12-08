@@ -47,15 +47,11 @@ public static class WindowsNativeServicePreflight
             foreach (var service in NativeServiceCatalog.Services)
             {
                 NativeBundleArchive.Check(plan.Release, clock, token);
-                var proposed = NativeServicePlan.Create(service.Id, plan.Release.ReleaseId,
-                    plan.Request.InstallationId.ToString("D"), service.ExecutableName, []);
-                var command = "\"" + proposed.ExecutablePath + "\" " + proposed.Arguments;
+                var proposed = DisabledNativeService.Create(plan, service.Id);
                 var actual = reader.Read(service.ServiceName);
                 NativeBundleArchive.Check(plan.Release, clock, token);
-                var matches = actual is not null && actual.ServiceType == 0x10 && actual.StartType == 4 && actual.ErrorControl == 1 &&
-                    actual.BinaryCommand.Equals(command, StringComparison.OrdinalIgnoreCase) &&
-                    actual.Account.Equals(service.ServiceAccount, StringComparison.OrdinalIgnoreCase) && !actual.HasDependencies && !actual.HasLoadGroup;
-                items.Add(new(service.Id, service.ServiceName, service.ServiceAccount, command, "Disabled", actual is not null, matches, actual?.State == 1));
+                items.Add(new(service.Id, service.ServiceName, service.ServiceAccount, proposed.Command, "Disabled",
+                    actual is not null, proposed.MatchesConfiguration(actual), actual?.State == 1));
             }
             NativeBundleArchive.Check(plan.Release, clock, token);
             return new(plan, items);
@@ -71,7 +67,7 @@ internal interface INativeServiceReader
 }
 
 internal sealed record NativeServiceReadFacts(uint ServiceType, uint StartType, uint ErrorControl, string BinaryCommand,
-    string Account, bool HasDependencies, bool HasLoadGroup, uint State)
+    string Account, bool HasDependencies, bool HasLoadGroup, uint State, string DisplayName = "")
 {
     public override string ToString() => "Native service observations; raw configuration is not diagnostic data.";
 }
@@ -86,8 +82,7 @@ internal sealed class WindowsNativeServiceReader : INativeServiceReader, IDispos
     public WindowsNativeServiceReader()
     {
         if (!OperatingSystem.IsWindows()) { throw new PlatformNotSupportedException(); }
-        manager = OpenSCManagerW(null, null, ManagerAccess);
-        if (manager.IsInvalid) { manager.Dispose(); throw Invalid(); }
+        manager = OpenManager(ManagerAccess);
     }
 
     public NativeServiceReadFacts? Read(string serviceName)
@@ -99,6 +94,18 @@ internal sealed class WindowsNativeServiceReader : INativeServiceReader, IDispos
             if (error == 1060) { return null; }
             throw Invalid();
         }
+        return ReadHandle(service);
+    }
+
+    internal static ServiceHandle OpenManager(uint access)
+    {
+        var handle = OpenSCManagerW(null, null, access);
+        if (handle.IsInvalid) { handle.Dispose(); throw Invalid(); }
+        return handle;
+    }
+
+    internal static NativeServiceReadFacts ReadHandle(ServiceHandle service)
+    {
         var buffer = Marshal.AllocHGlobal(BufferBytes);
         try
         {
@@ -110,7 +117,8 @@ internal sealed class WindowsNativeServiceReader : INativeServiceReader, IDispos
             return new(configuration.ServiceType, configuration.StartType, configuration.ErrorControl,
                 ReadString(buffer, BufferBytes, configuration.BinaryPath), ReadString(buffer, BufferBytes, configuration.Account),
                 ReadString(buffer, BufferBytes, configuration.Dependencies).Length != 0,
-                ReadString(buffer, BufferBytes, configuration.LoadGroup).Length != 0, status.State);
+                ReadString(buffer, BufferBytes, configuration.LoadGroup).Length != 0, status.State,
+                ReadString(buffer, BufferBytes, configuration.DisplayName));
         }
         finally
         {
@@ -134,7 +142,7 @@ internal sealed class WindowsNativeServiceReader : INativeServiceReader, IDispos
     public void Dispose() => manager.Dispose();
     private static InvalidOperationException Invalid() => new("Read-only native service configuration is unavailable.");
 
-    private sealed class ServiceHandle : SafeHandleZeroOrMinusOneIsInvalid
+    internal sealed class ServiceHandle : SafeHandleZeroOrMinusOneIsInvalid
     {
         public ServiceHandle() : base(ownsHandle: true) { }
         protected override bool ReleaseHandle() => CloseServiceHandle(handle);
