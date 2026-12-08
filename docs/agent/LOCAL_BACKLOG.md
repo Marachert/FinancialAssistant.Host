@@ -51,14 +51,29 @@ improvements must not delay independent free POC implementation.
 
 ## Active Work
 
-Current: `codex/fin-278-publish-application-files`, based on actual merged PR322.
+Current: `codex/fin-278-installation-session`, based on actual merged PR323.
+The protected Windows target joins the journal, file publication and disabled
+registration. Read-only reconciliation checks the real filesystem and SCM
+receipts before work resumes. The authenticated bootstrap and concrete remaining
+lifecycle adapters are still required; no installed acceptance is claimed.
+Full local restore/Release build passed, zero errors and five existing warnings.
+Local2043/2043 tests across27 projects, no failures/skips, including Windows
+installer316/316. Final format0/1335, ledger22/22, privacy1369 and Markdown161/669
+passed. Exact-head CI/review pending.
+
+PR323 independently reports merged=true/CLOSED: actual protected squash
+`4c6ad3f0a665b147e3a63f288a096c4dd08e4a80` at `2026-12-08T13:08:54Z`, final
+`4ec87dd2fd086b739ed4cdd730afe4b1a787ba6d`. All five exact-head checks passed,
+CI2031/2031 across27, zero failures/skips, configured review and final channels clear.
+
+Delivered `codex/fin-278-publish-application-files`, based on actual merged PR322.
 The guarded application publisher prepares a protected operation tree, commits
 the whole version without overwrite, and pins verified files through registration.
 Actual Program Files/SCM operations and the authenticated installer remain pending.
 Local full restore/Release build passed with zero errors and five existing
 warnings. Full2031/2031 across27 passed with zero failures/skips, including Windows
 installer304/304. Full format0/1334, ledger22/22, privacy1368 and Markdown161/669
-passed. CI/review pending.
+passed. CI/review passed as PR323.
 
 PR322 independently reports merged=true/CLOSED: actual protected squash
 `ae710b3a11c0c980f5ea542a5b94f13cb3ac2617` at `2026-12-08T12:42:38Z`, final

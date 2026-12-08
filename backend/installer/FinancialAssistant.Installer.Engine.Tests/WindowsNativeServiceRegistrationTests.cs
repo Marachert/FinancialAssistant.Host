@@ -155,6 +155,40 @@ public sealed class WindowsNativeServiceRegistrationTests(NativeReleaseSigningFi
 
     private static Task PlatformGuard() => Assert.ThrowsAsync<PlatformNotSupportedException>(() =>
         WindowsNativeServiceRegistration.RegisterAsync(null!, null!, null!, null!));
+
+    [Theory]
+    [InlineData("empty", NativeInstallationObservation.NotApplied)]
+    [InlineData("intent-before-create", NativeInstallationObservation.NotApplied)]
+    [InlineData("partial", NativeInstallationObservation.NotApplied)]
+    [InlineData("uncertain", NativeInstallationObservation.Unknown)]
+    [InlineData("foreign", NativeInstallationObservation.Unknown)]
+    [InlineData("completed", NativeInstallationObservation.Applied)]
+    [InlineData("drift", NativeInstallationObservation.Unknown)]
+    public async Task ReconciliationIsReadOnlyAndRechecksActualScmState(string state, NativeInstallationObservation expected)
+    {
+        if (!OperatingSystem.IsWindows()) { await PlatformGuard(); return; }
+        using var fixture = new Fixture();
+        var data = new SyntheticNativeBundle(signer); var plan = await Plan(data); var scm = new FakeScm();
+        var first = DisabledNativeService.Create(plan, NativeServiceCatalog.Services[0].Id);
+        if (state is "intent-before-create" or "partial" or "uncertain")
+        {
+            scm.OnCreate = service =>
+            {
+                if (state == "partial" && scm.Created.Count == 0) { return; }
+                if (state == "uncertain") { scm.State[service.Name] = Facts(service); }
+                throw new IOException("synthetic interruption");
+            };
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Apply(fixture, data, plan, scm));
+        }
+        if (state == "foreign") { scm.State[first.Name] = Facts(first); }
+        if (state is "completed" or "drift") { await Apply(fixture, data, plan, scm); }
+        if (state == "drift") { scm.State[first.Name] = Facts(first) with { State = 4 }; }
+        var created = scm.Created.Count;
+        var names = fixture.Files.ListFiles();
+        Assert.Equal(expected, await WindowsNativeServiceRegistration.InspectCoreAsync(plan, fixture.Files, scm, data.Clock));
+        Assert.Equal(created, scm.Created.Count);
+        Assert.Equal(names, fixture.Files.ListFiles());
+    }
     private static Task Apply(Fixture fixture, SyntheticNativeBundle data, NativeApprovedInstallationPlan plan, FakeScm scm,
         Func<CancellationToken, ValueTask>? gate = null, CancellationToken token = default) =>
         WindowsNativeServiceRegistration.RegisterCoreAsync(plan, fixture.Files, scm, gate ?? (_ => ValueTask.CompletedTask), data.Clock, token);

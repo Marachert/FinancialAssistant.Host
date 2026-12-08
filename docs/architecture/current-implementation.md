@@ -30,11 +30,12 @@ disabled service registration step was delivered by PR321, actual merge
 checks green, CI1969/27 and review clear. Signed staged service application file
 layouts and bytes were delivered by PR322 (actual merge
 `ae710b3a11c0c980f5ea542a5b94f13cb3ac2617`, `2026-12-08T12:42:38Z`, CI2018/27).
-The follow-on file publisher and registration binding are undergoing isolated
-Windows verification, not deployed. Authenticated
-integration and the other privileged adapters remain
-pending. No actual installation target adapter, installer
-or service activation is claimed. The immediate delivery priority is FIN-278's
+The file publisher and registration binding were delivered by PR323 (actual
+merge `4c6ad3f0a665b147e3a63f288a096c4dd08e4a80`, `2026-12-08T13:08:54Z`,
+CI2031/27 and review clear). The Windows target now joins their read/apply
+steps to the protected journal. The external authenticated bootstrap, remaining
+lifecycle adapters, complete installer and service activation remain pending.
+The immediate delivery priority is FIN-278's
 installation execution path, then WPF and a runnable bundle. See the
 [preparation contract](../engineering/windows-native-recovery.md#restore-preparation-contract).
 

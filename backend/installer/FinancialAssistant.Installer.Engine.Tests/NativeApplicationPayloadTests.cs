@@ -309,6 +309,70 @@ public sealed class NativeApplicationPayloadTests(NativeReleaseSigningFixture si
     private static Task PublicationPlatformGuard() => Assert.ThrowsAsync<PlatformNotSupportedException>(() =>
         WindowsNativeApplicationPublisher.PublishCoreAsync(null!, null!, "", null!));
 
+    [Fact]
+    public async Task ObservationDoesNotCreateLeaseAndPinsOnlyTheConfirmedVersion()
+    {
+        if (!OperatingSystem.IsWindows()) { await PublicationPlatformGuard(); return; }
+        using var fixture = new Fixture(); var data = PreparedBundle(); var bytes = data.Build(); var plan = await Plan(data, bytes);
+        using var bundle = await fixture.Stage(bytes, plan, data.Clock); await using var payloads = await fixture.Open(bundle, plan, data.Clock);
+        Assert.Null(await fixture.Inspect(payloads, plan, data.Clock));
+        Assert.Empty(Directory.GetFileSystemEntries(fixture.Releases));
+        (await fixture.Publish(payloads, plan, data.Clock)).Dispose();
+        var file = Path.Combine(fixture.Published(plan), "services", "income", NativeServiceCatalog.Get("income").ExecutableName);
+        var written = File.GetLastWriteTimeUtc(file);
+        using (var read = await fixture.Inspect(payloads, plan, data.Clock))
+        {
+            Assert.NotNull(read);
+            Assert.Throws<IOException>(() => File.OpenWrite(file));
+            Assert.Equal(written, File.GetLastWriteTimeUtc(file));
+        }
+        File.Delete(file);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Inspect(payloads, plan, data.Clock));
+        Assert.False(File.Exists(file));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ObservationNeverPublishesOrAdoptsPendingFiles(bool damageMarker)
+    {
+        if (!OperatingSystem.IsWindows()) { await PublicationPlatformGuard(); return; }
+        using var fixture = new Fixture(); var data = PreparedBundle(); var bytes = data.Build(); var plan = await Plan(data, bytes);
+        using var bundle = await fixture.Stage(bytes, plan, data.Clock); await using var payloads = await fixture.Open(bundle, plan, data.Clock);
+        using var cancellation = new CancellationTokenSource(); var calls = 0;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => fixture.Publish(payloads, plan, data.Clock, _ =>
+        {
+            if (++calls == 3) { cancellation.Cancel(); }
+            return ValueTask.CompletedTask;
+        }, cancellation.Token));
+        var marker = Path.Combine(fixture.Pending(plan), ".owner");
+        if (damageMarker) { File.WriteAllText(marker, "synthetic-foreign-marker"); }
+        if (damageMarker) { await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Inspect(payloads, plan, data.Clock)); }
+        else { Assert.Null(await fixture.Inspect(payloads, plan, data.Clock)); }
+        Assert.True(File.Exists(marker)); Assert.False(Directory.Exists(fixture.Published(plan)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RealInstallerTargetRejectsWrongRequestOrWindowsIdentityBeforeCallingGate(bool wrongRequest)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            var unavailable = new WindowsNativeInstallationTarget(null!, null!, "", "", "", null!, null!);
+            await Assert.ThrowsAsync<PlatformNotSupportedException>(() => unavailable.AcquireAsync(null!, default).AsTask());
+            return;
+        }
+        using var fixture = new Fixture(); var data = PreparedBundle(); var bytes = data.Build(); var plan = await Plan(data, bytes);
+        using var bundle = await fixture.Stage(bytes, plan, data.Clock); await using var payloads = await fixture.Open(bundle, plan, data.Clock);
+        var calls = 0;
+        var target = new WindowsNativeInstallationTarget(plan, payloads, fixture.Releases, fixture.Releases, "S-1-5-7",
+            (_, _) => { calls++; return ValueTask.CompletedTask; }, null!, data.Clock);
+        var request = wrongRequest ? plan.Request with { OperationId = Guid.NewGuid() } : plan.Request;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => target.AcquireAsync(request, default).AsTask());
+        Assert.Equal(0, calls); Assert.Empty(Directory.GetFileSystemEntries(fixture.Releases));
+    }
+
     private SyntheticNativeBundle PreparedBundle()
     {
         var result = new SyntheticNativeBundle(signer);
@@ -396,6 +460,8 @@ public sealed class NativeApplicationPayloadTests(NativeReleaseSigningFixture si
         public Task<NativeApplicationPublication> Publish(WindowsNativeApplicationPayloads payloads, NativeApprovedInstallationPlan plan,
             TimeProvider clock, Func<CancellationToken, ValueTask>? authorization = null, CancellationToken token = default) =>
             WindowsNativeApplicationPublisher.PublishCoreAsync(payloads, plan, Releases, authorization ?? (_ => ValueTask.CompletedTask), clock, token);
+        public Task<NativeApplicationPublication?> Inspect(WindowsNativeApplicationPayloads payloads, NativeApprovedInstallationPlan plan, TimeProvider clock) =>
+            WindowsNativeApplicationPublisher.InspectCoreAsync(payloads, plan, Releases, _ => ValueTask.CompletedTask, clock);
         public void Dispose() { Directory.Delete(root, recursive: true); }
     }
 }

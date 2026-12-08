@@ -49,6 +49,34 @@ internal static class WindowsNativeServiceRegistration
 {
     private const int MaxReceiptBytes = 2048;
 
+    internal static async Task<NativeInstallationObservation> InspectAsync(NativeApprovedInstallationPlan plan, ProtectedDirectory receipts,
+        TimeProvider? clock = null, CancellationToken token = default)
+    {
+        if (!OperatingSystem.IsWindows()) { throw new PlatformNotSupportedException("Native registration requires Windows."); }
+        NativeBundleArchive.Check(plan.Release, clock, token);
+        using var reader = new WindowsNativeServiceReader();
+        return await InspectCoreAsync(plan, receipts, reader, clock, token);
+    }
+
+    internal static async Task<NativeInstallationObservation> InspectCoreAsync(NativeApprovedInstallationPlan plan,
+        ProtectedDirectory receipts, INativeServiceReader scm, TimeProvider? clock = null, CancellationToken token = default)
+    {
+        try
+        {
+            NativeBundleArchive.Check(plan.Release, clock, token);
+            var roster = ReadRoster(plan, receipts);
+            var complete = true;
+            foreach (var service in roster.Services)
+            {
+                if (await ReadReceiptAsync(plan, receipts, scm, service, clock, token) != Receipt.Complete) { complete = false; }
+            }
+            NativeBundleArchive.Check(plan.Release, clock, token);
+            return complete ? NativeInstallationObservation.Applied : NativeInstallationObservation.NotApplied;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { throw new OperationCanceledException(token); }
+        catch { return NativeInstallationObservation.Unknown; }
+    }
+
     // The trusted session must own the dedicated receipt directory lease and keep verified application files pinned.
     // The gate rechecks operator consent, exact plan, ownership and file trust, not just elevation.
     internal static async Task RegisterAsync(NativeApprovedInstallationPlan plan, ProtectedDirectory receipts, NativeApplicationPublication publication,
@@ -71,10 +99,7 @@ internal static class WindowsNativeServiceRegistration
         try
         {
             await Verify();
-            var entries = NativeServiceCatalog.Services.Select(service => DisabledNativeService.Create(plan, service.Id)).ToArray();
-            var allowed = entries.Select(service => service.ReceiptName).ToHashSet(StringComparer.Ordinal);
-            var files = receipts.ListFiles();
-            if (files.Any(name => !allowed.Contains(name) && !name.EndsWith(".tmp", StringComparison.Ordinal))) { throw Invalid(); }
+            var (entries, files) = ReadRoster(plan, receipts);
 
             // A conflict anywhere in the roster blocks all new registrations.
             foreach (var service in entries) { _ = await Inspect(service, token); }
@@ -117,38 +142,51 @@ internal static class WindowsNativeServiceRegistration
             NativeBundleArchive.Check(plan.Release, clock, token);
         }
 
-        async ValueTask<Receipt> Inspect(DisabledNativeService service, CancellationToken cancellation)
-        {
-            NativeBundleArchive.Check(plan.Release, clock, cancellation);
-            var bytes = await receipts.ReadAsync(service.ReceiptName, MaxReceiptBytes, cancellation);
-            var state = bytes is null ? Receipt.None :
-                bytes.AsSpan().SequenceEqual(Encode(service, Receipt.Intent)) ? Receipt.Intent :
-                bytes.AsSpan().SequenceEqual(Encode(service, Receipt.Complete)) ? Receipt.Complete : throw Invalid();
-            var facts = scm.Read(service.Name);
-            NativeBundleArchive.Check(plan.Release, clock, cancellation);
-            if (state == Receipt.Complete ? !service.MatchesStoppedRegistration(facts) : facts is not null) { throw Invalid(); }
-            return state;
-        }
-
-        byte[] Encode(DisabledNativeService service, Receipt state) => JsonSerializer.SerializeToUtf8Bytes(new
-        {
-            SchemaVersion = 1,
-            plan.Request.InstallationId,
-            plan.Request.OperationId,
-            plan.Request.ApprovedPlanSha256,
-            plan.Release.TokenSha256,
-            ServiceName = service.Name,
-            Complete = state == Receipt.Complete
-        });
+        ValueTask<Receipt> Inspect(DisabledNativeService service, CancellationToken cancellation) =>
+            ReadReceiptAsync(plan, receipts, scm, service, clock, cancellation);
 
         async ValueTask Save(DisabledNativeService service, Receipt state, bool replace, CancellationToken cancellation)
         {
-            var bytes = Encode(service, state);
+            var bytes = Encode(plan, service, state);
             await receipts.WriteAsync(service.ReceiptName, bytes, replace, cancellation);
             var actual = await receipts.ReadAsync(service.ReceiptName, MaxReceiptBytes, cancellation);
             if (actual is null || !actual.AsSpan().SequenceEqual(bytes)) { throw Invalid(); }
         }
     }
+
+    private static (DisabledNativeService[] Services, IReadOnlyList<string> Files) ReadRoster(NativeApprovedInstallationPlan plan, ProtectedDirectory receipts)
+    {
+        var entries = NativeServiceCatalog.Services.Select(service => DisabledNativeService.Create(plan, service.Id)).ToArray();
+        var allowed = entries.Select(service => service.ReceiptName).ToHashSet(StringComparer.Ordinal);
+        var files = receipts.ListFiles();
+        if (files.Any(name => !allowed.Contains(name) && !name.EndsWith(".tmp", StringComparison.Ordinal))) { throw Invalid(); }
+        return (entries, files);
+    }
+
+    private static async ValueTask<Receipt> ReadReceiptAsync(NativeApprovedInstallationPlan plan, ProtectedDirectory receipts,
+        INativeServiceReader scm, DisabledNativeService service, TimeProvider? clock, CancellationToken token)
+    {
+        NativeBundleArchive.Check(plan.Release, clock, token);
+        var bytes = await receipts.ReadAsync(service.ReceiptName, MaxReceiptBytes, token);
+        var state = bytes is null ? Receipt.None :
+            bytes.AsSpan().SequenceEqual(Encode(plan, service, Receipt.Intent)) ? Receipt.Intent :
+            bytes.AsSpan().SequenceEqual(Encode(plan, service, Receipt.Complete)) ? Receipt.Complete : throw Invalid();
+        var facts = scm.Read(service.Name);
+        NativeBundleArchive.Check(plan.Release, clock, token);
+        if (state == Receipt.Complete ? !service.MatchesStoppedRegistration(facts) : facts is not null) { throw Invalid(); }
+        return state;
+    }
+
+    private static byte[] Encode(NativeApprovedInstallationPlan plan, DisabledNativeService service, Receipt state) => JsonSerializer.SerializeToUtf8Bytes(new
+    {
+        SchemaVersion = 1,
+        plan.Request.InstallationId,
+        plan.Request.OperationId,
+        plan.Request.ApprovedPlanSha256,
+        plan.Release.TokenSha256,
+        ServiceName = service.Name,
+        Complete = state == Receipt.Complete
+    });
 
     private enum Receipt { None, Intent, Complete }
     private static InvalidOperationException Invalid() => new("Native service registration is unavailable or requires operator recovery.");

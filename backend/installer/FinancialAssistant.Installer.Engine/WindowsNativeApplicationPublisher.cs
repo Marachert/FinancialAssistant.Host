@@ -48,7 +48,19 @@ internal static class WindowsNativeApplicationPublisher
 
     // This root is provided by trusted installer composition, never by a UI or the ZIP.
     internal static async Task<NativeApplicationPublication> PublishCoreAsync(WindowsNativeApplicationPayloads payloads, NativeApprovedInstallationPlan plan,
-        string releasesRoot, Func<CancellationToken, ValueTask> verifyAuthorizedTarget, TimeProvider? clock = null, CancellationToken token = default)
+        string releasesRoot, Func<CancellationToken, ValueTask> verifyAuthorizedTarget, TimeProvider? clock = null, CancellationToken token = default) =>
+        await AccessAsync(payloads, plan, releasesRoot, verifyAuthorizedTarget, publish: true, clock, token) ?? throw Invalid();
+
+    internal static Task<NativeApplicationPublication?> InspectAsync(WindowsNativeApplicationPayloads payloads, NativeApprovedInstallationPlan plan,
+        Func<CancellationToken, ValueTask> verifyAuthorizedTarget, TimeProvider? clock = null, CancellationToken token = default) =>
+        InspectCoreAsync(payloads, plan, NativeServicePlan.ReleasesRoot, verifyAuthorizedTarget, clock, token);
+
+    internal static Task<NativeApplicationPublication?> InspectCoreAsync(WindowsNativeApplicationPayloads payloads, NativeApprovedInstallationPlan plan,
+        string releasesRoot, Func<CancellationToken, ValueTask> verifyAuthorizedTarget, TimeProvider? clock = null, CancellationToken token = default) =>
+        AccessAsync(payloads, plan, releasesRoot, verifyAuthorizedTarget, publish: false, clock, token);
+
+    private static async Task<NativeApplicationPublication?> AccessAsync(WindowsNativeApplicationPayloads payloads, NativeApprovedInstallationPlan plan,
+        string releasesRoot, Func<CancellationToken, ValueTask> verifyAuthorizedTarget, bool publish, TimeProvider? clock, CancellationToken token)
     {
         if (!OperatingSystem.IsWindows()) { throw new PlatformNotSupportedException("Native application publication requires Windows."); }
         var held = new List<IDisposable>();
@@ -77,18 +89,26 @@ internal static class WindowsNativeApplicationPublisher
                 RequireCanonical(ancestor, path);
                 if (path == root) { ValidateAcl(ancestor, fixtureOwner, directory: true, requireProtected: true); }
             }
-            using (var currentLease = NativeConfigurationFileHandles.OpenIfPresent(Path.Combine(root, LeaseName), directory: false))
-            {
-                if (currentLease is not null) { CheckHandle(currentLease, Path.Combine(root, LeaseName), fixtureOwner, directory: false); }
-            }
+            var target = Path.Combine(root, plan.Release.ReleaseId);
+            var pending = Path.Combine(root, ".pending-" + plan.Request.OperationId.ToString("N"));
             var leasePath = Path.Combine(root, LeaseName);
-            var lease = new FileStream(leasePath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            using (var currentLease = NativeConfigurationFileHandles.OpenIfPresent(leasePath, directory: false))
+            {
+                if (currentLease is not null) { CheckHandle(currentLease, leasePath, fixtureOwner, directory: false); }
+                else if (!publish)
+                {
+                    using var visibleTarget = NativeConfigurationFileHandles.OpenIfPresent(target, directory: true);
+                    using var visiblePending = NativeConfigurationFileHandles.OpenIfPresent(pending, directory: true);
+                    if (visibleTarget is not null || visiblePending is not null) { throw Invalid(); }
+                    await Verify();
+                    return null;
+                }
+            }
+            var lease = new FileStream(leasePath, publish ? FileMode.OpenOrCreate : FileMode.Open, FileAccess.ReadWrite, FileShare.None);
             held.Add(lease);
             NativeConfigurationFileHandles.Inspect(lease.SafeFileHandle, directory: false);
             CheckHandle(lease.SafeFileHandle, leasePath, fixtureOwner, directory: false);
 
-            var target = Path.Combine(root, plan.Release.ReleaseId);
-            var pending = Path.Combine(root, ".pending-" + plan.Request.OperationId.ToString("N"));
             var marker = WindowsNativeBundleStager.EncodeMarker(plan);
             var files = new Dictionary<string, (string ServiceId, NativeApplicationFile File)>(StringComparer.Ordinal);
             var directories = new HashSet<string>(StringComparer.Ordinal);
@@ -116,6 +136,12 @@ internal static class WindowsNativeApplicationPublisher
 
             using (var previous = NativeConfigurationFileHandles.OpenIfPresent(pending, directory: true))
             {
+                if (!publish)
+                {
+                    if (previous is not null) { await InspectTree(pending, held, complete: false); }
+                    await Verify();
+                    return null;
+                }
                 if (previous is null)
                 {
                     await Verify();
