@@ -441,7 +441,29 @@ other dependencies (PostgreSQL, RabbitMQ or Erlang) or implement package executi
 Scoped restore and Release build passed with zero warnings/errors;357/357
 installer tests passed on Windows, including18 new cases. A separate local
 read-only run found both .NET8 and .NET10 and refused the unsupported .NET9
-family. These are not installed-product or release support claims.
+family. These are not installed-product or release support claims. PR326
+independently reports merged=true: actual protected squash
+`c1decf0fcda38a8af74cc92d983b1802c8e9632b` at `2026-12-08T17:18:29Z`, final
+`d27495b8f26aa1e6334182542c9d6dce2b3ee668`, five exact-head checks green,
+decoded CI2084/27 without failures/skips and all final review channels clear.
+
+## Offline .NET Package Bytes
+
+The application payload session verifies the three planned .NET installer
+objects (base runtime, ASP.NET Core, Windows Desktop) using the same protected,
+operation-owned staging lease as service ZIPs. It checks the bounded signed
+manifest entry, size and SHA-256 of each actual staged object. All three files are
+held read-only while the session lives. A missing or altered object denies the
+whole session, including later workflow steps.
+
+The typed package selection accepts no path or command from the caller.
+Each streamed copy checks the exact approved operation, release freshness and
+size/hash before returning manifest evidence. The caller must discard an
+incomplete or expired copy; the engine does not promote it to an executable.
+Package publisher/patch qualification, protected execution and reboot handling
+remain separate. Scoped Release build passed with zero warnings/errors and
+361/361 installer tests passed on Windows, including4 new package cases.
+No vendor installer is run by the tests.
 
 ## Verification And Remaining Work
 

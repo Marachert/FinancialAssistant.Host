@@ -3,22 +3,34 @@ using FinancialAssistant.Shared.NativeFiles;
 
 namespace FinancialAssistant.Installer.Engine;
 
+internal enum NativeDotnetPackage { Runtime, AspNetCore, WindowsDesktop }
+
 // Staging remains read-only here. A future authenticated transaction owns any destination and its atomic publication.
 internal sealed class WindowsNativeApplicationPayloads : IAsyncDisposable
 {
     private const long MaximumRosterBytes = 4L * 1024 * 1024 * 1024;
+    private const long MaximumRuntimePackageBytes = 128L * 1024 * 1024;
+    private static readonly (NativeDotnetPackage Package, string Component)[] RuntimeRoster =
+    [
+        (NativeDotnetPackage.Runtime, "package-dotnet-runtime"),
+        (NativeDotnetPackage.AspNetCore, "package-aspnet-runtime"),
+        (NativeDotnetPackage.WindowsDesktop, "package-desktop-runtime")
+    ];
     private readonly ProtectedDirectory directory;
     private readonly Dictionary<string, NativeServicePayloadArchive> archives;
+    private readonly Dictionary<NativeDotnetPackage, (NativeBundlePayload Payload, Stream Source)> runtimePackages;
     private readonly NativeApprovedInstallationPlan plan;
     private readonly TimeProvider? clock;
     private readonly SemaphoreSlim reader = new(1);
     private bool disposed;
 
     private WindowsNativeApplicationPayloads(ProtectedDirectory directory, Dictionary<string, NativeServicePayloadArchive> archives,
+        Dictionary<NativeDotnetPackage, (NativeBundlePayload Payload, Stream Source)> runtimePackages,
         NativeApprovedInstallationPlan plan, TimeProvider? clock)
     {
         this.directory = directory;
         this.archives = archives;
+        this.runtimePackages = runtimePackages;
         this.plan = plan;
         this.clock = clock;
         Files = new System.Collections.ObjectModel.ReadOnlyDictionary<string, IReadOnlyList<NativeApplicationFile>>(
@@ -35,6 +47,7 @@ internal sealed class WindowsNativeApplicationPayloads : IAsyncDisposable
         if (!OperatingSystem.IsWindows()) { throw new PlatformNotSupportedException("Native application payloads require Windows."); }
         ProtectedDirectory? directory = null;
         var archives = new Dictionary<string, NativeServicePayloadArchive>(StringComparer.Ordinal);
+        var packages = new Dictionary<NativeDotnetPackage, (NativeBundlePayload Payload, Stream Source)>();
         try
         {
             NativeBundleArchive.Check(plan.Release, clock, token);
@@ -44,6 +57,15 @@ internal sealed class WindowsNativeApplicationPayloads : IAsyncDisposable
             directory = new ProtectedDirectory(protectedStagingRoot, operatorSid, maximumFiles: 64);
             var marker = await directory.ReadAsync(WindowsNativeBundleStager.MarkerName, 4096, token);
             if (marker is null || !marker.AsSpan().SequenceEqual(WindowsNativeBundleStager.EncodeMarker(plan))) { throw Invalid(); }
+            foreach (var (id, component) in RuntimeRoster)
+            {
+                NativeBundleArchive.Check(plan.Release, clock, token);
+                var payload = inspection.Payloads.Single(item => item.ComponentId == component);
+                if (payload.Format != "exe" || payload.Bytes > MaximumRuntimePackageBytes) { throw Invalid(); }
+                var source = directory.OpenRead(payload.Sha256 + ".object", payload.Bytes);
+                packages.Add(id, (payload, source));
+                await NativeStreamIntegrity.VerifyAsync(source, payload.Bytes, Convert.FromHexString(payload.Sha256), token: token);
+            }
             long total = 0;
             foreach (var service in NativeServiceCatalog.Services)
             {
@@ -57,17 +79,36 @@ internal sealed class WindowsNativeApplicationPayloads : IAsyncDisposable
                 if (total > MaximumRosterBytes) { throw Invalid(); }
             }
             NativeBundleArchive.Check(plan.Release, clock, token);
-            return new(directory, archives, plan, clock);
+            return new(directory, archives, packages, plan, clock);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         { Release(); throw new OperationCanceledException(token); }
         catch { Release(); throw Invalid(); }
 
-        void Release()
+        void Release() => DisposeSources(archives, packages, directory);
+    }
+
+    // This only binds bytes to the plan. Discard an incomplete copy; publication needs independent live authorization.
+    internal async Task<NativeBundlePayload> CopyRuntimePackageAsync(NativeDotnetPackage package, NativeApprovedInstallationPlan expected,
+        Stream destination, CancellationToken token = default)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        await reader.WaitAsync(token).ConfigureAwait(false);
+        try
         {
-            try { foreach (var archive in archives.Values) { archive.Dispose(); } }
-            finally { directory?.Dispose(); }
+            ObjectDisposedException.ThrowIf(disposed, this);
+            NativeBundleArchive.Check(plan.Release, clock, token);
+            if (!Matches(expected) || !runtimePackages.TryGetValue(package, out var held)) { throw Invalid(); }
+            held.Source.Position = 0;
+            await NativeStreamIntegrity.VerifyAsync(held.Source, held.Payload.Bytes, Convert.FromHexString(held.Payload.Sha256),
+                destination, token);
+            NativeBundleArchive.Check(plan.Release, clock, token);
+            return held.Payload;
         }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { throw new OperationCanceledException(token); }
+        catch (ObjectDisposedException) when (disposed) { throw; }
+        catch { throw Invalid(); }
+        finally { reader.Release(); }
     }
 
     // Callers must discard uncommitted destination bytes on failure, cancellation or expiry.
@@ -96,11 +137,21 @@ internal sealed class WindowsNativeApplicationPayloads : IAsyncDisposable
         {
             if (disposed) { return; }
             disposed = true;
-            try { foreach (var archive in archives.Values) { archive.Dispose(); } }
-            finally { directory.Dispose(); }
+            DisposeSources(archives, runtimePackages, directory);
         }
         finally { reader.Release(); }
     }
 
-    private static InvalidOperationException Invalid() => new("Verified native application payloads are unavailable.");
+    private static void DisposeSources(Dictionary<string, NativeServicePayloadArchive> archives,
+        Dictionary<NativeDotnetPackage, (NativeBundlePayload Payload, Stream Source)> packages, ProtectedDirectory? directory)
+    {
+        try { foreach (var archive in archives.Values) { archive.Dispose(); } }
+        finally
+        {
+            try { foreach (var (_, source) in packages.Values) { source.Dispose(); } }
+            finally { directory?.Dispose(); }
+        }
+    }
+
+    private static InvalidOperationException Invalid() => new("Verified native installation payloads are unavailable.");
 }
