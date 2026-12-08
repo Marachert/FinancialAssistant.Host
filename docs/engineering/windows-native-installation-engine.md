@@ -463,7 +463,39 @@ incomplete or expired copy; the engine does not promote it to an executable.
 Package publisher/patch qualification, protected execution and reboot handling
 remain separate. Scoped Release build passed with zero warnings/errors and
 361/361 installer tests passed on Windows, including4 new package cases.
-No vendor installer is run by the tests.
+No vendor installer is run by the tests. PR327 independently reports merged=true:
+actual protected squash `6a3cee3514066b389dd479322b2660437cbf96b8` at
+`2026-12-08T17:28:09Z`, final `b056e4115ce2756154f2c17ca8c9216281419091`,
+five exact-head checks green, decoded CI2088/27 with zero failures/skips and
+all final channels clear.
+
+## .NET Package Attempts And Reboot
+
+The .NET subset coordinator uses a dedicated, operation-owned NTFS receipt
+directory leased inside the authenticated installation session. The trusted
+host supplies independently verified per-package status, the actual boot identity
+and a bounded launcher of the exact qualified offline bytes. It supplies these
+through typed operations, never through wizard status or command strings.
+
+Only the fixed base-runtime, ASP.NET Core and Windows Desktop order is accepted.
+Before any launch, the coordinator checks all receipts and package observations,
+skips already verified packages, records and reads back the current intent, and
+rechecks the boot identity, absence of the selected package and live consent.
+It records this operation, plan and signed release without paths or secrets.
+An interrupted attempt, unrecognized exit or completed package that is no longer
+verified stops for operator recovery; no retry, adoption, repair or removal is
+inferred. An uncompleted intent stays Unknown even if the package later appears.
+
+The [Microsoft installer contract](https://learn.microsoft.com/en-us/dotnet/core/install/windows#command-line-options)
+defines success (0) and restart-required (3010). The coordinator records either
+known result even if cancellation arrived during the process. A 3010 state
+pauses all package work on the same boot; on a subsequent boot, that package
+must independently verify before moving on. The coordinator never reboots.
+It is not the executable launcher or the full Dependencies step, and does not
+provide publisher verification, actual boot/package probes or installed evidence.
+The scoped Release build passed with zero warnings or errors. All374 Windows
+installer tests passed, including13 new cases with actual isolated NTFS receipts
+and simulated process, package and boot observations.
 
 ## Verification And Remaining Work
 

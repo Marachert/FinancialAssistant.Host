@@ -4,14 +4,18 @@ Last updated: 2026-12-08
 
 ## Current Snapshot
 
-Latest verified partial delivery is [PR326](https://github.com/Marachert/FinancialAssistant.Host/pull/326):
-actual protected squash `c1decf0fcda38a8af74cc92d983b1802c8e9632b` at
-`2026-12-08T17:18:29Z`, final `d27495b8f26aa1e6334182542c9d6dce2b3ee668`, all five
-exact-head checks green, decoded CI2084/2084 across27, no failures/skips and
+Latest verified partial delivery is [PR327](https://github.com/Marachert/FinancialAssistant.Host/pull/327):
+actual protected squash `6a3cee3514066b389dd479322b2660437cbf96b8` at
+`2026-12-08T17:28:09Z`, final `b056e4115ce2756154f2c17ca8c9216281419091`, all five
+exact-head checks green, decoded CI2088/2088 across27, no failures/skips and
 completed review without findings. Final channels were clear.
 Confluence synchronization is deferred. No first deployment is claimed.
 
-Current FIN-278 work makes the three approved offline .NET packages available
+Current FIN-278 work journals each .NET package attempt and checks live evidence
+before resuming. Windows installer374/374 passed. No actual package is executed;
+no closure credit is claimed.
+
+Delivered FIN-278 work makes the three approved offline .NET packages available
 as verified byte copies from held staging files. Windows installer361/361
 passed. No package is executed and no closure credit is claimed.
 
