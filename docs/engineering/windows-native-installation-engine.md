@@ -495,7 +495,36 @@ It is not the executable launcher or the full Dependencies step, and does not
 provide publisher verification, actual boot/package probes or installed evidence.
 The scoped Release build passed with zero warnings or errors. All374 Windows
 installer tests passed, including13 new cases with actual isolated NTFS receipts
-and simulated process, package and boot observations.
+and simulated process, package and boot observations. PR328 independently
+reports merged=true: protected squash `90410f45a3726e4fdac04e16262c718327100069`
+at `2026-12-08T20:36:54Z`, final `7ced4a5530a6fa43ee25c74d0d42f6886bffb928`,
+all five exact-head checks green, CI2101/27 with zero failures/skips, and final
+review channels clear.
+
+## Protected Runtime Execution Files
+
+The publisher reuses guarded NTFS publication for the three fixed .NET installer
+filenames. Production uses the system ProgramData location, under
+`FinancialAssistant/Installer/RuntimePackages/<operation-id>`. The parent must
+already be protected and administrator-owned. The machine entry requires an
+elevated non-impersonating process and a separate live authorization gate.
+No UI or archive metadata supplies executable destination paths or arguments.
+
+The temporary directory is bound to the exact operation and plan, with a
+runtime-specific ownership marker. The publisher streams only the verified
+staged bytes, rechecks their size/hash, and publishes the whole directory
+without replacement. Known interrupted temporary copies can be resumed;
+foreign, modified and unexpected files are not adopted or overwritten.
+The returned capability holds the verified directory and files until disposal.
+Only the canonical elevated runtime publication can return a launch path for a
+matching plan and fixed package, and no runtime publication can authorize SCM
+registration. The caller must hold the capability throughout use.
+
+This prepares files only. A qualified, authenticated process launcher, a private
+process environment, actual boot/package probes and owner-run installed
+qualification remain separate; the publisher runs no vendor executable.
+Scoped Release build passed with zero warnings/errors and379/379 installer
+tests passed on Windows, including5 new publication cases in isolated fixtures.
 
 ## Verification And Remaining Work
 

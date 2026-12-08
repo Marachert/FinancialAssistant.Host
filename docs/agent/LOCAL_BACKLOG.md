@@ -51,11 +51,22 @@ improvements must not delay independent free POC implementation.
 
 ## Active Work
 
-Current: `codex/fin-278-runtime-package-preparation`, based on actual merged PR327.
+Current: `codex/fin-278-publish-runtime-installers`, based on actual merged PR328.
+Publish the three fixed runtime installer files into a protected operation
+directory with readback and pinned handles. A fixture never authorizes a
+machine launch; executable and actual host composition remain pending.
+Scoped Release build passed with zero warnings/errors and379/379 Windows
+installer tests passed. Exact-head CI and review pending.
+
+Delivered `codex/fin-278-runtime-package-preparation`, based on actual merged PR327.
 Record per-package intent before starting each qualified .NET prerequisite,
 record actual process results, and stop safely on reboot, failure or uncertain
 effects. Scoped Release build and374/374 Windows installer tests passed. The
-process launcher and machine probes are still separate; CI and review pending.
+process launcher and machine probes are still separate. PR328 independently
+reports merged=true/CLOSED: actual protected squash
+`90410f45a3726e4fdac04e16262c718327100069` at `2026-12-08T20:36:54Z`, final
+`7ced4a5530a6fa43ee25c74d0d42f6886bffb928`. All five exact-head checks passed,
+CI2101/2101 across27, zero failures/skips and final review clear.
 
 Delivered `codex/fin-278-offline-runtime-payloads`, based on actual merged PR326.
 Use the existing operation-bound staging lease to verify and hold the three

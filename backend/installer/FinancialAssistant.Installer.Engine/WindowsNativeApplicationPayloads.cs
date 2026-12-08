@@ -41,6 +41,12 @@ internal sealed class WindowsNativeApplicationPayloads : IAsyncDisposable
     internal bool Matches(NativeApprovedInstallationPlan expected) =>
         plan.Request == expected.Request && plan.Release.TokenSha256 == expected.Release.TokenSha256;
 
+    internal NativeBundlePayload DescribeRuntimePackage(NativeDotnetPackage package, NativeApprovedInstallationPlan expected)
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        return Matches(expected) && runtimePackages.TryGetValue(package, out var held) ? held.Payload : throw Invalid();
+    }
+
     internal static async Task<WindowsNativeApplicationPayloads> OpenAsync(WindowsNativeVerifiedBundle bundle, NativeApprovedInstallationPlan plan,
         string protectedStagingRoot, string operatorSid, TimeProvider? clock = null, CancellationToken token = default)
     {
