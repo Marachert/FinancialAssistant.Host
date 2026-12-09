@@ -661,7 +661,34 @@ is archive-layout and integrity evidence only; neither publisher or license
 qualification, cluster creation, service registration, application control,
 nor running acceptance has passed. No package executable ran. Scoped Release
 build passed with zero warnings/errors and434/434 Windows installer tests passed,
-including17 new archive and protected-publication cases.
+including17 new archive and protected-publication cases. PR334 independently
+reports merged=true: protected squash `8d14af667684527c03e590fe3141723f15d9d60e`
+at `2026-12-09T06:47:11Z`, final `e677b3d3d8fbda7b03ed228412615fb107331f27`,
+all five exact-head checks green, CI2161/27 without failures/skips and review clear.
+
+## PostgreSQL Cluster Initialization Receipts
+
+The cluster coordinator requires an operation-owned receipt lease inside the
+overall journal lock. It binds durable intent to the installation, operation,
+approved plan and signed release, then rechecks ownership, empty data state and
+consent before the worker may start. A fresh offer must be an independently
+verified owned empty directory; an already populated directory with no valid
+receipt is never adopted.
+
+The result is recorded only after a clean tool exit and independent validation
+of cluster identity. The receipt stores a digest, not the raw system identifier
+or secrets. Cancellation after a verified effect does not discard that receipt.
+Interrupted intent, changed identity, foreign receipts and ambiguous effects
+block retries instead of deleting or replacing data. A completed receipt does not
+authorize starting the server, nor does it prove health or database migrations.
+
+The trusted native worker must supply the real protected-directory and
+cluster-identity probe, and the qualified [initdb launcher](https://www.postgresql.org/docs/18/app-initdb.html)
+under the database owner with a protected credential source. That worker and the
+SCM/data ownership integration remain pending. Tests only use synthetic cluster
+observations and real local NTFS receipt fixtures; no database tool is executed.
+Scoped Release build passed with zero warnings/errors;444/444 Windows installer
+tests passed, including10 new cluster-receipt and recovery cases.
 
 ## Verification And Remaining Work
 

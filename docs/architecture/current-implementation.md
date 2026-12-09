@@ -53,8 +53,10 @@ startup evidence (actual merge `fc2e4deb2cb97e8d08449248fcaaa7032f0f8749`,
 .NET prerequisite subset (actual merge `58e625dd6b8f94979874c9e6c6ef208930b8a23e`,
 `2026-12-09T06:16:25Z`, CI2133/27 and review clear). PR333 integrates .NET in
 the journaled Windows Dependencies step (actual merge `ac903e788d6f27edfecef26a4e61fe98cb696bf5`,
-`2026-12-09T06:27:15Z`, CI2144/27 and review clear). Current work prepares the
-offline PostgreSQL server files. The external authenticated bootstrap, complete
+`2026-12-09T06:27:15Z`, CI2144/27 and review clear). PR334 prepares the offline
+PostgreSQL server files (actual merge `8d14af667684527c03e590fe3141723f15d9d60e`,
+`2026-12-09T06:47:11Z`, CI2161/27 and review clear). Current work connects
+cluster initialization to durable receipts. The external authenticated bootstrap, complete
 dependency handler, remaining lifecycle adapters, complete installer and
 service activation remain pending.
 The immediate delivery priority is FIN-278's

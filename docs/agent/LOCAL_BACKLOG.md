@@ -51,12 +51,23 @@ improvements must not delay independent free POC implementation.
 
 ## Active Work
 
-Current: `codex/fin-278-postgres-offline-payload`, based on actual merged PR333.
+Current: `codex/fin-278-postgres-cluster-journal`, based on actual merged PR334.
+Record durable cluster creation intent and an independently verified cluster
+identity before allowing a restart to adopt its own confirmed result.
+The actual least-privilege initializer, probe and installed service remain open.
+Scoped Release build passed with zero warnings/errors;444/444 Windows installer
+tests passed. No PostgreSQL executable was invoked.
+
+Delivered `codex/fin-278-postgres-offline-payload`, based on actual merged PR333.
 Verify and pin the approved PostgreSQL server subset from the offline bundle,
 then prepare and observe an operation-owned protected NTFS publication.
 Cluster initialization, service ownership and final qualification remain open.
 Scoped Release build passed with zero warnings/errors and434/434 Windows
 installer tests passed. Read-only candidate verification covered1583 server files.
+PR334 independently reports merged=true/CLOSED: actual protected squash
+`8d14af667684527c03e590fe3141723f15d9d60e` at `2026-12-09T06:47:11Z`, final
+`e677b3d3d8fbda7b03ed228412615fb107331f27`. All five exact-head checks passed,
+CI2161/2161 across27, zero failures/skips and final review clear.
 
 Delivered `codex/fin-278-dependency-step-integration`, based on actual merged PR332.
 The journaled Windows session owns the .NET subset and a separate receipt lease.
