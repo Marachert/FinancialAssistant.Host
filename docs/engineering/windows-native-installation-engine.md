@@ -550,7 +550,34 @@ automatic restart. Host probes, bootstrap composition, publisher/patch
 qualification and owner-run installed tests remain required. Scoped Release
 build passed with zero warnings/errors and384/384 Windows tests passed.
 Tests cover fixed command and environment construction and rejection of a
-fixture publication; they do not perform a vendor or native launch.
+fixture publication; they do not perform a vendor or native launch. PR330
+independently reports merged=true: protected squash
+`52cb8c34f1df52158509278155b8bf05540aa873` at `2026-12-08T20:56:34Z`, final
+`0892087036efcaedc87dbe592a28ea7ccf1a68d7`, five exact-head checks green,
+CI2111/27 with zero failures/skips and final review clear.
+
+## Full Windows Boot Evidence
+
+The x64 boot reader anchors an opaque ID to the recorded kernel startup time.
+It reads only the newest local System records for the fixed
+[Kernel-General startup event](https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs)
+and Kernel-Boot boot-type event. It requires the expected kernel provider,
+process, channel, known schema and full/normal startup type. It corroborates the
+recorded start with documented [Windows uptime](https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-gettickcount64),
+which includes time in sleep or hibernation. It does not infer a different
+identity from process restart, newly sampled clock time or log record numbers.
+
+Unreadable or cleared logs, unknown event shapes, mixed/stale records, large
+clock skew or [hybrid startup/hibernation](https://learn.microsoft.com/en-us/windows/win32/power/system-power-states)
+provide no usable full-boot evidence. A conservative refusal may require a full
+Windows Restart and healthy local event logging before attempting again. The
+adapter does not reboot the machine, invoke shell commands, edit system state or
+return event text. It does not replace independent package verification after
+boot. Actual lifecycle acceptance on each approved target remains required.
+Scoped Release build passed with zero warnings/errors, and all391 Windows
+installer tests passed including7 new cases. The live read-only probe returned
+the same nonempty identity twice without recording host event values. This did
+not test a real reboot or installed workflow.
 
 ## Verification And Remaining Work
 

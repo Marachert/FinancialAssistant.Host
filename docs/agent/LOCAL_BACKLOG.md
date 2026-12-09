@@ -51,12 +51,21 @@ improvements must not delay independent free POC implementation.
 
 ## Active Work
 
-Current: `codex/fin-278-runtime-process-launcher`, based on actual merged PR329.
+Current: `codex/fin-278-windows-boot-evidence`, based on actual merged PR330.
+Read and corroborate the local kernel startup evidence needed to resume package
+work after a full Windows restart. Scoped Release build and391/391 Windows
+installer tests passed. Two live read-only observations confirmed a stable
+identity on this Windows host. No reboot or installation was performed.
+
+Delivered `codex/fin-278-runtime-process-launcher`, based on actual merged PR329.
 Add a bounded native process adapter for the exact protected installer path,
 with fixed offline arguments, isolated environment and no inherited handles.
 No real vendor installer is run. Authenticated composition and host probes
 remain pending. Scoped Release build and384/384 Windows installer tests passed;
-exact-head CI and review pending.
+PR330 independently reports merged=true/CLOSED: actual protected squash
+`52cb8c34f1df52158509278155b8bf05540aa873` at `2026-12-08T20:56:34Z`, final
+`0892087036efcaedc87dbe592a28ea7ccf1a68d7`. All five exact-head checks passed,
+CI2111/2111 across27, zero failures/skips and final review clear.
 
 Delivered `codex/fin-278-publish-runtime-installers`, based on actual merged PR328.
 Publish the three fixed runtime installer files into a protected operation

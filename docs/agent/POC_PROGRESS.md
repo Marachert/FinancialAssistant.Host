@@ -1,17 +1,21 @@
 # POC Readiness Progress
 
-Last updated: 2026-12-08
+Last updated: 2026-12-09
 
 ## Current Snapshot
 
-Latest verified partial delivery is [PR329](https://github.com/Marachert/FinancialAssistant.Host/pull/329):
-actual protected squash `20ba871cd7a77da21798b93022fbca1812cc335f` at
-`2026-12-08T20:46:32Z`, final `1af532b767fdf1fa420fb62080efc035c40b6a7c`, all five
-exact-head checks green, decoded CI2106/2106 across27, no failures/skips and
+Latest verified partial delivery is [PR330](https://github.com/Marachert/FinancialAssistant.Host/pull/330):
+actual protected squash `52cb8c34f1df52158509278155b8bf05540aa873` at
+`2026-12-08T20:56:34Z`, final `0892087036efcaedc87dbe592a28ea7ccf1a68d7`, all five
+exact-head checks green, decoded CI2111/2111 across27, no failures/skips and
 completed review without findings. Final channels were clear.
 Confluence synchronization is deferred. No first deployment is claimed.
 
-Current FIN-278 work adds a native process adapter for the verified .NET
+Current FIN-278 work reads and corroborates local Windows kernel startup
+evidence. Windows installer391/391 passed. This does not perform a restart,
+qualify the installed target, or add closure credit.
+
+Delivered FIN-278 work adds a native process adapter for the verified .NET
 installers. Windows installer384/384 passed; the adapter is not yet composed
 into authenticated installation and no closure credit is claimed.
 
