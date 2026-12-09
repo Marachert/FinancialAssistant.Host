@@ -551,14 +551,14 @@ public sealed class NativeApplicationPayloadTests(NativeReleaseSigningFixture si
     {
         if (!OperatingSystem.IsWindows())
         {
-            var unavailable = new WindowsNativeInstallationTarget(null!, null!, "", "", "", null!, null!);
+            var unavailable = new WindowsNativeInstallationTarget(null!, null!, "", "", "", "", null!, null!);
             await Assert.ThrowsAsync<PlatformNotSupportedException>(() => unavailable.AcquireAsync(null!, default).AsTask());
             return;
         }
         using var fixture = new Fixture(); var data = PreparedBundle(); var bytes = data.Build(); var plan = await Plan(data, bytes);
         using var bundle = await fixture.Stage(bytes, plan, data.Clock); await using var payloads = await fixture.Open(bundle, plan, data.Clock);
         var calls = 0;
-        var target = new WindowsNativeInstallationTarget(plan, payloads, fixture.Releases, fixture.Releases, "S-1-5-7",
+        var target = new WindowsNativeInstallationTarget(plan, payloads, fixture.Releases, fixture.Releases, fixture.Releases, "S-1-5-7",
             (_, _) => { calls++; return ValueTask.CompletedTask; }, null!, data.Clock);
         var request = wrongRequest ? plan.Request with { OperationId = Guid.NewGuid() } : plan.Request;
         await Assert.ThrowsAsync<InvalidOperationException>(() => target.AcquireAsync(request, default).AsTask());

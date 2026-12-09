@@ -4,14 +4,18 @@ Last updated: 2026-12-09
 
 ## Current Snapshot
 
-Latest verified partial delivery is [PR331](https://github.com/Marachert/FinancialAssistant.Host/pull/331):
-actual protected squash `fc2e4deb2cb97e8d08449248fcaaa7032f0f8749` at
-`2026-12-09T06:04:20Z`, final `d8ca8b19a6cc1492a2e66893e2b352f77b7bfe27`, all five
-exact-head checks green, decoded CI2118/2118 across27, no failures/skips and
+Latest verified partial delivery is [PR332](https://github.com/Marachert/FinancialAssistant.Host/pull/332):
+actual protected squash `58e625dd6b8f94979874c9e6c6ef208930b8a23e` at
+`2026-12-09T06:16:25Z`, final `fa142c7e62be138e6f96a13a3c8d65bcdf024fd7`, all five
+exact-head checks green, decoded CI2133/2133 across27, no failures/skips and
 completed review without findings. Final channels were clear.
 Confluence synchronization is deferred. No first deployment is claimed.
 
-Current FIN-278 work composes the guarded .NET prerequisite subset with signed
+Current FIN-278 work connects the .NET prerequisite subset to the journaled
+Windows Dependencies step. Windows installer417/417 passed. The remaining
+required adapters are separate, and no closure credit is claimed.
+
+Delivered FIN-278 work composes the guarded .NET prerequisite subset with signed
 runtime versions. Windows installer406/406 passed. This does not install
 packages, complete the full installer, or add closure credit.
 

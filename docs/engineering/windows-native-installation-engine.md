@@ -609,7 +609,28 @@ The subset is not the full Dependencies implementation or an installed release.
 Scoped Release build passed with zero warnings/errors;406/406 Windows installer
 tests passed, including15 new cases. A live read-only probe verified all three
 roles for a satisfied version and returned Unknown for an excessive minimum.
-No package was executed and no machine setting was changed.
+No package was executed and no machine setting was changed. PR332 independently
+reports merged=true: protected squash `58e625dd6b8f94979874c9e6c6ef208930b8a23e`
+at `2026-12-09T06:16:25Z`, final `fa142c7e62be138e6f96a13a3c8d65bcdf024fd7`,
+all five exact-head checks green, decoded CI2133/27 and review clear.
+
+## Journaled Dependency Step
+
+The Windows installation session validates the exact .NET package requirements
+after the live authorization check and before opening its leases. It holds a
+dedicated .NET receipt directory lease inside the overall installation journal
+lease, separately from disabled service registration receipts. The trusted
+bootstrap chooses and validates those pre-provisioned protected directories.
+
+The session only considers Dependencies Applied when both the .NET coordinator
+and the trusted non-.NET adapter report independently verified state. It checks
+both parts before applying, honors reboot and uncertainty without launching
+other packages, and re-observes the runtime before remaining dependency
+mutations. It also checks both parts before later journal steps can apply.
+The full dependency set, authenticated production bootstrap and installed
+qualification remain open. No package or machine installation is run by the
+composition tests. Scoped Release build passed with zero warnings/errors, and
+417/417 Windows installer tests passed including11 new coordination cases.
 
 ## Verification And Remaining Work
 

@@ -51,14 +51,24 @@ improvements must not delay independent free POC implementation.
 
 ## Active Work
 
-Current: `codex/fin-278-qualified-dotnet-operations`, based on actual merged PR331.
+Current: `codex/fin-278-dependency-step-integration`, based on actual merged PR332.
+The journaled Windows session owns the .NET subset and a separate receipt lease.
+Both .NET and required non-.NET dependencies must be verified before later phases
+may change the host. Scoped Release build0warnings/0errors and417/417 Windows
+installer tests passed. Non-.NET adapters and authenticated bootstrap remain
+pending; no package was run.
+
+Delivered `codex/fin-278-qualified-dotnet-operations`, based on actual merged PR331.
 Bind the three exact runtime versions to the signed bundle. Classify protected
 machine files and local x64 registry records as absent, verified or uncertain.
 Connect this read-only inventory, boot evidence and the guarded launcher to the
 .NET receipt coordinator. Scoped Release build0warnings/0errors and406/406
 Windows installer tests passed. A read-only live probe verified all three roles
 and rejected an excessive minimum. The rest of Dependencies and bootstrap are
-pending; no package was run.
+pending; no package was run. PR332 independently reports merged=true/CLOSED:
+actual protected squash `58e625dd6b8f94979874c9e6c6ef208930b8a23e` at
+`2026-12-09T06:16:25Z`, final `fa142c7e62be138e6f96a13a3c8d65bcdf024fd7`,
+five exact-head checks green, CI2133/27 without failures/skips, and final review clear.
 
 Delivered `codex/fin-278-windows-boot-evidence`, based on actual merged PR330.
 Read and corroborate the local kernel startup evidence needed to resume package
