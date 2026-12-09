@@ -51,12 +51,22 @@ improvements must not delay independent free POC implementation.
 
 ## Active Work
 
-Current: `codex/fin-278-dependency-step-integration`, based on actual merged PR332.
+Current: `codex/fin-278-postgres-offline-payload`, based on actual merged PR333.
+Verify and pin the approved PostgreSQL server subset from the offline bundle,
+then prepare and observe an operation-owned protected NTFS publication.
+Cluster initialization, service ownership and final qualification remain open.
+Scoped Release build passed with zero warnings/errors and434/434 Windows
+installer tests passed. Read-only candidate verification covered1583 server files.
+
+Delivered `codex/fin-278-dependency-step-integration`, based on actual merged PR332.
 The journaled Windows session owns the .NET subset and a separate receipt lease.
 Both .NET and required non-.NET dependencies must be verified before later phases
 may change the host. Scoped Release build0warnings/0errors and417/417 Windows
 installer tests passed. Non-.NET adapters and authenticated bootstrap remain
-pending; no package was run.
+pending; no package was run. PR333 independently reports merged=true/CLOSED:
+actual protected squash `ac903e788d6f27edfecef26a4e61fe98cb696bf5` at
+`2026-12-09T06:27:15Z`, final `b5a8e39b909c964a050d11a5b12904dcb7de9e02`,
+five exact-head checks green, CI2144/27 without failures/skips and review clear.
 
 Delivered `codex/fin-278-qualified-dotnet-operations`, based on actual merged PR331.
 Bind the three exact runtime versions to the signed bundle. Classify protected

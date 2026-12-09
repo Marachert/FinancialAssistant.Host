@@ -631,6 +631,37 @@ The full dependency set, authenticated production bootstrap and installed
 qualification remain open. No package or machine installation is run by the
 composition tests. Scoped Release build passed with zero warnings/errors, and
 417/417 Windows installer tests passed including11 new coordination cases.
+PR333 independently reports merged=true: protected squash
+`ac903e788d6f27edfecef26a4e61fe98cb696bf5` at `2026-12-09T06:27:15Z`, final
+`b5a8e39b909c964a050d11a5b12904dcb7de9e02`, five exact-head checks green,
+decoded CI2144/27 without failures/skips and review clear.
+
+## Offline PostgreSQL Server Files
+
+The official [Windows distribution](https://www.postgresql.org/download/windows/)
+describes the binary ZIP for embedding in an installer. The engine only accesses
+the specific hash-bound `package-postgresql` already held in the operation's
+verified staging directory. It bounds ZIP32 metadata before allocating entries,
+rejects links, aliases, collisions and unsafe server paths, and authenticates
+the complete archive before hashing the selected server files. Only the
+`pgsql/bin`, `pgsql/lib` and `pgsql/share` trees may be prepared. No pgAdmin,
+StackBuilder, program downloads or archive-defined commands are allowed.
+
+Production preparation requires authenticated elevation and a pre-protected
+system ProgramData `FinancialAssistant/Installer/PostgresPackages` root. It
+uses an operation-owned marker, writes through temporary files, verifies actual
+bytes and atomically renames without overwrite. Read-only inspection does not
+create a publication lease when the owned tree is absent. The held production
+capability can name only the fixed server, initdb, pg_ctl or psql tools; it
+does not permit their execution without additional live authorization.
+
+A read-only run inspected1583 selected files in the locally cached EDB
+18.6-5 candidate using a synthetic plan and its recorded digest. This
+is archive-layout and integrity evidence only; neither publisher or license
+qualification, cluster creation, service registration, application control,
+nor running acceptance has passed. No package executable ran. Scoped Release
+build passed with zero warnings/errors and434/434 Windows installer tests passed,
+including17 new archive and protected-publication cases.
 
 ## Verification And Remaining Work
 

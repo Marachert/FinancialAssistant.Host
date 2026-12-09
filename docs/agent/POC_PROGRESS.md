@@ -4,14 +4,18 @@ Last updated: 2026-12-09
 
 ## Current Snapshot
 
-Latest verified partial delivery is [PR332](https://github.com/Marachert/FinancialAssistant.Host/pull/332):
-actual protected squash `58e625dd6b8f94979874c9e6c6ef208930b8a23e` at
-`2026-12-09T06:16:25Z`, final `fa142c7e62be138e6f96a13a3c8d65bcdf024fd7`, all five
-exact-head checks green, decoded CI2133/2133 across27, no failures/skips and
+Latest verified partial delivery is [PR333](https://github.com/Marachert/FinancialAssistant.Host/pull/333):
+actual protected squash `ac903e788d6f27edfecef26a4e61fe98cb696bf5` at
+`2026-12-09T06:27:15Z`, final `b5a8e39b909c964a050d11a5b12904dcb7de9e02`, all five
+exact-head checks green, decoded CI2144/2144 across27, no failures/skips and
 completed review without findings. Final channels were clear.
 Confluence synchronization is deferred. No first deployment is claimed.
 
-Current FIN-278 work connects the .NET prerequisite subset to the journaled
+Current FIN-278 work verifies and prepares the PostgreSQL server subset without
+running any executable. Windows installer434/434 passed. Cluster initialization
+and installed acceptance remain open; no closure credit is claimed.
+
+Delivered FIN-278 work connects the .NET prerequisite subset to the journaled
 Windows Dependencies step. Windows installer417/417 passed. The remaining
 required adapters are separate, and no closure credit is claimed.
 

@@ -51,8 +51,10 @@ protected execution files (actual merge `20ba871cd7a77da21798b93022fbca1812cc335
 startup evidence (actual merge `fc2e4deb2cb97e8d08449248fcaaa7032f0f8749`,
 `2026-12-09T06:04:20Z`, CI2118/27 and re-review clear). PR332 composes the
 .NET prerequisite subset (actual merge `58e625dd6b8f94979874c9e6c6ef208930b8a23e`,
-`2026-12-09T06:16:25Z`, CI2133/27 and review clear). Current work connects it to
-the journaled Windows Dependencies step. The external authenticated bootstrap, complete
+`2026-12-09T06:16:25Z`, CI2133/27 and review clear). PR333 integrates .NET in
+the journaled Windows Dependencies step (actual merge `ac903e788d6f27edfecef26a4e61fe98cb696bf5`,
+`2026-12-09T06:27:15Z`, CI2144/27 and review clear). Current work prepares the
+offline PostgreSQL server files. The external authenticated bootstrap, complete
 dependency handler, remaining lifecycle adapters, complete installer and
 service activation remain pending.
 The immediate delivery priority is FIN-278's
