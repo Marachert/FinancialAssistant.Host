@@ -11,6 +11,7 @@ public sealed record NativeBundlePayload
     public required string Format { get; init; }
     public required long Bytes { get; init; }
     public required string Sha256 { get; init; }
+    public string? RuntimeVersion { get; init; }
 }
 
 public sealed record NativeBundleDocument
@@ -88,6 +89,8 @@ public static class NativeBundleArchive
                 if (payload is null || !release.Components.Contains(payload.ComponentId, StringComparer.Ordinal) || !components.Add(payload.ComponentId) ||
                     payload.Format != ExpectedFormat(payload.ComponentId) || payload.Bytes is < 1 or > NativeStreamIntegrity.MaximumBytes ||
                     !NativeQualifiedReleaseVerifier.Digest(payload.Sha256)) { throw Invalid(); }
+                if (payload.RuntimeVersion is not null && (!NativeDotnetRequirements.IsRuntimeComponent(payload.ComponentId) ||
+                    NativeDotnetRequirements.Parse(payload.RuntimeVersion, release.RuntimeTarget) is null)) { throw Invalid(); }
                 total = checked(total + payload.Bytes);
                 if (total > MaximumExpandedBytes) { throw Invalid(); }
                 var entry = archive.GetEntry(EntryName(payload.ComponentId))!;

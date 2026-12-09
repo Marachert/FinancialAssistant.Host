@@ -51,11 +51,25 @@ improvements must not delay independent free POC implementation.
 
 ## Active Work
 
-Current: `codex/fin-278-windows-boot-evidence`, based on actual merged PR330.
+Current: `codex/fin-278-qualified-dotnet-operations`, based on actual merged PR331.
+Bind the three exact runtime versions to the signed bundle. Classify protected
+machine files and local x64 registry records as absent, verified or uncertain.
+Connect this read-only inventory, boot evidence and the guarded launcher to the
+.NET receipt coordinator. Scoped Release build0warnings/0errors and406/406
+Windows installer tests passed. A read-only live probe verified all three roles
+and rejected an excessive minimum. The rest of Dependencies and bootstrap are
+pending; no package was run.
+
+Delivered `codex/fin-278-windows-boot-evidence`, based on actual merged PR330.
 Read and corroborate the local kernel startup evidence needed to resume package
 work after a full Windows restart. Scoped Release build and391/391 Windows
 installer tests passed. Two live read-only observations confirmed a stable
 identity on this Windows host. No reboot or installation was performed.
+PR331 independently reports merged=true/CLOSED: actual protected squash
+`fc2e4deb2cb97e8d08449248fcaaa7032f0f8749` at `2026-12-09T06:04:20Z`, final
+`d8ca8b19a6cc1492a2e66893e2b352f77b7bfe27`. All five exact-head checks passed,
+CI2118/2118 across27, zero failures/skips and final configured re-review clear.
+The initial solution format failure was fixed by a whitespace-only commit.
 
 Delivered `codex/fin-278-runtime-process-launcher`, based on actual merged PR329.
 Add a bounded native process adapter for the exact protected installer path,

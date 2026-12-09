@@ -47,8 +47,10 @@ attempt and restart gate (actual merge `90410f45a3726e4fdac04e16262c718327100069
 protected execution files (actual merge `20ba871cd7a77da21798b93022fbca1812cc335f`,
 `2026-12-08T20:46:32Z`, CI2106/27 and review clear). PR330 delivers the bounded
 .NET process adapter (actual merge `52cb8c34f1df52158509278155b8bf05540aa873`,
-`2026-12-08T20:56:34Z`, CI2111/27 and review clear). Current work verifies the
-local Windows startup evidence. The external authenticated bootstrap, complete
+`2026-12-08T20:56:34Z`, CI2111/27 and review clear). PR331 verifies local Windows
+startup evidence (actual merge `fc2e4deb2cb97e8d08449248fcaaa7032f0f8749`,
+`2026-12-09T06:04:20Z`, CI2118/27 and re-review clear). Current work composes
+the .NET prerequisite subset. The external authenticated bootstrap, complete
 dependency handler, remaining lifecycle adapters, complete installer and
 service activation remain pending.
 The immediate delivery priority is FIN-278's

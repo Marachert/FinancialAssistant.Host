@@ -11,6 +11,35 @@ namespace FinancialAssistant.Installer.Engine.Tests;
 public sealed class NativeBundleArchiveTests(NativeReleaseSigningFixture signer) : IClassFixture<NativeReleaseSigningFixture>
 {
     [Fact]
+    public async Task ReadsTheQualifiedRuntimeVersionFromTheHashBoundBundle()
+    {
+        var data = new SyntheticNativeBundle(signer);
+        data.RuntimeVersions["package-dotnet-runtime"] = "10.0.15";
+        var bytes = data.Build();
+        using var source = new MemoryStream(bytes, writable: false);
+        var result = await NativeBundleArchive.InspectAsync(source, await data.Release(bytes), data.Clock);
+        Assert.Equal("10.0.15", Assert.Single(result.Payloads, x => x.ComponentId == "package-dotnet-runtime").RuntimeVersion);
+        Assert.Null(Assert.Single(result.Payloads, x => x.ComponentId == "package-aspnet-runtime").RuntimeVersion);
+    }
+
+    [Theory]
+    [InlineData("package-dotnet-runtime", "8.0.20")]
+    [InlineData("package-aspnet-runtime", "10.1.1")]
+    [InlineData("package-desktop-runtime", "10.0.001")]
+    [InlineData("package-desktop-runtime", "10.0.5-preview")]
+    [InlineData("package-dotnet-runtime", "10.0.10.0")]
+    [InlineData("package-rabbitmq", "10.0.15")]
+    public async Task RejectsWrongPlatformAliasesAndNonRuntimeRoles(string component, string version)
+    {
+        var data = new SyntheticNativeBundle(signer);
+        data.RuntimeVersions[component] = version;
+        var bytes = data.Build();
+        var qualified = await data.Release(bytes);
+        using var source = new MemoryStream(bytes, writable: false);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => NativeBundleArchive.InspectAsync(source, qualified, data.Clock));
+    }
+
+    [Fact]
     public async Task CompleteBundleChecksEveryPayloadButCannotAuthorizeInstallation()
     {
         var data = new SyntheticNativeBundle(signer); var bytes = data.Build(); var release = await data.Release(bytes);
@@ -123,12 +152,19 @@ internal sealed class SyntheticNativeBundle(NativeReleaseSigningFixture signer)
     public ClockValue Clock { get; } = new();
     public Guid QualificationId { get; } = Guid.NewGuid();
     public Dictionary<string, byte[]> Payloads { get; } = NativeQualifiedReleaseVerifier.RequiredComponents.ToDictionary(id => id, id => Encoding.ASCII.GetBytes("synthetic-" + id), StringComparer.Ordinal);
+    public Dictionary<string, string> RuntimeVersions { get; } = new(StringComparer.Ordinal);
     public static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     public byte[] Build(string? mutation = null)
     {
         var items = Payloads.Select(pair => new NativeBundlePayload
-        { ComponentId = pair.Key, Format = NativeBundleArchive.ExpectedFormat(pair.Key), Bytes = pair.Value.Length, Sha256 = Convert.ToHexString(SHA256.HashData(pair.Value)) }).ToArray();
+        {
+            ComponentId = pair.Key,
+            Format = NativeBundleArchive.ExpectedFormat(pair.Key),
+            Bytes = pair.Value.Length,
+            Sha256 = Convert.ToHexString(SHA256.HashData(pair.Value)),
+            RuntimeVersion = RuntimeVersions.GetValueOrDefault(pair.Key)
+        }).ToArray();
         var node = JsonSerializer.SerializeToNode(new NativeBundleDocument
         {
             SchemaVersion = 1,
