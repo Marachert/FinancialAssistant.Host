@@ -4,14 +4,18 @@ Last updated: 2026-12-09
 
 ## Current Snapshot
 
-Latest verified partial delivery is [PR333](https://github.com/Marachert/FinancialAssistant.Host/pull/333):
-actual protected squash `ac903e788d6f27edfecef26a4e61fe98cb696bf5` at
-`2026-12-09T06:27:15Z`, final `b5a8e39b909c964a050d11a5b12904dcb7de9e02`, all five
-exact-head checks green, decoded CI2144/2144 across27, no failures/skips and
+Latest verified partial delivery is [PR334](https://github.com/Marachert/FinancialAssistant.Host/pull/334):
+actual protected squash `8d14af667684527c03e590fe3141723f15d9d60e` at
+`2026-12-09T06:47:11Z`, final `e677b3d3d8fbda7b03ed228412615fb107331f27`, all five
+exact-head checks green, decoded CI2161/2161 across27, no failures/skips and
 completed review without findings. Final channels were clear.
 Confluence synchronization is deferred. No first deployment is claimed.
 
-Current FIN-278 work verifies and prepares the PostgreSQL server subset without
+Current FIN-278 work journals PostgreSQL cluster initialization and refuses an
+unproven or interrupted effect. Windows installer444/444 passed. No actual
+cluster initialization was performed and no closure credit is claimed.
+
+Delivered FIN-278 work verifies and prepares the PostgreSQL server subset without
 running any executable. Windows installer434/434 passed. Cluster initialization
 and installed acceptance remain open; no closure credit is claimed.
 
