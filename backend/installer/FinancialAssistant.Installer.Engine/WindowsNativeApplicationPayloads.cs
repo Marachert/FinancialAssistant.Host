@@ -13,18 +13,21 @@ internal sealed class WindowsNativeApplicationPayloads : IAsyncDisposable
     private readonly ProtectedDirectory directory;
     private readonly Dictionary<string, NativeServicePayloadArchive> archives;
     private readonly Dictionary<NativeDotnetPackage, (NativeBundlePayload Payload, Stream Source)> runtimePackages;
+    private readonly NativeBundlePayload postgresPayload;
     private readonly NativeApprovedInstallationPlan plan;
     private readonly TimeProvider? clock;
     private readonly SemaphoreSlim reader = new(1);
+    private NativePostgresPayloadArchive? postgres;
     private bool disposed;
 
     private WindowsNativeApplicationPayloads(ProtectedDirectory directory, Dictionary<string, NativeServicePayloadArchive> archives,
         Dictionary<NativeDotnetPackage, (NativeBundlePayload Payload, Stream Source)> runtimePackages,
-        NativeApprovedInstallationPlan plan, TimeProvider? clock)
+        NativeBundlePayload postgresPayload, NativeApprovedInstallationPlan plan, TimeProvider? clock)
     {
         this.directory = directory;
         this.archives = archives;
         this.runtimePackages = runtimePackages;
+        this.postgresPayload = postgresPayload;
         this.plan = plan;
         this.clock = clock;
         Files = new System.Collections.ObjectModel.ReadOnlyDictionary<string, IReadOnlyList<NativeApplicationFile>>(
@@ -80,13 +83,49 @@ internal sealed class WindowsNativeApplicationPayloads : IAsyncDisposable
                 if (total > MaximumRosterBytes) { throw Invalid(); }
             }
             NativeBundleArchive.Check(plan.Release, clock, token);
-            return new(directory, archives, packages, plan, clock);
+            var postgres = inspection.Payloads.Single(item => item.ComponentId == NativePostgresPayloadArchive.ComponentId);
+            return new(directory, archives, packages, postgres, plan, clock);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         { Release(); throw new OperationCanceledException(token); }
         catch { Release(); throw Invalid(); }
 
         void Release() => DisposeSources(archives, packages, directory);
+    }
+
+    internal Task<IReadOnlyList<NativeApplicationFile>> DescribePostgresFilesAsync(NativeApprovedInstallationPlan expected, CancellationToken token) =>
+        ReadPostgresAsync(expected, archive => ValueTask.FromResult(archive.Files), token);
+
+    internal Task CopyPostgresFileAsync(NativeApprovedInstallationPlan expected, string relativePath,
+        Stream destination, CancellationToken token) =>
+        ReadPostgresAsync(expected, async archive =>
+        {
+            await archive.CopyAsync(relativePath, destination, token);
+            return true;
+        }, token);
+
+    private async Task<T> ReadPostgresAsync<T>(NativeApprovedInstallationPlan expected,
+        Func<NativePostgresPayloadArchive, ValueTask<T>> read, CancellationToken token)
+    {
+        await reader.WaitAsync(token).ConfigureAwait(false);
+        try
+        {
+            ObjectDisposedException.ThrowIf(disposed, this);
+            NativeBundleArchive.Check(plan.Release, clock, token);
+            if (!Matches(expected)) { throw Invalid(); }
+            if (postgres is null)
+            {
+                var source = directory.OpenRead(postgresPayload.Sha256 + ".object", postgresPayload.Bytes);
+                postgres = await NativePostgresPayloadArchive.OpenAsync(source, postgresPayload, plan, clock, token);
+            }
+            var result = await read(postgres);
+            NativeBundleArchive.Check(plan.Release, clock, token);
+            return result;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { throw new OperationCanceledException(token); }
+        catch (ObjectDisposedException) when (disposed) { throw; }
+        catch { throw Invalid(); }
+        finally { reader.Release(); }
     }
 
     // This only binds bytes to the plan. Discard an incomplete copy; publication needs independent live authorization.
@@ -138,7 +177,8 @@ internal sealed class WindowsNativeApplicationPayloads : IAsyncDisposable
         {
             if (disposed) { return; }
             disposed = true;
-            DisposeSources(archives, runtimePackages, directory);
+            try { postgres?.Dispose(); }
+            finally { DisposeSources(archives, runtimePackages, directory); }
         }
         finally { reader.Release(); }
     }

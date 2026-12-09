@@ -10,16 +10,26 @@ using Microsoft.Win32.SafeHandles;
 
 namespace FinancialAssistant.Installer.Engine;
 
+internal enum NativePostgresTool { Server, Initialize, Control, Client }
+
 internal sealed class NativeApplicationPublication : IDisposable
 {
     private readonly List<IDisposable> held;
     private readonly NativeApprovedInstallationPlan plan;
     private readonly bool canonicalRoot;
     private readonly string? runtimeDirectory;
+    private readonly string? postgresDirectory;
     private bool disposed;
 
-    internal NativeApplicationPublication(List<IDisposable> held, NativeApprovedInstallationPlan plan, bool canonicalRoot, string? runtimeDirectory)
-    { this.held = held; this.plan = plan; this.canonicalRoot = canonicalRoot; this.runtimeDirectory = runtimeDirectory; }
+    internal NativeApplicationPublication(List<IDisposable> held, NativeApprovedInstallationPlan plan, bool canonicalRoot,
+        string? runtimeDirectory, string? postgresDirectory)
+    {
+        this.held = held;
+        this.plan = plan;
+        this.canonicalRoot = canonicalRoot;
+        this.runtimeDirectory = runtimeDirectory;
+        this.postgresDirectory = postgresDirectory;
+    }
 
     internal void CheckRegistrationBinding(NativeApprovedInstallationPlan expected, TimeProvider? clock, CancellationToken token)
     {
@@ -39,6 +49,23 @@ internal sealed class NativeApplicationPublication : IDisposable
         return Path.Combine(runtimeDirectory, WindowsNativeApplicationPublisher.RuntimeFileName(package));
     }
 
+    internal string GetPostgresToolPath(NativeApprovedInstallationPlan expected, NativePostgresTool tool, TimeProvider? clock, CancellationToken token)
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        NativeBundleArchive.Check(plan.Release, clock, token);
+        if (postgresDirectory is null || expected.Request != plan.Request || expected.Release.TokenSha256 != plan.Release.TokenSha256)
+        { throw new InvalidOperationException("Native PostgreSQL files are not bound to this installation."); }
+        var executable = tool switch
+        {
+            NativePostgresTool.Server => "postgres.exe",
+            NativePostgresTool.Initialize => "initdb.exe",
+            NativePostgresTool.Control => "pg_ctl.exe",
+            NativePostgresTool.Client => "psql.exe",
+            _ => throw new ArgumentOutOfRangeException(nameof(tool))
+        };
+        return Path.Combine(postgresDirectory, "bin", executable);
+    }
+
     public void Dispose()
     {
         if (disposed) { return; }
@@ -51,7 +78,7 @@ internal static class WindowsNativeApplicationPublisher
 {
     private const string Ownership = ".owner";
     private const string LeaseName = ".publish.lock";
-    private enum Publication { Application, RuntimePackages, RuntimeFixture }
+    private enum Publication { Application, RuntimePackages, RuntimeFixture, PostgresPackage, PostgresFixture }
     private sealed record PublicationFile(long Bytes, string Sha256, Func<Stream, CancellationToken, Task> Copy);
 
     // Production uses the same fixed releases root as the SCM command plan.
@@ -75,12 +102,28 @@ internal static class WindowsNativeApplicationPublisher
     internal static async Task<NativeApplicationPublication> PublishRuntimePackagesAsync(WindowsNativeApplicationPayloads payloads,
         NativeApprovedInstallationPlan plan, Func<CancellationToken, ValueTask> verifyAuthorizedTarget,
         TimeProvider? clock = null, CancellationToken token = default) =>
-        await AccessAsync(payloads, plan, RuntimeRoot(), verifyAuthorizedTarget, Publication.RuntimePackages, publish: true, clock, token) ?? throw Invalid();
+        await AccessAsync(payloads, plan, PackageRoot("RuntimePackages"), verifyAuthorizedTarget, Publication.RuntimePackages, publish: true, clock, token) ?? throw Invalid();
 
     internal static async Task<NativeApplicationPublication> PublishRuntimeFixtureAsync(WindowsNativeApplicationPayloads payloads,
         NativeApprovedInstallationPlan plan, string fixtureRoot, Func<CancellationToken, ValueTask> verifyAuthorizedTarget,
         TimeProvider? clock = null, CancellationToken token = default) =>
         await AccessAsync(payloads, plan, fixtureRoot, verifyAuthorizedTarget, Publication.RuntimeFixture, publish: true, clock, token) ?? throw Invalid();
+
+    internal static async Task<NativeApplicationPublication> PublishPostgresPackageAsync(WindowsNativeApplicationPayloads payloads,
+        NativeApprovedInstallationPlan plan, Func<CancellationToken, ValueTask> verifyAuthorizedTarget,
+        TimeProvider? clock = null, CancellationToken token = default) =>
+        await AccessAsync(payloads, plan, PackageRoot("PostgresPackages"), verifyAuthorizedTarget, Publication.PostgresPackage, publish: true, clock, token)
+            ?? throw Invalid();
+
+    internal static Task<NativeApplicationPublication?> InspectPostgresPackageAsync(WindowsNativeApplicationPayloads payloads,
+        NativeApprovedInstallationPlan plan, Func<CancellationToken, ValueTask> verifyAuthorizedTarget,
+        TimeProvider? clock = null, CancellationToken token = default) =>
+        AccessAsync(payloads, plan, PackageRoot("PostgresPackages"), verifyAuthorizedTarget, Publication.PostgresPackage, publish: false, clock, token);
+
+    internal static Task<NativeApplicationPublication?> AccessPostgresFixtureAsync(WindowsNativeApplicationPayloads payloads,
+        NativeApprovedInstallationPlan plan, string fixtureRoot, Func<CancellationToken, ValueTask> verifyAuthorizedTarget,
+        bool publish, TimeProvider? clock = null, CancellationToken token = default) =>
+        AccessAsync(payloads, plan, fixtureRoot, verifyAuthorizedTarget, Publication.PostgresFixture, publish, clock, token);
 
     internal static string RuntimeFileName(NativeDotnetPackage package) => package switch
     {
@@ -90,12 +133,12 @@ internal static class WindowsNativeApplicationPublisher
         _ => throw Invalid()
     };
 
-    private static string RuntimeRoot()
+    private static string PackageRoot(string directory)
     {
-        if (!OperatingSystem.IsWindows()) { throw new PlatformNotSupportedException("Native runtime publication requires Windows."); }
+        if (!OperatingSystem.IsWindows()) { throw new PlatformNotSupportedException("Native package publication requires Windows."); }
         var programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
         if (!Path.IsPathFullyQualified(programData)) { throw Invalid(); }
-        return Path.Combine(programData, "FinancialAssistant", "Installer", "RuntimePackages");
+        return Path.Combine(programData, "FinancialAssistant", "Installer", directory);
     }
 
     private static async Task<NativeApplicationPublication?> AccessAsync(WindowsNativeApplicationPayloads payloads, NativeApprovedInstallationPlan plan,
@@ -109,6 +152,11 @@ internal static class WindowsNativeApplicationPublisher
         {
             if (!payloads.Matches(plan)) { throw Invalid(); }
             await Verify();
+            var postgres = purpose is Publication.PostgresPackage or Publication.PostgresFixture;
+            var runtime = purpose is Publication.RuntimePackages or Publication.RuntimeFixture;
+            var productionPackage = purpose is Publication.RuntimePackages or Publication.PostgresPackage;
+            var postgresFiles = postgres ? await payloads.DescribePostgresFilesAsync(plan, token) : null;
+            if (postgresFiles is not null) { await Verify(); }
             var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(releasesRoot));
             if (!Path.IsPathFullyQualified(releasesRoot) || root.StartsWith(@"\\", StringComparison.Ordinal) ||
                 root.IndexOf(':', 2) >= 0 || !string.Equals(root, releasesRoot, StringComparison.Ordinal) ||
@@ -116,15 +164,16 @@ internal static class WindowsNativeApplicationPublisher
             var drive = new DriveInfo(Path.GetPathRoot(root)!);
             if (drive.DriveType != DriveType.Fixed || drive.DriveFormat != "NTFS") { throw Invalid(); }
             using var identity = WindowsIdentity.GetCurrent();
-            var runtime = purpose != Publication.Application;
-            var canonical = purpose == Publication.RuntimePackages ||
-                !runtime && string.Equals(root, NativeServicePlan.ReleasesRoot, StringComparison.OrdinalIgnoreCase);
-            if (purpose == Publication.RuntimeFixture)
+            var canonical = productionPackage ||
+                purpose == Publication.Application && string.Equals(root, NativeServicePlan.ReleasesRoot, StringComparison.OrdinalIgnoreCase);
+            if (purpose is Publication.RuntimeFixture or Publication.PostgresFixture)
             {
-                var production = RuntimeRoot();
-                if (root.Equals(production, StringComparison.OrdinalIgnoreCase) ||
-                    root.StartsWith(production + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
-                    production.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) { throw Invalid(); }
+                foreach (var production in new[] { PackageRoot("RuntimePackages"), PackageRoot("PostgresPackages"), NativeServicePlan.ReleasesRoot })
+                {
+                    if (root.Equals(production, StringComparison.OrdinalIgnoreCase) ||
+                        root.StartsWith(production + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
+                        production.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) { throw Invalid(); }
+                }
             }
             // A split-token user's ordinary processes must not be able to rewrite installed binaries.
             var fixtureOwner = canonical ? null : identity.User?.Value ?? throw Invalid();
@@ -139,7 +188,7 @@ internal static class WindowsNativeApplicationPublisher
                 if (path == root) { ValidateAcl(ancestor, fixtureOwner, directory: true, requireProtected: true); }
             }
             var operationId = plan.Request.OperationId.ToString("N");
-            var target = Path.Combine(root, runtime ? operationId : plan.Release.ReleaseId);
+            var target = Path.Combine(root, runtime || postgres ? operationId : plan.Release.ReleaseId);
             var pending = Path.Combine(root, ".pending-" + operationId);
             var leasePath = Path.Combine(root, LeaseName);
             using (var currentLease = NativeConfigurationFileHandles.OpenIfPresent(leasePath, directory: false))
@@ -161,6 +210,7 @@ internal static class WindowsNativeApplicationPublisher
 
             var marker = WindowsNativeBundleStager.EncodeMarker(plan);
             if (runtime) { marker = [.. "runtime-package-publication-v1\n"u8, .. marker]; }
+            if (postgres) { marker = [.. "postgres-package-publication-v1\n"u8, .. marker]; }
             var files = new Dictionary<string, PublicationFile>(StringComparer.Ordinal);
             var directories = new HashSet<string>(StringComparer.Ordinal);
             var temporaries = new HashSet<string>(StringComparer.Ordinal);
@@ -172,6 +222,13 @@ internal static class WindowsNativeApplicationPublisher
                     Add(RuntimeFileName(package), new(file.Bytes, file.Sha256,
                         (destination, cancellation) => payloads.CopyRuntimePackageAsync(package, plan, destination, cancellation)));
                 }
+            }
+            else if (postgresFiles is not null)
+            {
+                foreach (var file in postgresFiles)
+                    Add(file.RelativePath.Replace('/', Path.DirectorySeparatorChar),
+                        new(file.Bytes, file.Sha256, (destination, cancellation) =>
+                            payloads.CopyPostgresFileAsync(plan, file.RelativePath, destination, cancellation)));
             }
             else
             {
@@ -284,7 +341,7 @@ internal static class WindowsNativeApplicationPublisher
                 NativeBundleArchive.Check(plan.Release, clock, token);
                 await verifyAuthorizedTarget(token);
                 NativeBundleArchive.Check(plan.Release, clock, token);
-                if (purpose == Publication.RuntimePackages)
+                if (purpose is Publication.RuntimePackages or Publication.PostgresPackage)
                 {
                     using var impersonation = WindowsIdentity.GetCurrent(ifImpersonating: true);
                     using var administrator = WindowsIdentity.GetCurrent();
@@ -367,8 +424,8 @@ internal static class WindowsNativeApplicationPublisher
 
             NativeApplicationPublication Transfer()
             {
-                var result = new NativeApplicationPublication(held, plan, canonical && !runtime,
-                    canonical && runtime ? target : null);
+                var result = new NativeApplicationPublication(held, plan, canonical && purpose == Publication.Application,
+                    canonical && runtime ? target : null, canonical && postgres ? target : null);
                 transferred = true;
                 return result;
             }

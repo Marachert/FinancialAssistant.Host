@@ -304,6 +304,67 @@ public sealed class NativeApplicationPayloadTests(NativeReleaseSigningFixture si
     }
 
     [Fact]
+    public async Task PublishesOnlyTheBoundPostgresServerTreeAndInspectsWithoutMutation()
+    {
+        if (!OperatingSystem.IsWindows()) { await PlatformGuard(); return; }
+        using var fixture = new Fixture();
+        var data = PreparedBundle();
+        var postgres = NativePostgresPayloadArchiveTests.BuildServerZip();
+        data.Payloads["package-postgresql"] = postgres;
+        var bytes = data.Build(); var plan = await Plan(data, bytes);
+        using var bundle = await fixture.Stage(bytes, plan, data.Clock);
+        await using var payloads = await fixture.Open(bundle, plan, data.Clock);
+        var wrong = NativeApprovedInstallationPlan.Create(plan.Release, plan.Request.InstallationId, Guid.NewGuid(),
+            plan.SettingsSha256, data.Clock);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => payloads.DescribePostgresFilesAsync(wrong, default));
+        Assert.Null(await Access(publish: false));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(fixture.Releases));
+        var root = Path.Combine(fixture.Releases, plan.Request.OperationId.ToString("N"));
+        var executable = Path.Combine(root, "bin", "postgres.exe");
+        using (var prepared = (await Access(publish: true))!)
+        {
+            Assert.Equal("synthetic:bin/postgres.exe", await File.ReadAllTextAsync(executable));
+            Assert.False(Directory.Exists(Path.Combine(root, "pgAdmin 4")));
+            Assert.False(Directory.Exists(Path.Combine(root, "StackBuilder")));
+            Assert.Throws<IOException>(() => File.OpenWrite(executable));
+            Assert.Throws<IOException>(() => File.OpenWrite(fixture.Blob(NativePostgresPayloadArchiveTests.Manifest(postgres))));
+            Assert.Throws<InvalidOperationException>(() => prepared.GetPostgresToolPath(plan, NativePostgresTool.Server, data.Clock, default));
+            Assert.Throws<InvalidOperationException>(() => prepared.CheckRegistrationBinding(plan, data.Clock, default));
+        }
+        var written = File.GetLastWriteTimeUtc(executable);
+        using (var verified = await Access(publish: false))
+        {
+            Assert.NotNull(verified);
+            Assert.Equal(written, File.GetLastWriteTimeUtc(executable));
+            Assert.Throws<IOException>(() => File.Delete(executable));
+        }
+        await File.WriteAllTextAsync(executable, "foreign bytes");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Access(publish: true));
+        Assert.Equal("foreign bytes", await File.ReadAllTextAsync(executable));
+
+        Task<NativeApplicationPublication?> Access(bool publish) => WindowsNativeApplicationPublisher.AccessPostgresFixtureAsync(
+            payloads, plan, fixture.Releases, _ => ValueTask.CompletedTask, publish, data.Clock);
+    }
+
+    [Fact]
+    public async Task RechecksStagedPostgresBytesBeforeOpeningADestinationLease()
+    {
+        if (!OperatingSystem.IsWindows()) { await PlatformGuard(); return; }
+        using var fixture = new Fixture();
+        var data = PreparedBundle();
+        var postgres = NativePostgresPayloadArchiveTests.BuildServerZip();
+        data.Payloads["package-postgresql"] = postgres;
+        var bytes = data.Build(); var plan = await Plan(data, bytes);
+        using var bundle = await fixture.Stage(bytes, plan, data.Clock);
+        await using var payloads = await fixture.Open(bundle, plan, data.Clock);
+        var changed = postgres.ToArray(); changed[0] ^= 1;
+        await File.WriteAllBytesAsync(fixture.Blob(NativePostgresPayloadArchiveTests.Manifest(postgres)), changed);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => WindowsNativeApplicationPublisher.AccessPostgresFixtureAsync(
+            payloads, plan, fixture.Releases, _ => ValueTask.CompletedTask, publish: true, data.Clock));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(fixture.Releases));
+    }
+
+    [Fact]
     public async Task PublishesAndPinsOnlyTheThreeOperationBoundRuntimeInstallers()
     {
         if (!OperatingSystem.IsWindows())
