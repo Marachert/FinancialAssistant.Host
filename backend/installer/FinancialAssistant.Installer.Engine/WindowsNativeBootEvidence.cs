@@ -60,7 +60,10 @@ internal static class WindowsNativeBootEvidence
         token.ThrowIfCancellationRequested();
         // Only fixed local System channel queries. Do not look for a convenient older match.
         var query = new EventLogQuery("System", PathType.LogName,
-            $"*[System[Provider[@Name='{provider}'] and EventID={eventId}]]") { ReverseDirection = true };
+            $"*[System[Provider[@Name='{provider}'] and EventID={eventId}]]")
+        {
+            ReverseDirection = true
+        };
         using var reader = new EventLogReader(query) { BatchSize = 1 };
         var record = reader.ReadEvent(TimeSpan.FromSeconds(2)) ?? throw Invalid();
         try
