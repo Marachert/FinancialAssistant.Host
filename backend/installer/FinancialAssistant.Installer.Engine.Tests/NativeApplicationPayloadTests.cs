@@ -265,6 +265,44 @@ public sealed class NativeApplicationPayloadTests(NativeReleaseSigningFixture si
         Assert.NotEmpty(target.ListFiles());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task QualifiedOperationsRequireAllThreeSignedVersionsAndBoundPlan(bool missingOnlyLast)
+    {
+        if (!OperatingSystem.IsWindows()) { await PlatformGuard(); return; }
+        using var incomplete = new Fixture();
+        var old = PreparedBundle();
+        if (missingOnlyLast)
+        {
+            old.RuntimeVersions["package-dotnet-runtime"] = "10.0.15";
+            old.RuntimeVersions["package-aspnet-runtime"] = "10.0.15";
+        }
+        var oldBytes = old.Build();
+        var oldPlan = await Plan(old, oldBytes);
+        using var oldBundle = await incomplete.Stage(oldBytes, oldPlan, old.Clock);
+        await using var unversioned = await incomplete.Open(oldBundle, oldPlan, old.Clock);
+        Assert.Throws<InvalidOperationException>(() =>
+            new WindowsNativeDotnetPackageOperations(oldPlan, unversioned, _ => throw new NotSupportedException(), old.Clock));
+
+        using var complete = new Fixture();
+        var data = PreparedBundle();
+        foreach (var package in Enum.GetValues<NativeDotnetPackage>()) { data.RuntimeVersions[NativeDotnetRequirements.Component(package)] = "10.0.15"; }
+        var bytes = data.Build();
+        var plan = await Plan(data, bytes);
+        using var bundle = await complete.Stage(bytes, plan, data.Clock);
+        await using var verified = await complete.Open(bundle, plan, data.Clock);
+        var operations = new WindowsNativeDotnetPackageOperations(plan, verified, _ => throw new NotSupportedException(), data.Clock);
+        var wrong = NativeApprovedInstallationPlan.Create(plan.Release, plan.Request.InstallationId, Guid.NewGuid(), plan.SettingsSha256, data.Clock);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            operations.InstallOfflineAsync(wrong, NativeDotnetPackage.Runtime).AsTask());
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await operations.InspectAsync(wrong, NativeDotnetPackage.Runtime, default));
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await operations.InspectAsync(plan, (NativeDotnetPackage)99, default));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await operations.InspectAsync(plan, NativeDotnetPackage.Runtime, new CancellationToken(true)));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(complete.Releases));
+    }
+
     [Fact]
     public async Task PublishesAndPinsOnlyTheThreeOperationBoundRuntimeInstallers()
     {

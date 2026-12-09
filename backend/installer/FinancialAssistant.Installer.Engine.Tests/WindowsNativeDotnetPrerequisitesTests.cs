@@ -16,6 +16,30 @@ public sealed class WindowsNativeDotnetPrerequisitesTests
     }
 
     [Fact]
+    public void OlderPatchAndConflictingRegistryNeverAuthorizeReinstallation()
+    {
+        var minimum = new Version(10, 0, 15);
+        Assert.Equal(NativeDotnetPackagePresence.Absent, Decide(null, false, null));
+        Assert.Equal(NativeDotnetPackagePresence.Unknown, Decide(null, true, null));
+        Assert.Equal(NativeDotnetPackagePresence.Unknown, Decide(null, false, minimum));
+        Assert.Equal(NativeDotnetPackagePresence.Unknown, Decide(new Version(10, 0, 14), true, null));
+        Assert.Equal(NativeDotnetPackagePresence.Unknown, Decide(minimum, true, new Version(10, 0, 16)));
+        Assert.Equal(NativeDotnetPackagePresence.Verified, Decide(minimum, true, minimum));
+        Assert.Equal(NativeDotnetPackagePresence.Verified, Decide(new Version(10, 0, 16), true, minimum));
+        NativeDotnetPackagePresence Decide(Version? installed, bool seen, Version? registered) =>
+            WindowsNativeDotnetPrerequisites.ClassifyInventory(installed, minimum, seen, registered);
+    }
+
+    [Theory]
+    [InlineData("10.0.18-preview.1", true)]
+    [InlineData("010.0.001", true)]
+    [InlineData("10.0", true)]
+    [InlineData("11.0.0", false)]
+    [InlineData(null, false)]
+    public void PreviewAndMalformedFamilyNamesDoNotProveAbsence(string? name, bool expected) =>
+        Assert.Equal(expected, WindowsNativeDotnetPrerequisites.IsFamilyEntry(name, 10));
+
+    [Fact]
     public void HostFxrMayBeNewerButNotOlderAndPreviewIsNotEvidence()
     {
         Assert.Equal(new Version(11, 0, 2), WindowsNativeDotnetPrerequisites.SelectVersion(

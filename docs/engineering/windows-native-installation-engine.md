@@ -577,7 +577,39 @@ boot. Actual lifecycle acceptance on each approved target remains required.
 Scoped Release build passed with zero warnings/errors, and all391 Windows
 installer tests passed including7 new cases. The live read-only probe returned
 the same nonempty identity twice without recording host event values. This did
-not test a real reboot or installed workflow.
+not test a real reboot or installed workflow. PR331 independently reports
+merged=true: protected squash `fc2e4deb2cb97e8d08449248fcaaa7032f0f8749` at
+`2026-12-09T06:04:20Z`, final `d8ca8b19a6cc1492a2e66893e2b352f77b7bfe27`,
+all five exact-head checks green, CI2118/27 and configured re-review clear.
+An initial Linux solution whitespace failure was fixed and did not count as passed.
+
+## Qualified .NET Subset
+
+The release bundle's hash-bound manifest may declare an exact `runtimeVersion`
+on the three runtime payload entries only. It must be a canonical stable patch
+in the signed runtime family. A legacy manifest can still be checked and staged;
+without all three qualified versions it cannot construct the launch adapter.
+FIN-280 must supply the actual qualified version and payload evidence.
+
+The per-package probe reads the pinned native Program Files inventory and the
+machine x64 .NET registration in both registry views. It accepts an observed
+patch at or above the package's version only in the same runtime family, with
+the required protected framework files. It rejects alternate registered roots,
+lower patches, conflicting registry evidence and uncertain partial layouts.
+Only a confirmed absence permits the attempt; nothing is auto-repaired,
+overwritten or downgraded when the evidence is uncertain. See the
+[Microsoft machine install lookup](https://learn.microsoft.com/en-us/dotnet/core/runtime-discovery/troubleshoot-app-launch#check-the-install-location).
+
+The authenticated host can construct the three-package coordinator using the
+verified boot reader, per-package probe, protected publisher and fixed Win32
+launcher. The adapter checks absence again before publication and at the live
+launch gate. The trusted caller still owns consent and elevation, the
+operation-specific protected directories, exclusive receipts and reconciliation.
+The subset is not the full Dependencies implementation or an installed release.
+Scoped Release build passed with zero warnings/errors;406/406 Windows installer
+tests passed, including15 new cases. A live read-only probe verified all three
+roles for a satisfied version and returned Unknown for an excessive minimum.
+No package was executed and no machine setting was changed.
 
 ## Verification And Remaining Work
 

@@ -10,12 +10,6 @@ internal sealed class WindowsNativeApplicationPayloads : IAsyncDisposable
 {
     private const long MaximumRosterBytes = 4L * 1024 * 1024 * 1024;
     private const long MaximumRuntimePackageBytes = 128L * 1024 * 1024;
-    private static readonly (NativeDotnetPackage Package, string Component)[] RuntimeRoster =
-    [
-        (NativeDotnetPackage.Runtime, "package-dotnet-runtime"),
-        (NativeDotnetPackage.AspNetCore, "package-aspnet-runtime"),
-        (NativeDotnetPackage.WindowsDesktop, "package-desktop-runtime")
-    ];
     private readonly ProtectedDirectory directory;
     private readonly Dictionary<string, NativeServicePayloadArchive> archives;
     private readonly Dictionary<NativeDotnetPackage, (NativeBundlePayload Payload, Stream Source)> runtimePackages;
@@ -63,9 +57,10 @@ internal sealed class WindowsNativeApplicationPayloads : IAsyncDisposable
             directory = new ProtectedDirectory(protectedStagingRoot, operatorSid, maximumFiles: 64);
             var marker = await directory.ReadAsync(WindowsNativeBundleStager.MarkerName, 4096, token);
             if (marker is null || !marker.AsSpan().SequenceEqual(WindowsNativeBundleStager.EncodeMarker(plan))) { throw Invalid(); }
-            foreach (var (id, component) in RuntimeRoster)
+            foreach (var id in Enum.GetValues<NativeDotnetPackage>())
             {
                 NativeBundleArchive.Check(plan.Release, clock, token);
+                var component = NativeDotnetRequirements.Component(id);
                 var payload = inspection.Payloads.Single(item => item.ComponentId == component);
                 if (payload.Format != "exe" || payload.Bytes > MaximumRuntimePackageBytes) { throw Invalid(); }
                 var source = directory.OpenRead(payload.Sha256 + ".object", payload.Bytes);

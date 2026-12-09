@@ -30,6 +30,11 @@ internal sealed class WindowsNativeDotnetPackageExecution(NativeApprovedInstalla
     private sealed record Receipt(ReceiptState State, Guid BootId);
     private sealed record Snapshot(Guid BootId, NativeInstallationObservation Outcome, NativeDotnetPackage? Next);
 
+    internal static WindowsNativeDotnetPackageExecution CreateVerified(NativeApprovedInstallationPlan plan,
+        WindowsNativeApplicationPayloads payloads, ProtectedDirectory receipts,
+        Func<CancellationToken, ValueTask> verifyApprovedTarget, TimeProvider? clock = null) =>
+        new(plan, receipts, new WindowsNativeDotnetPackageOperations(plan, payloads, verifyApprovedTarget, clock), verifyApprovedTarget, clock);
+
     internal async ValueTask<NativeInstallationObservation> InspectAsync(CancellationToken token = default)
     {
         try { return (await ReadAsync(token)).Outcome; }
