@@ -4,7 +4,8 @@ using FinancialAssistant.Shared.NativeFiles;
 
 namespace FinancialAssistant.Installer.Engine;
 
-// Trusted host adapters for the four remaining steps, never commands or status supplied by the wizard.
+// Trusted host adapters. Dependencies here covers only the non-.NET requirements;
+// the session owns .NET, and never accepts commands or status from the wizard.
 internal interface INativeInstallationLifecycle
 {
     ValueTask<NativeInstallationObservation> InspectAsync(NativeInstallationRequest request, NativeInstallationStep step, CancellationToken token);
@@ -12,7 +13,8 @@ internal interface INativeInstallationLifecycle
 }
 
 internal sealed class WindowsNativeInstallationTarget(NativeApprovedInstallationPlan plan, WindowsNativeApplicationPayloads payloads,
-    string journalRoot, string receiptsRoot, string operatorSid, Func<NativeInstallationRequest, CancellationToken, ValueTask> verifyConsentAndTarget,
+    string journalRoot, string receiptsRoot, string dotnetReceiptsRoot, string operatorSid,
+    Func<NativeInstallationRequest, CancellationToken, ValueTask> verifyConsentAndTarget,
     INativeInstallationLifecycle lifecycle, TimeProvider? clock = null) : INativeInstallationTarget
 {
     // Only an authenticated elevated bootstrap can construct this target. It must validate these owned roots
@@ -23,19 +25,27 @@ internal sealed class WindowsNativeInstallationTarget(NativeApprovedInstallation
         NativeInstallationEngine.ValidateRequest(request);
         if (request != plan.Request || !payloads.Matches(plan)) { throw Invalid(); }
         await VerifyAsync(token);
+        var runtimeOperations = new WindowsNativeDotnetPackageOperations(plan, payloads, VerifyAsync, clock);
         WindowsNativeInstallationJournal? journal = null;
         ProtectedDirectory? receipts = null;
+        ProtectedDirectory? dotnetReceipts = null;
         try
         {
             // Keep the installation journal lease outermost and hold it until all other handles are released.
             journal = new WindowsNativeInstallationJournal(journalRoot, operatorSid, request);
             receipts = new ProtectedDirectory(receiptsRoot, operatorSid, maximumFiles: 64);
+            dotnetReceipts = new ProtectedDirectory(dotnetReceiptsRoot, operatorSid, maximumFiles: 64);
+            var runtime = new WindowsNativeDotnetPackageExecution(plan, dotnetReceipts, runtimeOperations, VerifyAsync, clock);
+            var dependencies = new NativeDependencyPreparation(runtime.InspectAsync, runtime.ApplyAsync,
+                cancellation => InspectLifecycleAsync(NativeInstallationStep.Dependencies, cancellation),
+                cancellation => ApplyLifecycleAsync(NativeInstallationStep.Dependencies, cancellation), VerifyAsync);
             await VerifyAsync(token);
-            return new Session(this, journal, receipts);
+            return new Session(this, journal, receipts, dotnetReceipts, dependencies);
         }
         catch
         {
-            try { receipts?.Dispose(); } finally { journal?.Dispose(); }
+            try { dotnetReceipts?.Dispose(); }
+            finally { try { receipts?.Dispose(); } finally { journal?.Dispose(); } }
             throw;
         }
     }
@@ -66,7 +76,8 @@ internal sealed class WindowsNativeInstallationTarget(NativeApprovedInstallation
         lifecycle.ApplyAsync(plan.Request, step, token);
 
     [SupportedOSPlatform("windows")]
-    private sealed class Session(WindowsNativeInstallationTarget owner, WindowsNativeInstallationJournal journal, ProtectedDirectory receipts)
+    private sealed class Session(WindowsNativeInstallationTarget owner, WindowsNativeInstallationJournal journal, ProtectedDirectory receipts,
+        ProtectedDirectory dotnetReceipts, NativeDependencyPreparation dependencies)
         : INativeInstallationSession
     {
         private NativeApplicationPublication? publication;
@@ -106,7 +117,7 @@ internal sealed class WindowsNativeInstallationTarget(NativeApprovedInstallation
                     result = await WindowsNativeServiceRegistration.InspectAsync(owner.Plan, receipts, owner.Clock, token);
                     break;
                 case NativeInstallationStep.Dependencies:
-                    result = WindowsNativeDotnetPrerequisites.Confirm(await owner.InspectLifecycleAsync(step, token), owner.Plan.Release.RuntimeTarget, token);
+                    result = await dependencies.InspectAsync(token);
                     break;
                 case NativeInstallationStep.ProtectedConfiguration:
                 case NativeInstallationStep.OwnedMigrations:
@@ -124,8 +135,11 @@ internal sealed class WindowsNativeInstallationTarget(NativeApprovedInstallation
             await VerifyAsync(token);
             var state = await journal.ReadAsync(token);
             if (state is null || !state.StepPending || state.RebootRequired || state.CompletedSteps != (int)step) { throw Invalid(); }
-            if (step != NativeInstallationStep.Dependencies &&
-                !WindowsNativeDotnetPrerequisites.IsPresent(owner.Plan.Release.RuntimeTarget, token)) { throw Invalid(); }
+            if (step != NativeInstallationStep.Dependencies)
+            {
+                if (await dependencies.InspectAsync(token) != NativeInstallationObservation.Applied) { throw Invalid(); }
+                await VerifyAsync(token);
+            }
             switch (step)
             {
                 case NativeInstallationStep.ApplicationFiles:
@@ -138,6 +152,8 @@ internal sealed class WindowsNativeInstallationTarget(NativeApprovedInstallation
                     await WindowsNativeServiceRegistration.RegisterAsync(owner.Plan, receipts, publication!, VerifyAsync, owner.Clock, token);
                     break;
                 case NativeInstallationStep.Dependencies:
+                    await dependencies.ApplyAsync(token);
+                    break;
                 case NativeInstallationStep.ProtectedConfiguration:
                 case NativeInstallationStep.OwnedMigrations:
                 case NativeInstallationStep.HealthVerification:
@@ -163,7 +179,11 @@ internal sealed class WindowsNativeInstallationTarget(NativeApprovedInstallation
             if (disposed) { return ValueTask.CompletedTask; }
             disposed = true;
             try { ReleasePublication(); }
-            finally { try { receipts.Dispose(); } finally { journal.Dispose(); } }
+            finally
+            {
+                try { dotnetReceipts.Dispose(); }
+                finally { try { receipts.Dispose(); } finally { journal.Dispose(); } }
+            }
             return ValueTask.CompletedTask;
         }
     }
