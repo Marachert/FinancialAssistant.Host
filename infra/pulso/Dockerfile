@@ -1,0 +1,22 @@
+FROM mcr.microsoft.com/dotnet/sdk:8.0-bookworm-slim AS build
+WORKDIR /src
+COPY global.json ./
+COPY backend/shared/ backend/shared/
+COPY backend/services/identity/ backend/services/identity/
+COPY backend/gateways/public-api-gateway/ backend/gateways/public-api-gateway/
+RUN dotnet publish backend/services/identity/FinancialAssistant.Identity.Api -c Release -o /out/identity -p:UseAppHost=false
+RUN dotnet publish backend/gateways/public-api-gateway/FinancialAssistant.PublicApiGateway -c Release -o /out/gateway -p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:8.0-bookworm-slim AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+ENV ASPNETCORE_HTTP_PORTS=8080 DOTNET_EnableDiagnostics=0
+WORKDIR /app
+USER app
+
+FROM runtime AS identity
+COPY --from=build /out/identity .
+ENTRYPOINT ["dotnet", "FinancialAssistant.Identity.Api.dll", "--environment", "Pulso"]
+
+FROM runtime AS gateway
+COPY --from=build /out/gateway .
+ENTRYPOINT ["dotnet", "FinancialAssistant.PublicApiGateway.dll", "--environment", "Pulso"]

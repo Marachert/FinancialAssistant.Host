@@ -23,7 +23,7 @@ public static class DependencyInjection
     public static IServiceCollection AddIdentityInfrastructure(
         this IServiceCollection services,
         IConfiguration configuration,
-        bool windowsNative = false)
+        bool usePostgres = false)
     {
         services.Configure<IdentityServiceOptions>(
             configuration.GetSection(IdentityServiceOptions.SectionName));
@@ -44,7 +44,7 @@ public static class DependencyInjection
 
         services.AddSingleton(keyMaterial);
         services.AddSingleton(phonePolicy);
-        if (windowsNative)
+        if (usePostgres)
         {
             NativeIdentityPersistence.Register(services, identityOptions);
         }
@@ -73,7 +73,7 @@ public static class DependencyInjection
 
         services.AddSingleton<IIdentityEventSubjectHasher, HmacIdentityEventSubjectHasher>();
         services.AddSingleton<IIdentityEventPublisher, OutboxIdentityEventPublisher>();
-        if (!windowsNative)
+        if (!usePostgres)
         {
             if (string.Equals(identityOptions.Events.Mode, "RabbitMq", StringComparison.OrdinalIgnoreCase))
             {

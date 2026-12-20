@@ -1,0 +1,97 @@
+# Private account slice. Both database clients share the loopback interface
+# of postgres, not its filesystem, user, PID space or bootstrap credentials.
+services:
+  database:
+    image: postgres:17-bookworm
+    command: ["postgres", "-c", "listen_addresses=127.0.0.1"]
+    environment:
+      POSTGRES_DB: pulso
+      POSTGRES_PASSWORD_FILE: /run/secrets/bootstrap
+      POSTGRES_INITDB_ARGS: --auth-local=scram-sha-256 --auth-host=scram-sha-256
+    secrets: [bootstrap, runtime, migration]
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/10-pulso.sql:ro
+    networks:
+      private:
+        aliases: [identity-api]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "pulso"]
+      interval: 2s
+      timeout: 4s
+      retries: 40
+
+  migrate:
+    image: ${COMPOSE_PROJECT_NAME}-identity
+    pull_policy: never
+    network_mode: service:database
+    depends_on:
+      database:
+        condition: service_healthy
+    command: ["--Pulso:Migrate=true"]
+    secrets: [migration, index, encryption]
+
+  identity:
+    image: ${COMPOSE_PROJECT_NAME}-identity
+    build:
+      context: ../..
+      dockerfile: infra/pulso/Dockerfile
+      target: identity
+    network_mode: service:database
+    depends_on:
+      database:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    secrets: [runtime, index, encryption, signing, lookup, refresh, provider, events]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health/accounts"]
+      interval: 3s
+      timeout: 5s
+      retries: 25
+
+  gateway:
+    build:
+      context: ../..
+      dockerfile: infra/pulso/Dockerfile
+      target: gateway
+    networks: [private, default]
+    depends_on:
+      identity:
+        condition: service_healthy
+    ports: ["127.0.0.1::8080"]
+    secrets: [signing]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health/ready"]
+      interval: 3s
+      timeout: 5s
+      retries: 25
+
+volumes:
+  data:
+
+networks:
+  private:
+    internal: true
+
+secrets:
+  bootstrap:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/bootstrap
+  runtime:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/runtime
+  migration:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/migration
+  signing:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/signing
+  lookup:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/lookup
+  refresh:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/refresh
+  provider:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/provider
+  events:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/events
+  index:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/index
+  encryption:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/encryption

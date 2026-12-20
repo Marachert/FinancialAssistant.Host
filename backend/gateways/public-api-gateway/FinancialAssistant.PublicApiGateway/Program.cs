@@ -17,10 +17,17 @@ builder.Services
     .AddFinancialAssistantHealthChecks()
     .AddCheck<GatewayReadinessHealthCheck>("gateway_configuration", tags: ["ready"]);
 builder.Services.Configure<CorrelationOptions>(builder.Configuration.GetSection("Gateway:Correlation"));
-builder.Services.Configure<GatewaySecurityOptions>(builder.Configuration.GetSection("Gateway:Security"));
+if (builder.Environment.IsEnvironment(PulsoSecrets.EnvironmentName))
+{
+    builder.Services.AddPulsoGateway(PulsoSecrets.Read("signing"));
+}
+else
+{
+    builder.Services.Configure<GatewaySecurityOptions>(builder.Configuration.GetSection("Gateway:Security"));
+    builder.Services.Configure<GatewayRouteMapOptions>(builder.Configuration.GetSection("Gateway:RouteMap"));
+    builder.Services.Configure<GatewayDestinationMapOptions>(builder.Configuration.GetSection("Gateway:DestinationMap"));
+}
 builder.Services.Configure<GatewayRateLimitOptions>(builder.Configuration.GetSection("Gateway:RateLimiting"));
-builder.Services.Configure<GatewayRouteMapOptions>(builder.Configuration.GetSection("Gateway:RouteMap"));
-builder.Services.Configure<GatewayDestinationMapOptions>(builder.Configuration.GetSection("Gateway:DestinationMap"));
 builder.Services.Configure<GatewayDownstreamAuthenticationOptions>(
     builder.Configuration.GetSection("Gateway:DownstreamAuthentication"));
 builder.Services.AddSingleton<GatewayDiagnosticsClock>();

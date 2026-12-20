@@ -1,0 +1,47 @@
+using FinancialAssistant.PublicApiGateway.Security;
+using Microsoft.Extensions.Options;
+
+namespace FinancialAssistant.PublicApiGateway.Routing;
+
+public static class PulsoGateway
+{
+    public static void AddPulsoGateway(this IServiceCollection services, string signingKey)
+    {
+        // Use a separate catalog: array binding would retain unrelated development routes.
+        services.AddSingleton(Options.Create(new GatewaySecurityOptions
+        {
+            Mode = "enforce",
+            AccessTokenSigningKey = signingKey,
+            PublicEndpoints =
+            [
+                new() { Method = "POST", Path = "/auth/v1/register" },
+                new() { Method = "POST", Path = "/auth/v1/sign-in" },
+                new() { Method = "POST", Path = "/auth/v1/refresh" }
+            ]
+        }));
+        services.AddSingleton(Options.Create(new GatewayRouteMapOptions
+        {
+            Routes =
+            [
+                new()
+                {
+                    RouteKey = "auth",
+                    PublicPattern = "/auth",
+                    CatchAllPattern = "/auth/{**gatewayPath}",
+                    ServiceOwner = "Auth Service",
+                    InternalDestination = "auth-service",
+                    AccessPolicy = GatewayAccessPolicies.Authenticated,
+                    Status = GatewayRouteStatuses.Active,
+                    Methods = ["GET", "POST"]
+                }
+            ]
+        }));
+        services.AddSingleton(Options.Create(new GatewayDestinationMapOptions
+        {
+            Destinations =
+            [
+                new() { DestinationKey = "auth-service", BaseAddress = "http://identity-api:8080", Enabled = true }
+            ]
+        }));
+    }
+}
