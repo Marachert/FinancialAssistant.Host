@@ -11,6 +11,8 @@ $previous = $env:PULSO_KEYS
 $keys = [IO.Directory]::CreateTempSubdirectory('pulso-').FullName
 $names = 'bootstrap','runtime','migration','signing','lookup','refresh','provider','events','index','encryption'
 $ca = Join-Path $keys 'root.crt'
+# A wildcard in a native argument list can expand to filenames on Unix.
+$curlOptions = @('-q','--ipv4','--noproxy','localhost','--globoff','--silent','--max-time','12','--cacert',$ca)
 $started = $false
 
 function Invoke-Stack {
@@ -32,7 +34,7 @@ function Start-Accounts {
         throw 'Pulso shell or manifest missing.'
     }
     foreach ($asset in 'app.js','app.css','icon-180.png','icon-192.png','icon-512.png') {
-        $size = curl -q --ipv4 --noproxy '*' --silent --fail --max-time 12 --cacert $ca --output /dev/null --write-out '%{size_download}' "$origin/$asset"
+        $size = curl @curlOptions --fail --output /dev/null --write-out '%{size_download}' "$origin/$asset"
         if ($LASTEXITCODE -ne 0 -or [long]$size -lt 100) { throw "Missing Pulso asset $asset." }
     }
     foreach ($path in '/gateway/info','/identity/info','/health/ready','/auth/v1/providers/google/sign-in') {
@@ -44,8 +46,7 @@ function Start-Accounts {
 
 function Get-Response([string]$Origin, [string]$Path, [int]$Expected, [string]$Body, [string]$Bearer) {
     # Credentials go through stdin, not process arguments or logs.
-    $options = @('-q','--ipv4','--noproxy','*','--silent','--max-time','12','--cacert',$ca,
-        '--write-out',"`n%{http_code}", "$Origin$Path")
+    $options = $curlOptions + @('--write-out','\nPULSO_STATUS:%{http_code}', "$Origin$Path")
     if ($Body) {
         $result = $Body | curl @options --header 'Content-Type: application/json' --data-binary '@-'
     } elseif ($Bearer) {
@@ -55,7 +56,9 @@ function Get-Response([string]$Origin, [string]$Path, [int]$Expected, [string]$B
     }
     if ($LASTEXITCODE -ne 0) { throw "Pulso HTTPS request failed for $Path (curl $LASTEXITCODE)." }
     $lines = @($result)
-    if ($lines[-1] -ne "$Expected") { throw "Pulso $Path did not return HTTP $Expected." }
+    if ($lines[-1] -cne "PULSO_STATUS:$Expected" -or @($lines -cmatch '^PULSO_STATUS:').Count -ne 1) {
+        throw "Pulso $Path did not return a single HTTP $Expected response."
+    }
     if ($Expected -lt 300 -and $lines.Length -gt 1) {
         return $lines[0..($lines.Length - 2)] -join "`n"
     }
