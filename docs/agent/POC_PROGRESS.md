@@ -23,6 +23,9 @@ confirmed two separate identities, caller-scoped lookup, independent sign-out,
 rejected old sessions and fresh sign-in: 2/10, +10 percentage points.
 Identity only; wallet permissions and real-device installation remain unverified.
 
+FIN-9007 (2026-12-20): [PR342](https://github.com/Marachert/FinancialAssistant.Host/pull/342) verified merged.
+Twelve domain tests passed. No wallet runtime acceptance: 2/10, +0 percentage points.
+
 ## Linux and mobile web acceptance
 
 **2/10 verified scenarios (20%). First-user testing: Not Ready.** This measures

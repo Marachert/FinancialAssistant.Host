@@ -19,5 +19,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../FinancialAssistant.Wallet.Domain/FinancialAssistant.Wallet.Domain.csproj" />
+    <ProjectReference Include="../FinancialAssistant.Wallet.Infrastructure/FinancialAssistant.Wallet.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

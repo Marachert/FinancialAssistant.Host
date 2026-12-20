@@ -300,6 +300,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinancialAssistant.Wallet.D
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinancialAssistant.Wallet.Tests", "backend\services\wallet\FinancialAssistant.Wallet.Tests\FinancialAssistant.Wallet.Tests.csproj", "{0B55C007-73A8-40FE-A47A-5505C19C2046}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinancialAssistant.Wallet.Infrastructure", "backend\services\wallet\FinancialAssistant.Wallet.Infrastructure\FinancialAssistant.Wallet.Infrastructure.csproj", "{39C15CEB-D545-43E5-8501-9CC8EAA733F3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinancialAssistant.Wallet.Persistence.Integration", "backend\services\wallet\FinancialAssistant.Wallet.Persistence.Integration\FinancialAssistant.Wallet.Persistence.Integration.csproj", "{407803CA-5CA2-45F0-9E93-FC006629FE49}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -826,6 +830,14 @@ Global
 		{0B55C007-73A8-40FE-A47A-5505C19C2046}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0B55C007-73A8-40FE-A47A-5505C19C2046}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0B55C007-73A8-40FE-A47A-5505C19C2046}.Release|Any CPU.Build.0 = Release|Any CPU
+		{39C15CEB-D545-43E5-8501-9CC8EAA733F3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{39C15CEB-D545-43E5-8501-9CC8EAA733F3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{39C15CEB-D545-43E5-8501-9CC8EAA733F3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{39C15CEB-D545-43E5-8501-9CC8EAA733F3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{407803CA-5CA2-45F0-9E93-FC006629FE49}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{407803CA-5CA2-45F0-9E93-FC006629FE49}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{407803CA-5CA2-45F0-9E93-FC006629FE49}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{407803CA-5CA2-45F0-9E93-FC006629FE49}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{7AC3F48D-624D-4E99-8B8A-4D491602CEE2} = {FB7E6B6E-BA1A-4D09-96DE-E4179EB6DA47}
@@ -901,5 +913,7 @@ Global
 		{C12F5037-8210-4D15-BDCF-EAA80F9DEB34} = {7AC3F48D-624D-4E99-8B8A-4D491602CEE2}
 		{25D31179-F303-484D-9A2B-CB8CAF64937D} = {C12F5037-8210-4D15-BDCF-EAA80F9DEB34}
 		{0B55C007-73A8-40FE-A47A-5505C19C2046} = {C12F5037-8210-4D15-BDCF-EAA80F9DEB34}
+		{39C15CEB-D545-43E5-8501-9CC8EAA733F3} = {C12F5037-8210-4D15-BDCF-EAA80F9DEB34}
+		{407803CA-5CA2-45F0-9E93-FC006629FE49} = {C12F5037-8210-4D15-BDCF-EAA80F9DEB34}
 	EndGlobalSection
 EndGlobal

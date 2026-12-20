@@ -8,7 +8,7 @@ services:
       POSTGRES_DB: pulso
       POSTGRES_PASSWORD_FILE: /run/secrets/bootstrap
       POSTGRES_INITDB_ARGS: --auth-local=scram-sha-256 --auth-host=scram-sha-256
-    secrets: [bootstrap, runtime, migration]
+    secrets: [bootstrap, runtime, migration, wallet_runtime, wallet_migration]
     volumes:
       - data:/var/lib/postgresql/data
       - ./init.sql:/docker-entrypoint-initdb.d/10-pulso.sql:ro
@@ -31,6 +31,30 @@ services:
     command: ["--Pulso:Migrate=true"]
     secrets: [migration, index, encryption]
 
+  wallet-migrate:
+    build:
+      context: ../..
+      dockerfile: infra/pulso/Dockerfile
+      target: wallet
+    image: ${COMPOSE_PROJECT_NAME}-wallet
+    pull_policy: never
+    network_mode: service:database
+    depends_on:
+      database:
+        condition: service_healthy
+    command: ["migrate"]
+    secrets: [wallet_migration, wallet_index, wallet_encryption]
+
+  wallet-check:
+    profiles: [verification]
+    image: ${COMPOSE_PROJECT_NAME}-wallet
+    pull_policy: never
+    network_mode: service:database
+    depends_on:
+      wallet-migrate:
+        condition: service_completed_successfully
+    secrets: [wallet_runtime, wallet_index, wallet_encryption, wallet_fixture]
+
   identity:
     image: ${COMPOSE_PROJECT_NAME}-identity
     build:
@@ -42,6 +66,8 @@ services:
       database:
         condition: service_healthy
       migrate:
+        condition: service_completed_successfully
+      wallet-migrate:
         condition: service_completed_successfully
     secrets: [runtime, index, encryption, signing, lookup, refresh, provider, events]
     healthcheck:
@@ -89,6 +115,16 @@ networks:
     internal: true
 
 secrets:
+  wallet_runtime:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/wallet_runtime
+  wallet_migration:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/wallet_migration
+  wallet_index:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/wallet_index
+  wallet_encryption:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/wallet_encryption
+  wallet_fixture:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/wallet_fixture
   bootstrap:
     file: ${PULSO_KEYS:?set PULSO_KEYS}/bootstrap
   runtime:
