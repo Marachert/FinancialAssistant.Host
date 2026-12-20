@@ -31,5 +31,7 @@ does not install trust on the host. This is not publicly trusted TLS or device
 acceptance. A disposable read-only Node 22 container shares the edge network
 namespace and mounts the public test root and two client test files.
 It verifies the PWA account module against the gateway, including logout and
-rejection of revoked access. Qualify a supported .NET runtime, protected
+rejection of revoked access, two independent accounts and return as the same
+owner with a fresh session. This proves identity isolation, not yet private
+wallet or transaction isolation. Qualify a supported .NET runtime, protected
 production keys, backups and public TLS before exposure.

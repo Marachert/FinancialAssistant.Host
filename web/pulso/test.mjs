@@ -41,6 +41,7 @@ test('access requires HTTPS, verified identity and matching session; errors are 
   const signIn = () => authenticate('sign-in', 'synthetic@example.test', crypto.randomUUID());
   globalThis.fetch = async (path, options) => {
     calls.push({ path, options });
+    if (!responses.length) throw new TypeError('offline');
     return responses.shift();
   };
   try {
@@ -68,6 +69,15 @@ test('access requires HTTPS, verified identity and matching session; errors are 
     assert.deepEqual(JSON.parse(logout.options.body), {
       refreshToken: data.refreshToken, client: JSON.parse(login.options.body).client
     });
+    responses.push(Response.json(data), Response.json(user));
+    const returning = await signIn();
+    responses.push(Response.json(user), Response.json({ ...user, userId: 'two' }),
+      Response.json({ ...user, sessionId: 'other' }), new Response(null, { status: 401 }));
+    assert.equal(await returning.verify(), null);
+    assert.equal(await returning.verify(), 'unavailable');
+    assert.equal(await returning.verify(), 'unavailable');
+    assert.equal(await returning.verify(), 'expired');
+    assert.equal(await returning.verify(), 'unavailable'); // network failure
     assert.ok(calls.every(({options: o}) => o.mode === 'same-origin' && o.redirect === 'error'
       && o.cache === 'no-store' && o.credentials === 'omit'));
     assert.equal(responses.length, 0);

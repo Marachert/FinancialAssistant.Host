@@ -13,6 +13,10 @@ FIN-9004 (2026-12-20): [PR339](https://github.com/Marachert/FinancialAssistant.H
 verified clean Compose, private storage, healthy gateway, HTTPS and restart:
 1/10, +10 percentage points. No public VPS or device acceptance.
 
+FIN-9005 (2026-12-20): [PR340](https://github.com/Marachert/FinancialAssistant.Host/pull/340) verified merged.
+PWA client login and revocation passed. Cross-account proof pending:
+1/10, +0 percentage points.
+
 ## Linux and mobile web acceptance
 
 **1/10 verified scenarios (10%). First-user testing: Not Ready.** This measures
