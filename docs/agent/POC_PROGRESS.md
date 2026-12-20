@@ -17,9 +17,15 @@ FIN-9005 (2026-12-20): [PR340](https://github.com/Marachert/FinancialAssistant.H
 PWA client login and revocation passed. Cross-account proof pending:
 1/10, +0 percentage points.
 
+FIN-9006 (2026-12-20): [PR341](https://github.com/Marachert/FinancialAssistant.Host/pull/341) verified merged.
+[Linux CI](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50663784589/job/156332235169)
+confirmed two separate identities, caller-scoped lookup, independent sign-out,
+rejected old sessions and fresh sign-in: 2/10, +10 percentage points.
+Identity only; wallet permissions and real-device installation remain unverified.
+
 ## Linux and mobile web acceptance
 
-**1/10 verified scenarios (10%). First-user testing: Not Ready.** This measures
+**2/10 verified scenarios (20%). First-user testing: Not Ready.** This measures
 evidence on the new target, not code reuse, effort remaining or a delivery date.
 Count one checked row per end-to-end scenario, only after independent merge
 verification and the specified runtime evidence. Each row contributes 10 points.
@@ -29,7 +35,7 @@ PR, mock, or the same scenario twice.
 
 - [x] Linux: clean Compose deployment, HTTPS, healthy gateway, private stores.
 - [ ] PWA: install and reopen from Android and iPhone home screens in Ukrainian and English.
-- [ ] Access: register, return securely, sign out; another account cannot read the first.
+- [x] Access: register, return securely, sign out; another account cannot read the first.
 - [ ] Wallets: reconcile cash, debit and credit, without counting borrowed funds twice.
 - [ ] Capture: edit, discard or confirm a text draft; retry after restart without duplication.
 - [ ] Money: reconcile income, expense, transfer, loan, repayment and optional savings goals.

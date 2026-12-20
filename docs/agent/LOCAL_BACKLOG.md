@@ -46,11 +46,20 @@ Never infer completion from the order or an old Windows checkpoint.
   npm, 13 documentation tests, privacy and links passed.
   [Linux proof](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50662817575/job/156329185404)
   verified PWA registration, sign-in, identity, logout and rejected revoked access.
-- FIN-9006 (In Progress, codex/fin-9006-pulso-isolation, after FIN-9005):
-  Access, part 2. Recheck identity on return before showing account content.
-  Verify separate accounts, independent logout, revoked sessions, secure
-  re-entry and ownership via the live private gateway. No persistent tokens.
-- Then connect wallets and first confirmed expense;
+- FIN-9006 Verified Merged: [PR341](https://github.com/Marachert/FinancialAssistant.Host/pull/341)
+  actual `6fbc58afc3a435e08bef10f54e8dd6308b85e86a`, GitHub merged_at
+  `2026-12-20T18:37:32Z`, head `b98bb45ee98ba6a3b4ed164a04f31347dbc53380`.
+  Five checks passed, CI 2173/27, review clear, no threads. Local 349 repository
+  tests, TypeScript, Node, Edge resume/late-response checks, privacy and links passed.
+  [Linux proof](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50663784589/job/156332235169)
+  confirmed caller-only identity, independent revocation and same-owner return.
+  Access complete for the current identity API. Recheck isolation for wallet data.
+- FIN-9007 (In Progress, codex/fin-9007-pulso-wallets, after FIN-9006):
+  Wallets, part 1. Model personal cash, debit and credit balances in the
+  backend. Test default selection, owner isolation, precision, currency groups
+  and reconciliation without counting unused credit or subtracting debt twice.
+- Then add durable owner-scoped wallet storage and API, PWA setup, live
+  cross-account and restart checks, then the first confirmed expense;
   follow the remaining user scenarios in POC_PROGRESS.md. First-user testing
   requires owner acceptance, not just a running process.
 
