@@ -25,10 +25,17 @@ Never infer completion from the order or an old Windows checkpoint.
   passed. Local Edge checks at widths 320/390/1280 covered both locales,
   navigation, language persistence, motion, reduced motion and WebGL fallback.
   No device installation or real financial input is claimed.
-- FIN-9003 (In Progress, codex/fin-9003-linux-identity, after FIN-9001):
-  qualify a minimal, loopback-only Linux Compose path with the
-  gateway and a durable account service. Prove restart persistence and fail
-  startup on missing required secrets/storage. Do not enable in-memory auth.
+- FIN-9003 Verified Merged: [PR338](https://github.com/Marachert/FinancialAssistant.Host/pull/338)
+  actual `ef30996714b26861fb7b2302ee5c2c7c3e34a4a2`, GitHub merged_at
+  `2026-12-20T13:06:48Z`, head `6ecd9a2e23e8f363caf383c8b1a16699878fb02c`.
+  Five checks green, CI 2173/27, clear review, local Identity 69 and Gateway 81.
+  [Linux proof](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50628615310/job/156222081908):
+  denied anonymous access and verified registration, recreation, prior session
+  and new login with PostgreSQL. No public deployment.
+- FIN-9004 (In Progress, codex/fin-9004-pulso-https, after FIN-9002/9003):
+  serve the built PWA and private gateway through one loopback Caddy endpoint.
+  Verify trusted HTTPS, assets, protected routes and account restart in Linux CI.
+  Do not publish an internal service, install host certificates or rent a VPS.
 - Then join the PWA and gateway for sign-in, wallet and first confirmed expense;
   follow the remaining user scenarios in POC_PROGRESS.md. First-user testing
   requires owner acceptance, not just a running process.

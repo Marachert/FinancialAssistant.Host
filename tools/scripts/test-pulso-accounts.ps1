@@ -4,12 +4,13 @@ param()
 
 $ErrorActionPreference = 'Stop'
 if (-not $IsLinux) { throw 'Run the isolated Pulso account check on Linux.' }
-Get-Command docker -ErrorAction Stop | Out-Null
+Get-Command docker, curl -CommandType Application -ErrorAction Stop | Out-Null
 $compose = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../infra/pulso/compose.yaml')).Path
 $project = 'pulso' + [guid]::NewGuid().ToString('N')
 $previous = $env:PULSO_KEYS
 $keys = [IO.Directory]::CreateTempSubdirectory('pulso-').FullName
 $names = 'bootstrap','runtime','migration','signing','lookup','refresh','provider','events','index','encryption'
+$ca = Join-Path $keys 'root.crt'
 $started = $false
 
 function Invoke-Stack {
@@ -19,29 +20,51 @@ function Invoke-Stack {
 
 function Start-Accounts {
     Invoke-Stack up --detach --wait --wait-timeout 135 | Out-Host
-    $address = Invoke-Stack port gateway 8080
-    if ($address -notmatch '^127\.0\.0\.1:[0-9]+$') { throw 'Gateway must be loopback-only.' }
-    return "http://$address/auth/v1"
+    $address = Invoke-Stack port edge 8443
+    if ($address -notmatch '^127\.0\.0\.1:([0-9]+)$') { throw 'Edge must be loopback-only.' }
+    $origin = "https://localhost:$($Matches[1])"
+    # Copy the disposable public CA only. Trust it for these requests, never system-wide.
+    Invoke-Stack exec -T edge cat /tmp/data/caddy/pki/authorities/local/root.crt |
+        Set-Content -LiteralPath $ca -Encoding ascii
+    $index = Get-Response $origin '/' 200
+    $manifest = (Get-Response $origin '/manifest.webmanifest' 200) | ConvertFrom-Json
+    if ($index -notmatch '<title>Pulso</title>' -or $manifest.name -ne 'Pulso' -or $manifest.display -ne 'standalone') {
+        throw 'Pulso shell or manifest missing.'
+    }
+    foreach ($asset in 'app.js','app.css','icon-180.png','icon-192.png','icon-512.png') {
+        $size = curl -q --ipv4 --noproxy '*' --silent --fail --max-time 12 --cacert $ca --output /dev/null --write-out '%{size_download}' "$origin/$asset"
+        if ($LASTEXITCODE -ne 0 -or [long]$size -lt 100) { throw "Missing Pulso asset $asset." }
+    }
+    foreach ($path in '/gateway/info','/identity/info','/health/ready','/auth/v1/providers/google/sign-in') {
+        Get-Response $origin $path 404 | Out-Null
+    }
+    Write-Host 'Pulso: HTTPS shell, manifest, icons and internal route isolation verified.'
+    return "$origin/auth/v1"
+}
+
+function Get-Response([string]$Origin, [string]$Path, [int]$Expected, [string]$Body, [string]$Bearer) {
+    # Credentials go through stdin, not process arguments or logs.
+    $options = @('-q','--ipv4','--noproxy','*','--silent','--max-time','12','--cacert',$ca,
+        '--write-out',"`n%{http_code}", "$Origin$Path")
+    if ($Body) {
+        $result = $Body | curl @options --header 'Content-Type: application/json' --data-binary '@-'
+    } elseif ($Bearer) {
+        $result = "Authorization: Bearer $Bearer" | curl @options --header '@-'
+    } else {
+        $result = curl @options
+    }
+    if ($LASTEXITCODE -ne 0) { throw "Pulso HTTPS request failed for $Path (curl $LASTEXITCODE)." }
+    $lines = @($result)
+    if ($lines[-1] -ne "$Expected") { throw "Pulso $Path did not return HTTP $Expected." }
+    if ($Expected -lt 300 -and $lines.Length -gt 1) {
+        return $lines[0..($lines.Length - 2)] -join "`n"
+    }
 }
 
 function Invoke-Account([string]$Path, [int]$Expected, [string]$Body, [string]$Bearer) {
-    $request = @{
-        Uri = "$base/$Path"
-        MaximumRedirection = 0
-        TimeoutSec = 12
-        SkipHttpErrorCheck = $true
-    }
-    if ($Body) {
-        $request.Method = 'Post'
-        $request.ContentType = 'application/json'
-        $request.Body = $Body
-    }
-    if ($Bearer) { $request.Headers = @{ Authorization = "Bearer $Bearer" } }
-    try { $response = Invoke-WebRequest @request }
-    catch { throw "Pulso $Path request failed." }
-    if ($response.StatusCode -ne $Expected) { throw "Pulso $Path unexpected status $($response.StatusCode)." }
+    $response = Get-Response $base "/$Path" $Expected $Body $Bearer
     if ($Expected -lt 300) {
-        try { return $response.Content | ConvertFrom-Json }
+        try { return $response | ConvertFrom-Json }
         catch { throw "Pulso $Path response was invalid." }
     }
 }
@@ -57,7 +80,7 @@ try {
         [IO.File]::SetUnixFileMode($file, [IO.UnixFileMode]'UserRead,GroupRead,OtherRead')
     }
     Invoke-Stack config --quiet
-    Invoke-Stack build identity gateway
+    Invoke-Stack build identity gateway edge
     $started = $true
     $base = Start-Accounts
     $body = @{
@@ -89,6 +112,7 @@ finally {
     }
     finally {
         $env:PULSO_KEYS = $previous
+        if (Test-Path -LiteralPath $ca) { Remove-Item -LiteralPath $ca -Force }
         foreach ($name in $names) {
             $file = Join-Path $keys $name
             if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }

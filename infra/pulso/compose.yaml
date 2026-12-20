@@ -55,16 +55,30 @@ services:
       context: ../..
       dockerfile: infra/pulso/Dockerfile
       target: gateway
-    networks: [private, default]
+    networks: [private]
     depends_on:
       identity:
         condition: service_healthy
-    ports: ["127.0.0.1::8080"]
     secrets: [signing]
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health/ready"]
       interval: 3s
       timeout: 5s
+      retries: 25
+
+  edge:
+    build:
+      context: ../..
+      dockerfile: infra/pulso/edge.Dockerfile
+    networks: [private, default]
+    depends_on:
+      gateway:
+        condition: service_healthy
+    ports: ["127.0.0.1::8443"]
+    healthcheck:
+      test: ["CMD", "test", "-s", "/tmp/data/caddy/pki/authorities/local/root.crt"]
+      interval: 2s
+      timeout: 4s
       retries: 25
 
 volumes:
