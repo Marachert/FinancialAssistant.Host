@@ -8,15 +8,19 @@ Never infer completion from the order or an old Windows checkpoint.
 
 ## Active scope
 
-- FIN-9001 (In Progress, codex/fin-9001-pulso-pwa-baseline): establish the
-  Pulso product, Linux/PWA target, restart instructions and acceptance baseline.
-  No prerequisites or children. Done when repo entry points agree, the previous
-  census is preserved, regression checks pass and protected merge is verified.
-  This planning change does not itself pass any runtime scenario.
-- FIN-9002 (next, after FIN-9001): start the Ukrainian-first React/TypeScript
+- FIN-9001 Verified Merged: [PR336](https://github.com/Marachert/FinancialAssistant.Host/pull/336)
+  actual `8ffe972f5c6de1ffe57caf3ff6b55423d4252c37`, GitHub merged_at
+  `2026-12-20T02:29:01Z`, final head `1c4fbfdfd22bbf2673a9ee8501f506c0ced72f48`.
+  Five checks green, 2172 tests across 27 projects, clear review and no threads.
+  Local 349 repository tests, privacy and link checks passed. No runtime credit.
+- FIN-9002 (In Progress, codex/fin-9002-pulso-pwa, after FIN-9001): Ukrainian-first React/TypeScript
   PWA shell with the approved Pulse rings, English option, standalone manifest
   and icons. Test both locales and compact screens. No invented financial data
   on an authenticated screen, no provider calls or caching private API replies.
+  [Demo](../../web/pulso/README.md): build, manifest and generated icon checks
+  passed. Local Edge checks at widths 320/390/1280 covered both locales,
+  navigation, language persistence, motion, reduced motion and WebGL fallback.
+  No device installation or real financial input is claimed.
 - FIN-9003 (after FIN-9001): qualify a minimal Linux Compose path with the
   gateway and a durable account service. Prove restart persistence and fail
   startup on missing required secrets/storage. Do not enable in-memory auth.

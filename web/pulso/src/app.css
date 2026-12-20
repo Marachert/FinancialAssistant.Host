@@ -1,0 +1,44 @@
+* { box-sizing:border-box; letter-spacing:0 }
+body { margin:0; background:#080d12; color:#f5faff; font:16px system-ui,sans-serif }
+main { max-width:430px; margin:auto; min-height:100svh; display:flex; flex-direction:column;
+  background:linear-gradient(166deg,#10252c,#070b12 50%,#10151d);
+  padding:max(4px,env(safe-area-inset-top)) 16px max(15px,env(safe-area-inset-bottom)) }
+header,nav,.composer,.metrics,button,.dots { display:flex; align-items:center; gap:8px }
+header { justify-content:space-between; min-height:48px }
+strong { font-size:19px }
+small { color:#acb9c6; font-size:13px; font-weight:400 }
+strong small,svg { color:#54ffda }
+svg { width:20px; height:20px; flex:none }
+button { cursor:pointer; justify-content:center; min-height:44px; min-width:44px; font:inherit; font-size:14px;
+  color:inherit; background:none; border:none; padding:0 }
+button:focus-visible { outline:2px solid #53ffdb }
+nav button,.composer { border-radius:30px; border:1px solid #ffffff20; padding:0 13px; background:#ffffff08 }
+nav button:last-child { margin-left:auto; padding:0 }
+.graph { position:relative; margin:auto -12px; aspect-ratio:1 }
+canvas { width:100%; height:100%; position:absolute; cursor:pointer }
+canvas { touch-action:pan-y }
+.center { position:absolute; inset:26%; flex-direction:column; border-radius:50%; font-size:13px; color:#ccdae5 }
+b { display:block; color:white; font-size:25px; font-weight:600; white-space:nowrap }
+.center b { font-size:31px; margin:5px 0 }
+i { width:5px; height:5px; background:#455261; border-radius:4px }
+i.on { width:15px; background:#4affd3 }
+.metrics { margin:8px 0 18px; gap:0 }
+.metrics button { width:50%; flex-direction:column; gap:4px; font-size:13px }
+.metrics button+button { border-left:1px solid #ffffff25 }
+.metrics span:before { content:''; display:inline-block; width:6px; height:6px; border-radius:50%; border:2px solid #ffbe56; margin-right:6px }
+.metrics button+button span:before { border-color:#60baff }
+.tip { padding:16px 3px; border-top:1px solid #ffffff20; text-align:left; justify-content:start; line-height:1.45; gap:12px }
+.composer { min-height:54px; color:#b1bbc6; font-size:15px; gap:15px }
+.composer svg:first-child { color:#e4eef9 }
+.composer svg:last-child { margin-left:auto; color:#061310; background:#56e6cc; padding:9px; width:38px; height:38px; border-radius:50% }
+dialog { background:#16212d; color:white; width:min(90%,390px); border:1px solid #ffffff28; border-radius:8px; padding:16px }
+dialog::backdrop { background:#02070dc9 }
+dialog button { color:#54ffda }
+h2 { font-size:20px; margin:0 }
+p { line-height:1.6 }
+@media(max-width:360px) {
+ main { padding-inline:12px }
+ nav button { padding:0 8px; font-size:13px }
+ .center b { font-size:24px }
+ .center { font-size:12px }
+}

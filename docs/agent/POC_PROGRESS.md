@@ -1,6 +1,6 @@
 # Pulso POC readiness
 
-Last updated: 2026-12-09
+FIN-9001: [PR336](https://github.com/Marachert/FinancialAssistant.Host/pull/336) verified merged. Product baseline only: 0/10, +0 percentage points.
 
 ## Linux and mobile web acceptance
 
