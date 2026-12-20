@@ -6,12 +6,12 @@ data, private keys and backups outside replaceable containers. Retain RabbitMQ
 where the confirmed transaction path depends on it. Require explicit unprivileged
 runtime identities, tenant isolation, migrations, health checks and restore proof.
 
-**Not deployable yet.** The developer Compose stack is infrastructure only.
-The historical Windows-hosted Compose example selects in-memory authentication.
-Existing durable paths select WindowsNative, including Windows-specific secret
-protection, loopback routing and file access. Separate persistence selection
-from OS hosting; supply protected Linux configuration, service DNS and internal
-authorization. Never simulate Linux acceptance by changing an environment name.
+**Not publicly deployable yet.** The [private Linux account stack](../../infra/pulso/README.md)
+serves Pulso and the authentication gateway on one loopback HTTPS origin.
+Identity uses PostgreSQL, not the historical in-memory Compose example.
+The PWA verifies the current session and keeps its demo separate. Financial
+services, secure persistent return, public TLS and backup recovery remain
+unverified. Do not publish the test stack or reuse the disposable test keys.
 Qualify a supported .NET runtime before exposing the service. The monitoring
 web project is not the consumer PWA.
 

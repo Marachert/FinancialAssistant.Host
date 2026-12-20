@@ -8,9 +8,14 @@ Bilingual preview only. No on-device installation proof: 0/10, +0 percentage poi
 FIN-9003: [PR338](https://github.com/Marachert/FinancialAssistant.Host/pull/338) verified merged.
 Linux account restart passed. HTTPS still pending: 0/10, +0 percentage points.
 
+FIN-9004 (2026-12-20): [PR339](https://github.com/Marachert/FinancialAssistant.Host/pull/339) verified merged.
+[Linux CI](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50661285248/job/156324425679)
+verified clean Compose, private storage, healthy gateway, HTTPS and restart:
+1/10, +10 percentage points. No public VPS or device acceptance.
+
 ## Linux and mobile web acceptance
 
-**0/10 verified scenarios (0%). First-user testing: Not Ready.** This measures
+**1/10 verified scenarios (10%). First-user testing: Not Ready.** This measures
 evidence on the new target, not code reuse, effort remaining or a delivery date.
 Count one checked row per end-to-end scenario, only after independent merge
 verification and the specified runtime evidence. Each row contributes 10 points.
@@ -18,7 +23,7 @@ Record a dated delta (including zero), PR and evidence on every local closure.
 Reopen a failed scenario and subtract its credit. Never count an implementation
 PR, mock, or the same scenario twice.
 
-- [ ] Linux: clean Compose deployment, HTTPS, healthy gateway, private stores.
+- [x] Linux: clean Compose deployment, HTTPS, healthy gateway, private stores.
 - [ ] PWA: install and reopen from Android and iPhone home screens in Ukrainian and English.
 - [ ] Access: register, return securely, sign out; another account cannot read the first.
 - [ ] Wallets: reconcile cash, debit and credit, without counting borrowed funds twice.

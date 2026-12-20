@@ -32,11 +32,19 @@ Never infer completion from the order or an old Windows checkpoint.
   [Linux proof](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50628615310/job/156222081908):
   denied anonymous access and verified registration, recreation, prior session
   and new login with PostgreSQL. No public deployment.
-- FIN-9004 (In Progress, codex/fin-9004-pulso-https, after FIN-9002/9003):
-  serve the built PWA and private gateway through one loopback Caddy endpoint.
-  Verify trusted HTTPS, assets, protected routes and account restart in Linux CI.
-  Do not publish an internal service, install host certificates or rent a VPS.
-- Then join the PWA and gateway for sign-in, wallet and first confirmed expense;
+- FIN-9004 Verified Merged: [PR339](https://github.com/Marachert/FinancialAssistant.Host/pull/339)
+  actual `13bbb55cd41dcc6b4dc299f36ee61cbf0571ec44`, GitHub merged_at
+  `2026-12-20T18:15:33Z`, head `ffb37794f655a045839379115e73cfc0729d5a52`.
+  Five checks passed, CI 2173/27, review clear, no threads. Local Edge CSP,
+  npm, privacy and links passed. [Linux proof](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50661285248/job/156324425679):
+  two HTTPS starts with assets and private routes, denial, registration,
+  session continuity and new login. Loopback only, not a public VPS.
+- FIN-9005 (In Progress, codex/fin-9005-pulso-access, after FIN-9004):
+  Access, part 1. Connect Ukrainian/English PWA registration, sign-in, current
+  identity and logout to the HTTPS gateway. Verify errors, session isolation
+  from synthetic demo data, expiration and no browser persistence of secrets.
+- Then verify return and cross-account isolation for Access. Connect wallets
+  and first confirmed expense;
   follow the remaining user scenarios in POC_PROGRESS.md. First-user testing
   requires owner acceptance, not just a running process.
 

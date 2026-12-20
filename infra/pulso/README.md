@@ -23,10 +23,13 @@ stable across restarts. Lost keys are not regenerated against existing storage.
 Only the auth route group is active. Pulso requires explicit secrets and a
 validated schema before Identity serves traffic. Its /health/accounts probe
 tests storage; full service readiness still reports pending broker transport.
-Caddy serves the built Ukrainian/English demo and proxies only the five email
+Caddy serves the Ukrainian/English PWA and proxies only the five email
 account endpoints. There are no direct gateway, database or Identity host ports.
 The test checks the shell, assets, route isolation and full restart flow via
-HTTPS. A disposable local CA is trusted only by the test curl process; Caddy
+HTTPS. A disposable local CA is trusted only by the test clients; Caddy
 does not install trust on the host. This is not publicly trusted TLS or device
-acceptance. The PWA does not yet submit credentials. Qualify a supported .NET
-runtime, protected production keys, backups and public TLS before exposure.
+acceptance. A disposable read-only Node 22 container shares the edge network
+namespace and mounts the public test root and two client test files.
+It verifies the PWA account module against the gateway, including logout and
+rejection of revoked access. Qualify a supported .NET runtime, protected
+production keys, backups and public TLS before exposure.

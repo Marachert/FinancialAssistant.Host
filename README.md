@@ -6,7 +6,7 @@ helps explain what is safe to spend.
 
 ## Start here
 
-- [Run the Pulso web demo](web/pulso/README.md) (synthetic, not connected to accounts)
+- [Pulso mobile web](web/pulso/README.md) (HTTP demo, private HTTPS accounts)
 - [Product and Pulse interface](docs/product/README.md)
 - [Linux architecture and current limitations](docs/architecture/current-implementation.md)
 - [Local work queue](docs/agent/LOCAL_BACKLOG.md) and [POC readiness](docs/agent/POC_PROGRESS.md)
@@ -43,7 +43,7 @@ docs/README.md                       Documentation map
 | Search and legacy storage contracts | Service-owned Elasticsearch indices/aliases; not universal financial truth |
 | Cache | Redis for disposable cache and short-lived state |
 | File storage | MinIO for receipt and file binaries |
-| Client | Pulso mobile PWA demo; existing React Native client retained |
+| Client | Pulso PWA with email access and a separate demo; React Native retained |
 | Web admin | Implemented admin-protected React monitoring baseline; support lookup disabled |
 | Internal MCP | Role-controlled read-only operational and documentation tools |
 | AI and OCR | External providers used for parsing, explanations, recommendations, and UX assistance |
