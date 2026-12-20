@@ -4,15 +4,16 @@ Developer, architecture, security, API, event, and delivery documentation worksp
 
 ## Start here
 
-- [Windows-native POC and WPF installer decision](architecture/windows-native-poc.md)
+- [Pulso: mobile PWA and product decisions](product/README.md)
+- [Linux target and current implementation](architecture/current-implementation.md)
 - [Native component inventory and qualification gaps](../infra/windows-native/README.md)
 
 - [POC readiness and closure statistics](agent/POC_PROGRESS.md)
-- [Temporary no-cost POC backlog while Jira is suspended](agent/LOCAL_BACKLOG.md)
+- [Pulso local queue and archived Windows backlog](agent/LOCAL_BACKLOG.md)
 - [Local delivery evidence](agent/LOCAL_DELIVERY_EVIDENCE.json)
 - [POC QA strategy and test scope](engineering/poc-qa-strategy.md)
 - [MVP end-to-end user scenarios](engineering/mvp-e2e-scenarios.md)
-- [Current implementation versus product target](architecture/current-implementation.md)
+- [Historical Windows-native decision](architecture/windows-native-poc.md)
 - [Service-owned storage policy](architecture/storage-policy.md)
 - [Native identity persistence and verification](engineering/identity-native-persistence.md)
 - [Native profile and category persistence](engineering/profile-category-native-persistence.md)
@@ -50,7 +51,7 @@ docs/engineering/contributing.md
 docs/engineering/ci.md
 ```
 
-Approved Windows-native POC deployment and recovery target:
+Archived Windows deployment and recovery design:
 
 [WPF installer architecture, operator flow and Jira map](architecture/windows-native-poc.md).
 The following files retain the superseded Compose implementation and its history:
@@ -195,12 +196,12 @@ docs/reviews/       Review records and acceptance evidence
 
 ## Documentation rules
 
-- Link stable documents to the related Jira work when practical.
+- Link the relevant local work item when practical.
 - Keep service-owned implementation details near the service or under engineering documentation.
 - Distinguish synchronous REST flows from asynchronous RabbitMQ flows.
 - Keep backend deterministic logic authoritative for financial data and calculations.
 - Treat OCR and LLM output as probabilistic input that requires backend validation.
 - Update commands and repository paths in the same pull request as the implementation change.
-- Update affected Confluence pages as well as these source documents; record current behavior separately from target designs and historical evidence.
-- Verify actual merge SHA/time and exact-head CI before recording delivery as complete; recalculate the POC ledger after each Jira closure.
+- Confluence is deferred until after release and deployment.
+- Verify actual merge SHA/time and exact-head CI before recording delivery as complete; update scenario evidence after verified closure.
 - Use synthetic examples only; do not publish secrets, tokens, real user data, financial records, receipt content, OCR text, or LLM prompts/responses.

@@ -21,7 +21,7 @@ public sealed class DocumentationMaintenanceTests
     }
 
     [Fact]
-    public void TemporaryLocalTrackingPreservesNoCostAndVerifiedDeliveryGates()
+    public void PermanentLocalTrackingPreservesNoCostAndVerifiedDeliveryGates()
     {
         var local = Read("docs/agent/LOCAL_BACKLOG.md");
         Assert.Contains("Owner-approved 2026-10-29", local, StringComparison.Ordinal);
@@ -30,10 +30,32 @@ public sealed class DocumentationMaintenanceTests
         Assert.Contains("No direct main push", local, StringComparison.Ordinal);
         Assert.Contains("not a new live Jira census", local, StringComparison.Ordinal);
         Assert.Contains("LOCAL_BACKLOG.md", Read("AGENTS.md"), StringComparison.Ordinal);
-        Assert.Contains("Temporary Local Tracking", Read("docs/agent/DELIVERY_WORKFLOW.md"), StringComparison.Ordinal);
+        var workflow = Read("docs/agent/DELIVERY_WORKFLOW.md");
+        Assert.Contains("Permanent local tracking", workflow, StringComparison.Ordinal);
+        Assert.Contains("Jira is retired", workflow, StringComparison.Ordinal);
+        Assert.DoesNotContain("Restore live Jira", workflow, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PulsoReadinessCountsRuntimeScenariosSeparatelyFromArchivedTickets()
+    {
+        var sections = Read("docs/agent/POC_PROGRESS.md").Split("## Historical Windows snapshot");
+        Assert.Equal(2, sections.Length);
+        var checks = Regex.Matches(sections[0], @"^- \[([ x])\] ", RegexOptions.Multiline);
+        Assert.Equal(10, checks.Count);
+        var passed = checks.Count(row => row.Groups[1].Value == "x");
+        Assert.Contains($"{passed}/10 verified scenarios ({passed * 10}%)", sections[0], StringComparison.Ordinal);
+        Assert.Contains("canonical POC leaf tickets", sections[1], StringComparison.Ordinal);
+        foreach (var path in new[] { "README.md", "docs/agent/PROJECT_INSTRUCTIONS.md", ".agents/skills/financial-assistant-delivery/SKILL.md" })
+        {
+            var text = Read(path);
+            Assert.Contains("Pulso", text, StringComparison.Ordinal);
+            Assert.Contains("Linux", text, StringComparison.Ordinal);
+            Assert.Contains("PWA", text, StringComparison.Ordinal);
+        }
     }
     [Fact]
-    public void CurrentProgressSummariesUseTheSameCensus()
+    public void ArchivedWindowsSummariesUseTheSameCensus()
     {
         var progress = Read("docs/agent/POC_PROGRESS.md");
         var snapshot = Regex.Match(progress, @"^Local FIN-270 remains In Progress\d+/\d+; P9 (\d+/\d+ \(\d+(?:\.\d+)?%\))", RegexOptions.Multiline);

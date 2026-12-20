@@ -1,46 +1,38 @@
-# Temporary POC Backlog
+# Pulso delivery queue
 
-Owner-approved 2026-10-29: continue no-cost POC development using repository-local
-tracking until Jira is restored. Latest Jira reads return404 Not Found after the
-earlier `SUSPENDED_INACTIVITY` response;
-do not pay to unblock it, create a replacement site or fabricate Jira transitions.
-Scope below comes from the last verified Jira snapshot and repository evidence,
-not a claim that Jira was read successfully today.
+Repository-local tracking is permanent. FIN numbers here are local identifiers,
+not Jira issues. Read [the product brief](../product/README.md) and
+[acceptance results](POC_PROGRESS.md) before starting. Work in order; split
+large scenarios into focused, dependency-ordered leaves here before coding.
+Never infer completion from the order or an old Windows checkpoint.
 
-Owner release-first direction, 2026-11-23, reaffirmed2026-11-30: defer Confluence
-until after release and deployment. Skip unavailable Atlassian operations/timeouts,
-preserve uncertain-write evidence and reconcile later. Keep GitHub CI/review,
-security, financial correctness and zero-additional-spend gates mandatory.
+## Active scope
 
-## Delivery Rules
+- FIN-9001 (In Progress, codex/fin-9001-pulso-pwa-baseline): establish the
+  Pulso product, Linux/PWA target, restart instructions and acceptance baseline.
+  No prerequisites or children. Done when repo entry points agree, the previous
+  census is preserved, regression checks pass and protected merge is verified.
+  This planning change does not itself pass any runtime scenario.
+- FIN-9002 (next, after FIN-9001): start the Ukrainian-first React/TypeScript
+  PWA shell with the approved Pulse rings, English option, standalone manifest
+  and icons. Test both locales and compact screens. No invented financial data
+  on an authenticated screen, no provider calls or caching private API replies.
+- FIN-9003 (after FIN-9001): qualify a minimal Linux Compose path with the
+  gateway and a durable account service. Prove restart persistence and fail
+  startup on missing required secrets/storage. Do not enable in-memory auth.
+- Then join the PWA and gateway for sign-in, wallet and first confirmed expense;
+  follow the remaining user scenarios in POC_PROGRESS.md. First-user testing
+  requires owner acceptance, not just a running process.
 
-- Restore GitHub/main/PR/CI/reviews, local files and included usage. Confluence
-  synchronization is deferred under the owner release-first direction above.
-  Hold the owned delivery lock during work; preserve all existing user changes.
-- Resume the single open agent PR first. Otherwise follow the dependency order
-  below, reading cached scope and source/tests before implementation.
-- Continue the existing FIN-key branches and PR titles. A local item becomes
-  In Progress when ownership is recorded here; becomes Verified Merged only after
-  actual protected GitHub merge, exact-head green CI, clear review channels,
-  scoped verification and truthful post-merge repository evidence; deferred
-  Atlassian reconciliation is recorded separately, never claimed successful.
-- The local backlog/evidence replaces the owner-deferred Atlassian gates temporarily.
-  All other merge gates remain. No direct main push, force-push or protection bypass.
-- After each verified leaf merge, update the POC progress snapshot/history by a
-  guarded ledger PR before the next product item. Label local verified completion
-  and stale Jira status separately. Do not present a local closure as Jira Done.
-- Reconcile cached scope, links, actual merge/test evidence and pending transitions
-  with live Jira before returning to its normal workflow. Conflicts require review;
-  never overwrite newer owner edits or double-count work.
+## Delivery rules
 
-## First Working POC
-
-Prioritize a local Windows path through sign-in, explicit transaction/draft review,
-confirmation, durable income/expense state and usable balances/dashboard. WPF
-native installation remains the agreed target; no Docker/WSL or machine mutation
-on the owner's working PC is implied. Prepare reproducible owner-run instructions.
-Financial correctness, access control, durable recovery and honest readiness are
-not optional refinements. A running process or memory-only demo is not acceptance.
+Restore current main, PRs, CI/reviews, checkout, included usage and lock ownership.
+One agent PR at a time. Use the matching local key on branch and PR. Require
+exact-head green CI, all review channels clear, scoped verification and verified
+protected merge before recording completion. No direct main push, force-push or
+protection bypass. Record the actual merge and next item locally, then publish
+the ledger through a guarded PR. Confluence is deferred until after deployment.
+Do not pay for access, invent external status or repeat an uncertain write.
 
 External paid AI/OCR, push providers, hosted infrastructure, paid CI, commercial
 features, purchased certificates and app-store publication are excluded from agent
@@ -49,7 +41,13 @@ show unavailable capabilities honestly. No paid trial, API-billed fallback,
 credit/reset redemption, real-provider send or additional spending. Later optional
 improvements must not delay independent free POC implementation.
 
-## Active Work
+## Archived Windows backlog (not a work queue)
+
+Owner-approved 2026-10-29: temporary local tracking began during Jira
+suspension. The standing rule was and remains: do not pay to restore access.
+The last increment below merged in [PR335](https://github.com/Marachert/FinancialAssistant.Host/pull/335).
+FIN-278 is parked, not completed. All subsequent priorities, status labels and
+reconciliation instructions in this archive describe the previous plan only.
 
 Current: `codex/fin-278-postgres-cluster-journal`, based on actual merged PR334.
 Record durable cluster creation intent and an independently verified cluster

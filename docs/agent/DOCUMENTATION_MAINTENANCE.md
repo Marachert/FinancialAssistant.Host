@@ -1,6 +1,6 @@
 # Confluence And GitHub Documentation Maintenance
 
-Related Jira: FIN-269. Documentation is part of delivery, not an optional
+Documentation is part of delivery, not an optional
 postscript. GitHub holds versioned implementation contracts, commands and the POC
 ledger; Confluence holds discoverable product, architecture and operational
 summaries. Neither should contradict merged behavior or silently treat a target
@@ -16,28 +16,16 @@ remain mandatory; source documentation and financial correctness are not waived.
 
 ## Per-Change Gate
 
-1. Read the relevant GitHub source, code/tests, Jira scope and current Confluence
-   page before writing. Preserve user edits and historical evidence.
-2. Update affected contracts, examples, commands, limitations and indexes in the
-   implementation PR. Use a separate focused maintenance PR for a broad audit,
-   only after the existing agent PR is finished. Never open two active delivery PRs.
-3. Read Confluence again immediately before mutation. Preserve its title, page
-   identity, history, diagrams and comments; use version/concurrency protection
-   where available. Back up full bodies before broad replacements. A truncated
-   tool response is not a full page and must never be saved as its replacement.
-4. Re-read the written page and verify content, version, links and preserved
-   structure. On an uncertain timeout, inspect the actual version/body before
-   retrying. Do not duplicate comments or updates blindly.
-5. Before merge, record pre-merge evidence. After GitHub independently reports
-   merged=true, record actual merge SHA/time, final head, exact-head CI and review
-   results in Jira and Confluence. Then transition Done and evaluate the parent.
-6. Recompute `POC_PROGRESS.md` after every leaf closure. Commit its new snapshot
-   and history through a guarded PR before starting another product ticket.
-   Report numerator/denominator, percentage-point change and first-user readiness
-   separately. Maintenance outside the canonical feature hierarchy adds no credit.
-7. Refresh affected parent/index/status pages, not only footer comments. Keep the
-   Home, Overview, Architecture, Catalog, Diagrams, Delivery and Bootstrap summaries
-   aligned when they repeat the current delivery state.
+1. Read the local scope, GitHub sources and relevant tests. Jira is retired.
+2. Keep current contracts, commands and limitations in the implementation PR.
+3. Verify CI, reviews, `merged=true`, actual merge SHA/time and final head before local closure.
+4. Update POC_PROGRESS.md in a guarded PR after each verified leaf.
+   Record numerator, denominator, delta and first-user readiness separately.
+   No verified scenario means zero credit. Do not change the frozen census.
+5. The map below is for later Confluence maintenance only. Before any remote
+   edit, read and back up the full current body, preserve human edits and page
+   identity, use version protection and verify by reading back. Never overwrite
+   from a truncated response or replay an uncertain update.
 
 ## Source-To-Page Map
 

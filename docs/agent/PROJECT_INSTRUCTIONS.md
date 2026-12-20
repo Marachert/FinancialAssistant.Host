@@ -9,8 +9,7 @@ The UX must remain simple, automation-first, and understandable to ordinary user
 ## Technical baseline
 
 - Backend: C# / .NET 8
-- Mobile: React Native
-- Web: React or Angular
+- Client: mobile-first React/TypeScript PWA (Ukrainian and English)
 - Public API: REST
 - Preferred transactional database: PostgreSQL
 - Message broker: RabbitMQ
@@ -21,13 +20,11 @@ The UX must remain simple, automation-first, and understandable to ordinary user
 
 ## POC Deployment Target
 
-User-approved 2026-09-15: Windows 11 and Windows Server 2022/2025 x64, Server
-Desktop Experience, native Windows services installed through a WPF wizard.
-No Docker, WSL or Linux VM is required by the POC. Follow
-[the canonical installer decision](../architecture/windows-native-poc.md) and
-FIN-270's children. Existing Compose material is historical/developer baseline;
-keep valid tests and evidence, but do not treat it as native runtime acceptance.
-This change does not authorize machine installation or additional spending.
+Follow [Pulso](../product/README.md) and the [Linux target](../architecture/current-implementation.md).
+One Linux VPS with Docker Compose replaces WPF and Windows Services as the POC
+target. Retain the Windows and React Native code and regression coverage.
+Keep technical FinancialAssistant identifiers stable. Use the repository queue,
+not Jira. No rentals, paid providers or machine changes.
 
 Owner clarification, 2026-09-18: no paid operations during POC development or
 testing. The agent delivers implementation, free automated verification and a

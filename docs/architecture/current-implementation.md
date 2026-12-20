@@ -1,4 +1,27 @@
-# Current Implementation And Product Target
+# Pulso: target and current implementation
+
+Target: one Linux VPS with Docker Compose. Serve the mobile PWA and REST gateway
+over HTTPS through Caddy. Only the edge is public. Keep service-owned PostgreSQL
+data, private keys and backups outside replaceable containers. Retain RabbitMQ
+where the confirmed transaction path depends on it. Require explicit unprivileged
+runtime identities, tenant isolation, migrations, health checks and restore proof.
+
+**Not deployable yet.** The developer Compose stack is infrastructure only.
+The historical Windows-hosted Compose example selects in-memory authentication.
+Existing durable paths select WindowsNative, including Windows-specific secret
+protection, loopback routing and file access. Separate persistence selection
+from OS hosting; supply protected Linux configuration, service DNS and internal
+authorization. Never simulate Linux acceptance by changing an environment name.
+Qualify a supported .NET runtime before exposing the service. The monitoring
+web project is not the consumer PWA.
+
+See [product](../product/README.md), [queue](../agent/LOCAL_BACKLOG.md) and
+[acceptance](../agent/POC_PROGRESS.md). No hosting purchase is authorized.
+
+## Historical implementation evidence
+
+The following Windows priorities and readiness figures predate Pulso. Preserve
+the tested components and contracts, not the previous deployment plan.
 
 Delivered FIN-209 work adds guarded restore preparation for a trusted, newly owned
 inactive target, including exact-journal resume and full artifact authentication

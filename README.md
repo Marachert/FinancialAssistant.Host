@@ -1,20 +1,19 @@
-# Financial Assistant
+# Pulso
 
-Financial Assistant is an intelligent personal finance assistant for Android, iOS, Web, and backend services.
-
-It is not just an expense tracker. The product is designed to minimize manual input through free-form money entry, receipt upload, OCR, AI-assisted classification, recommendations, limits, reporting, notifications, financial score, and educational progress.
+Pulso is a personal finance assistant. Describe a purchase, check the suggested
+wallet and amount, then confirm. The backend owns the numbers; the assistant
+helps explain what is safe to spend.
 
 ## Start here
 
-The approved POC deployment target is now a [Windows-native WPF installer](docs/architecture/windows-native-poc.md)
-for Windows 11 and Windows Server 2022/2025, without Docker or WSL. This is new
-implementation work under FIN-270, not an available installer. Compose commands
-below describe the retained developer/legacy baseline, not the POC install path.
+- [Product and Pulse interface](docs/product/README.md)
+- [Linux architecture and current limitations](docs/architecture/current-implementation.md)
+- [Local work queue](docs/agent/LOCAL_BACKLOG.md) and [POC readiness](docs/agent/POC_PROGRESS.md)
 
-For implementation status and first-user readiness, read
-[POC progress](docs/agent/POC_PROGRESS.md) and the
-[current implementation boundary](docs/architecture/current-implementation.md).
-Completed Jira scope is not proof of a deployed, accepted release.
+Target: Ukrainian-first React/TypeScript PWA on Android and iPhone, backed by
+.NET services on a Linux VPS with Docker Compose. **Not deployed.** The
+commands below are for existing developer components, not a Pulso installer.
+FinancialAssistant remains the technical name of the solution and contracts.
 
 New contributors should follow the canonical onboarding guide:
 
@@ -43,7 +42,7 @@ docs/README.md                       Documentation map
 | Search and legacy storage contracts | Service-owned Elasticsearch indices/aliases; not universal financial truth |
 | Cache | Redis for disposable cache and short-lived state |
 | File storage | MinIO for receipt and file binaries |
-| Mobile | React Native app with Home/Add/Insights/Settings; external store acceptance remains separate |
+| Client | Pulso mobile PWA planned; existing React Native client retained |
 | Web admin | Implemented admin-protected React monitoring baseline; support lookup disabled |
 | Internal MCP | Role-controlled read-only operational and documentation tools |
 | AI and OCR | External providers used for parsing, explanations, recommendations, and UX assistance |
@@ -251,12 +250,12 @@ for the distinction between target decisions and existing adapters.
 
 Recommended flow:
 
-1. Select one Jira issue or one small logical change.
+1. Select one local backlog leaf or one small logical change.
 2. Update local `main`.
 3. Create a focused branch such as `feature/FIN-123-short-description`, `fix/FIN-123-short-description`, `docs/FIN-123-short-description`, or `codex/fin-123-short-description`.
 4. Implement the change and update relevant documentation.
 5. Run local build, tests, formatting, and infrastructure validation where applicable.
-6. Open a pull request referencing the Jira issue.
+6. Open a draft pull request referencing the local key; mark ready for review after verification.
 7. Wait for CI and process all review comments.
 8. Resolve review threads only after the final updated CI run is green.
 9. Merge through the repository owner workflow.
@@ -304,8 +303,7 @@ Use synthetic fixtures and privacy-safe logs. LLM and OCR providers are never so
 ## Documentation map
 
 The [documentation maintenance contract](docs/agent/DOCUMENTATION_MAINTENANCE.md)
-maps GitHub sources to Confluence pages and defines the update gate for every
-relevant implementation and verified Jira closure.
+covers GitHub updates and deferred Confluence synchronization.
 
 | Folder | Responsibility |
 | --- | --- |
@@ -326,7 +324,7 @@ A new contributor should be able to:
 - start the local Docker Compose stack;
 - restore, build, test, and format `FinancialAssistant.Backend.sln`;
 - run and verify the Public API Gateway;
-- create a focused Jira branch and pull request;
+- create a focused branch and pull request for one backlog item;
 - process CI and review feedback without exposing sensitive data.
 
 Follow `docs/delivery/developer-onboarding.md` for the complete checklist.

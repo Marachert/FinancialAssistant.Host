@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This repository contains the instructions and tooling required for Desktop Codex to deliver Jira work sequentially, process PR feedback, merge through a strict gate, and continue with the next leaf-ticket.
+Use the [Pulso queue](LOCAL_BACKLOG.md) and the repository merge gate.
 
 ## One-time operator setup
 
@@ -15,24 +15,8 @@ gh auth login
 gh auth status
 ```
 
-4. Configure Atlassian credentials outside the repository:
-
-```powershell
-$env:ATLASSIAN_SITE_URL = "https://marachert.atlassian.net"
-$env:ATLASSIAN_EMAIL = "<account email>"
-$env:ATLASSIAN_API_TOKEN = "<token from secure store>"
-```
-
-Prefer an OS credential store or MCP OAuth. Do not place credentials in `.codex/config.toml`, scripts, shell history, Jira comments, or logs.
-
-5. Validate read access:
-
-```powershell
-pwsh -NoProfile -NonInteractive -File tools/delivery/jira.ps1 -Action get-issue -Value FIN-269
-pwsh -NoProfile -NonInteractive -File tools/delivery/confluence.ps1 -Action get-page -PageId 4259842
-```
-
-6. Validate repository checks:
+4. Verify included usage and repository identity. Jira is retired; no Atlassian login is required. Keep credentials out of files and logs.
+5. Validate repository checks:
 
 ```bash
 dotnet restore FinancialAssistant.Backend.sln
@@ -49,9 +33,9 @@ Use:
 Use $financial-assistant-delivery.
 
 Execute one restart-safe Financial Assistant delivery iteration.
-Resume an existing codex/ pull request before selecting new Jira work.
+Resume an existing codex/ pull request before selecting new local work.
 Process all review channels, fix valid findings, add regression tests, wait for CI on the current head, and resolve threads only after green CI.
-Merge only when every gate in AGENTS.md passes, then verify the actual merged state, update Jira and Confluence evidence, close eligible issues, and continue with the next Jira leaf-ticket by rank.
+Merge only when every gate in AGENTS.md passes, then verify the actual merged state, record local evidence, close eligible items and resume the next local leaf.
 ```
 
 ## Automation schedule
@@ -69,8 +53,8 @@ a fresh state read before retrying.
 ## Documentation And Financial Boundary
 
 Read [documentation maintenance](DOCUMENTATION_MAINTENANCE.md) and
-[POC progress](POC_PROGRESS.md) before continuation. Keep Confluence and GitHub
-sources aligned, record actual merge/CI evidence, and update statistics after
+[POC progress](POC_PROGRESS.md) before continuation. Confluence is deferred.
+Record actual merge/CI evidence and update statistics after
 every closure.
 
 Do not enable auto-reload, buy/redeem credits, choose API-billed fallbacks or
@@ -95,6 +79,6 @@ from an HTTP authentication error before requesting token replacement.
 
 ## Operational expectations
 
-The agent may merge only after current-head CI is green, all actionable feedback is processed, unresolved blocking reviews are absent, labels allow merge, evidence is current, and the Jira/branch/PR ownership matches.
+The agent may merge only after current-head CI is green, all actionable feedback is processed, unresolved blocking reviews are absent, labels allow merge, evidence is current, and local key, branch and PR ownership match.
 
 The agent stops and reports a blocker for permission failures, security/privacy decisions, destructive migrations, production-data risk, contradictory ownership, repeated unrelated CI infrastructure failure, or an explicit reviewer request not to merge.
