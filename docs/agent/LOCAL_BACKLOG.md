@@ -39,12 +39,18 @@ Never infer completion from the order or an old Windows checkpoint.
   npm, privacy and links passed. [Linux proof](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50661285248/job/156324425679):
   two HTTPS starts with assets and private routes, denial, registration,
   session continuity and new login. Loopback only, not a public VPS.
-- FIN-9005 (In Progress, codex/fin-9005-pulso-access, after FIN-9004):
-  Access, part 1. Connect Ukrainian/English PWA registration, sign-in, current
-  identity and logout to the HTTPS gateway. Verify errors, session isolation
-  from synthetic demo data, expiration and no browser persistence of secrets.
-- Then verify return and cross-account isolation for Access. Connect wallets
-  and first confirmed expense;
+- FIN-9005 Verified Merged: [PR340](https://github.com/Marachert/FinancialAssistant.Host/pull/340)
+  actual `d41bb81888b9b8167f0630787fde304fc43f70f9`, GitHub merged_at
+  `2026-12-20T18:29:23Z`, head `1ca15762fac0d35130e110a3c352cb26e3a2a595`.
+  Five checks green, CI 2173/27, clear review, no threads. Edge UI smoke,
+  npm, 13 documentation tests, privacy and links passed.
+  [Linux proof](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50662817575/job/156329185404)
+  verified PWA registration, sign-in, identity, logout and rejected revoked access.
+- FIN-9006 (In Progress, codex/fin-9006-pulso-isolation, after FIN-9005):
+  Access, part 2. Recheck identity on return before showing account content.
+  Verify separate accounts, independent logout, revoked sessions, secure
+  re-entry and ownership via the live private gateway. No persistent tokens.
+- Then connect wallets and first confirmed expense;
   follow the remaining user scenarios in POC_PROGRESS.md. First-user testing
   requires owner acceptance, not just a running process.
 

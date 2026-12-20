@@ -1,6 +1,10 @@
 export type Operation = 'register' | 'sign-in';
 export type Problem = 'invalid' | 'conflict' | 'limited' | 'unavailable' | 'expired' | 'localOnly';
-export type Session = { expires: number; logout: () => Promise<boolean> };
+export type Session = {
+  expires: number;
+  verify: () => Promise<'expired' | 'unavailable' | null>;
+  logout: () => Promise<boolean>;
+};
 
 async function request(path: Operation | 'me' | 'logout', body?: object, access?: string) {
   if (location.protocol !== 'https:') throw new Error('HTTPS required');
@@ -39,11 +43,20 @@ export async function authenticate(operation: Operation, email: string, password
 
     const expires = Date.parse(data.accessTokenExpiresAtUtc);
     if (!Number.isFinite(expires) || expires <= Date.now()) return 'expired';
-    const me = await request('me', undefined, data.accessToken);
-    if (me.status !== 200 || me.data?.userId !== data.user.userId ||
-        me.data?.sessionId !== data.user.sessionId || expires <= Date.now()) return 'unavailable';
+    const verify: Session['verify'] = async () => {
+      if (expires <= Date.now()) return 'expired';
+      try {
+        const me = await request('me', undefined, data.accessToken);
+        if (me.status === 401 || expires <= Date.now()) return 'expired';
+        if (me.status !== 200 || me.data?.userId !== data.user.userId ||
+            me.data?.sessionId !== data.user.sessionId) return 'unavailable';
+        return null;
+      } catch { return 'unavailable'; }
+    };
+    const problem = await verify();
+    if (problem) return problem;
     return {
-      expires,
+      expires, verify,
       logout: async () => {
         try {
           const response = await request('logout', { client, refreshToken: data.refreshToken }, data.accessToken);

@@ -29,6 +29,7 @@ export function Account({ locale, openDemo }: { locale: keyof typeof labels; ope
   const [session, setSession] = useState<Session | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [pending, setPending] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [visible, setVisible] = useState(false);
   const email = useRef<HTMLInputElement>(null);
   const password = useRef<HTMLInputElement>(null);
@@ -36,19 +37,41 @@ export function Account({ locale, openDemo }: { locale: keyof typeof labels; ope
 
   useEffect(() => {
     if (!session) return;
-    function check() {
-      if (session && Date.now() >= session.expires) {
-        setSession(null);
-        setProblem('expired');
-      }
-    }
-    const timer = setTimeout(check, Math.max(0, session.expires - Date.now()));
-    document.addEventListener('visibilitychange', check);
-    window.addEventListener('pageshow', check);
+    // Ignore late replies from a previous visibility cycle or a discarded session.
+    let revision = 0;
+    const end = (reason: Problem) => {
+      revision++;
+      setSession(null);
+      setOperation('sign-in');
+      setProblem(reason);
+    };
+    const hide = () => {
+      revision++;
+      setChecking(true);
+    };
+    const resume = async () => {
+      hide();
+      if (document.hidden) return;
+      const current = revision;
+      const reason = await session.verify();
+      if (current !== revision) return;
+      if (reason) end(reason);
+      else setChecking(false);
+    };
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) void resume();
+    };
+    if (document.hidden) hide();
+    const timer = setTimeout(() => end('expired'), Math.max(0, session.expires - Date.now()));
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', restore);
     return () => {
+      revision++;
       clearTimeout(timer);
-      document.removeEventListener('visibilitychange', check);
-      window.removeEventListener('pageshow', check);
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', restore);
     };
   }, [session]);
 
@@ -62,7 +85,10 @@ export function Account({ locale, openDemo }: { locale: keyof typeof labels; ope
     password.current!.value = '';
     const response = await result;
     if (typeof response === 'string') setProblem(response);
-    else setSession(response);
+    else {
+      setChecking(document.hidden);
+      setSession(response);
+    }
     setPending(false);
   }
 
@@ -75,6 +101,7 @@ export function Account({ locale, openDemo }: { locale: keyof typeof labels; ope
     setPending(false);
   }
 
+  if (session && checking) return <section className="account connected" role="status">{t.pending}</section>;
   if (session) return <section className="account connected">
     <Wallet aria-hidden="true" />
     <h1>{t.ready}</h1>
