@@ -70,7 +70,7 @@ public sealed class NativeIdentityConfigurationTests
         services.AddLogging();
         services.AddRouting();
         services.AddIdentityApplication();
-        services.AddIdentityInfrastructure(configuration, windowsNative: true);
+        services.AddIdentityInfrastructure(configuration, usePostgres: true);
         await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         Assert.IsType<PostgresIdentityAccountStore>(provider.GetRequiredService<IIdentityAccountStore>());
         Assert.IsType<PostgresIdentitySessionStore>(provider.GetRequiredService<IIdentitySessionStore>());

@@ -1,0 +1,32 @@
+using FinancialAssistant.PublicApiGateway.Routing;
+using FinancialAssistant.PublicApiGateway.Security;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace FinancialAssistant.PublicApiGateway.Tests;
+
+public sealed class PulsoGatewayTests
+{
+    [Fact]
+    public void OnlyExplicitEmailAuthenticationRoutesArePublic()
+    {
+        var services = new ServiceCollection();
+        services.AddOptions();
+        services.AddPulsoGateway(new string('s', 64));
+        using var provider = services.BuildServiceProvider();
+        var security = provider.GetRequiredService<IOptions<GatewaySecurityOptions>>();
+        Assert.Equal("enforce", security.Value.Mode);
+        _ = new GatewayAccessTokenValidator(security);
+        Assert.Equal(new[] { "/auth/v1/register", "/auth/v1/sign-in", "/auth/v1/refresh" },
+            security.Value.PublicEndpoints.Select(endpoint => endpoint.Path));
+        Assert.All(security.Value.PublicEndpoints, endpoint => Assert.Equal("POST", endpoint.Method));
+        var routes = new GatewayRouteCatalog(provider.GetRequiredService<IOptions<GatewayRouteMapOptions>>());
+        var auth = Assert.Single(routes.Routes);
+        Assert.Equal("auth", auth.RouteKey);
+        Assert.Equal(GatewayAccessPolicies.Authenticated, auth.AccessPolicy);
+        var destinations = new GatewayDestinationCatalog(provider.GetRequiredService<IOptions<GatewayDestinationMapOptions>>());
+        Assert.True(Assert.Single(destinations.Destinations).Enabled);
+        Assert.True(destinations.TryGetBaseAddress(auth.InternalDestination, out var address));
+        Assert.Equal(new Uri("http://identity-api:8080"), address);
+    }
+}

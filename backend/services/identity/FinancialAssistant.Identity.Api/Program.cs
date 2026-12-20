@@ -1,3 +1,4 @@
+using FinancialAssistant.Identity.Api;
 using FinancialAssistant.Identity.Api.Endpoints;
 using FinancialAssistant.Identity.Api.RateLimiting;
 using FinancialAssistant.Identity.Application;
@@ -6,10 +7,22 @@ using FinancialAssistant.Identity.Infrastructure.Configuration;
 using FinancialAssistant.Identity.Infrastructure.Health;
 using FinancialAssistant.Shared.Hosting;
 using FinancialAssistant.Shared.Observability;
+using FinancialAssistant.Shared.Persistence;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi.Models;
 
 var builder = FinancialAssistantHost.CreateBuilder(args, "identity");
+var pulso = builder.Environment.IsEnvironment(PulsoSecrets.EnvironmentName);
+if (pulso)
+{
+    if (builder.Configuration.GetValue<bool>("Pulso:Migrate"))
+    {
+        await PulsoIdentity.MigrateAsync();
+        return;
+    }
+
+    PulsoIdentity.Configure(builder.Configuration);
+}
 
 builder.AddFinancialAssistantObservability();
 builder.Services.AddEndpointsApiExplorer();
@@ -35,7 +48,7 @@ builder.Services.AddSwaggerGen(options =>
 });
 builder.Services.AddIdentityApplication();
 builder.Services.AddIdentityInfrastructure(builder.Configuration,
-    builder.Environment.IsEnvironment(FinancialAssistantHost.NativeEnvironment));
+    pulso || builder.Environment.IsEnvironment(FinancialAssistantHost.NativeEnvironment));
 builder.Services.AddIdentityRateLimiting(builder.Configuration);
 builder.Services
     .AddFinancialAssistantHealthChecks()
@@ -44,6 +57,17 @@ builder.Services
         tags: new[] { "ready" });
 
 var app = builder.Build();
+if (pulso)
+{
+    var store = app.Services.GetRequiredService<OwnedPostgresStore>();
+    if (!await store.IsReadyAsync())
+    {
+        throw new InvalidOperationException("Pulso account storage unavailable.");
+    }
+
+    app.MapGet("/health/accounts", async (CancellationToken token) =>
+        await store.IsReadyAsync(token) ? Results.Ok() : Results.StatusCode(503));
+}
 
 app.UseFinancialAssistantCorrelation();
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))

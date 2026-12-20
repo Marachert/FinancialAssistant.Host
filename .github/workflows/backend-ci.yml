@@ -119,6 +119,11 @@ jobs:
         if: steps.dotnet-test-target.outputs.found == 'true'
         run: dotnet test "${{ steps.dotnet-target.outputs.target }}" --no-build --configuration Release --logger trx --results-directory TestResults
 
+      - name: Verify private Linux Pulso account restart
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 7
+        run: pwsh -NoProfile -NonInteractive -File tools/scripts/test-pulso-accounts.ps1
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4

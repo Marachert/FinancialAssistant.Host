@@ -2,6 +2,9 @@
 
 FIN-9001: [PR336](https://github.com/Marachert/FinancialAssistant.Host/pull/336) verified merged. Product baseline only: 0/10, +0 percentage points.
 
+FIN-9002: [PR337](https://github.com/Marachert/FinancialAssistant.Host/pull/337) verified merged.
+Bilingual preview only. No on-device installation proof: 0/10, +0 percentage points.
+
 ## Linux and mobile web acceptance
 
 **0/10 verified scenarios (0%). First-user testing: Not Ready.** This measures

@@ -1,0 +1,14 @@
+-- Executed by the official postgres entrypoint on an empty volume only.
+\set ON_ERROR_STOP on
+\set runtime_password `cat /run/secrets/runtime`
+\set migration_password `cat /run/secrets/migration`
+BEGIN;
+REVOKE ALL ON DATABASE pulso FROM PUBLIC;
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+CREATE ROLE fa_identity LOGIN PASSWORD :'runtime_password';
+CREATE ROLE fa_identity_migration LOGIN PASSWORD :'migration_password';
+GRANT CONNECT ON DATABASE pulso TO fa_identity, fa_identity_migration;
+CREATE SCHEMA fa_identity AUTHORIZATION fa_identity_migration;
+REVOKE ALL ON SCHEMA fa_identity FROM PUBLIC;
+GRANT USAGE ON SCHEMA fa_identity TO fa_identity;
+COMMIT;
