@@ -42,7 +42,8 @@ public sealed class CodexDeliveryBootstrapTests
         var requiredAgentRules = new[]
         {
             "There must never be more than one active agent-owned delivery PR",
-            "Never start the next Jira leaf-ticket from an unmerged branch",
+            "Never start the next local leaf from an unmerged branch",
+            "local key matches branch and PR title",
             "resolve only after green CI",
             "Verify GitHub reports `merged = true`",
             "unresolved actionable review threads equal zero",

@@ -8,7 +8,7 @@ Before changing code, read:
 - `docs/agent/DELIVERY_WORKFLOW.md`
 - `docs/agent/SECURITY_AND_BLOCKERS.md`
 - `docs/agent/DOCUMENTATION_MAINTENANCE.md`
-- the active Jira issue and its parent/children
+- the active local leaf and hierarchy in `docs/agent/LOCAL_BACKLOG.md`
 - the nearest nested `AGENTS.md`, when present
 
 These are mandatory project instructions.
@@ -21,8 +21,8 @@ Default stack:
 
 - backend: C# / .NET 8;
 - public API: REST;
-- mobile: React Native;
-- web: React or Angular;
+- client: Pulso mobile-first React/TypeScript PWA;
+- deployment: Linux VPS with Docker Compose;
 - preferred database: PostgreSQL;
 - messaging: RabbitMQ;
 - OCR and LLM: external providers;
@@ -32,15 +32,9 @@ Backend deterministic logic is authoritative for transactions, balances, limits,
 
 ## Delivery invariant
 
-Owner exception, 2026-10-29: while Jira is suspended, use
-`docs/agent/LOCAL_BACKLOG.md` as the active backlog and evidence ledger. Missing
-Jira access alone must not stop no-cost local development or guarded GitHub
-delivery. Follow the temporary workflow in that file, reconcile Jira when restored,
-and never claim an unread or unperformed Jira transition. GitHub review/CI, one
-active PR, security, deterministic financial authority and zero-additional-spend
-gates remain mandatory. Confluence readback is required except for the explicit
-owner deferral below. Prioritize a genuinely working POC;
-paid optional integrations stay disabled/unavailable, never fake successful.
+Use `docs/agent/LOCAL_BACKLOG.md` for permanent local tracking. Jira is retired.
+FIN keys are local. Do not poll Atlassian. Preserve CI, review, privacy,
+financial correctness, zero additional spending and truthful evidence.
 
 Owner release-first directive, 2026-11-23: Confluence maintenance is deferred
 until after release and deployment; unavailable Jira/Atlassian connections and
@@ -52,7 +46,8 @@ mandatory; this is not permission to skip failed tests or protection rules.
 
 There must never be more than one active agent-owned delivery PR.
 
-Never start the next Jira leaf-ticket from an unmerged branch. Always restore state from GitHub, CI, Jira, Confluence, and the repository before deciding what to do. Do not rely on previous conversation memory.
+Never start the next local leaf from an unmerged branch. Restore current state
+from GitHub, CI and the repository; never rely on chat memory.
 
 ## Required iteration order
 
@@ -64,9 +59,9 @@ Never start the next Jira leaf-ticket from an unmerged branch. Always restore st
 6. Recheck all review channels immediately before merge.
 7. Merge only when every merge-gate condition passes.
 8. Verify GitHub reports `merged = true`; record actual merge commit, `merged_at`, final head, CI, and review state.
-9. Update Jira and Confluence, then transition the leaf issue to Done.
+9. Record verified local completion and update the acceptance checklist.
 10. Close a parent only after all children are verified Done.
-11. Select the next unfinished leaf-ticket by Jira rank and branch from current `main`.
+11. Select the next unfinished leaf-ticket by local dependency order and branch from current `main`.
 
 ## Merge gate
 
@@ -74,7 +69,7 @@ The agent may merge only when all are true:
 
 - repository is `Marachert/FinancialAssistant.Host`;
 - branch starts with `codex/` and targets `main`;
-- Jira key matches branch and PR title;
+- local key matches branch and PR title;
 - PR is not draft and is mergeable;
 - all required checks succeeded on the current head;
 - no check is pending, cancelled, or unexpectedly skipped;
@@ -82,13 +77,13 @@ The agent may merge only when all are true:
 - no unresolved `CHANGES_REQUESTED` review exists;
 - no `blocked`, `do-not-merge`, or equivalent label exists;
 - all valid comments were answered with evidence;
-- diff remains within Jira scope;
+- diff remains within the local leaf scope;
 - no secrets, real financial data, generated binaries, or production configuration are included;
-- pre-merge Jira/Confluence evidence is current, or explicitly deferred under the owner release-first/local-tracking directive above.
+- pre-merge repository evidence is current; Confluence remains deferred.
 
 Never bypass branch protection, never force-push, and never push directly to `main`. After merge, re-read the PR; do not use the provisional merge SHA from an open PR.
 
-## Jira hierarchy
+## Local hierarchy
 
 When an issue has unfinished children, work the next leaf issue and do not implement the parent directly. Keep the parent In Progress until every child is Done and the parent Definition of Done is satisfied.
 
@@ -124,13 +119,10 @@ This workflow instruction does not change account billing settings.
 
 ## Completion
 
-Keep affected GitHub documentation and Confluence pages synchronized using
-`docs/agent/DOCUMENTATION_MAINTENANCE.md`. After each verified Jira leaf closure,
-publish the updated `docs/agent/POC_PROGRESS.md` snapshot/history through a guarded
-PR and report the percentage-point change and first-user readiness separately.
-Do not claim runtime acceptance from task percentage or synthetic CI alone.
-
-A task is complete only after the PR is actually merged, post-merge evidence is recorded, Jira is Done, parent status is evaluated, and the next unfinished leaf-ticket is identified or no work remains.
+Follow `docs/agent/DOCUMENTATION_MAINTENANCE.md`. After verified merge, record
+actual evidence, evaluate the parent, identify the next leaf and publish
+`docs/agent/POC_PROGRESS.md` changes through a guarded PR. Report the
+percentage-point delta separately from owner acceptance.
 
 
 ## Local Windows and PowerShell execution policy

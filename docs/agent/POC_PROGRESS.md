@@ -1,8 +1,35 @@
-# POC Readiness Progress
+# Pulso POC readiness
 
 Last updated: 2026-12-09
 
-## Current Snapshot
+## Linux and mobile web acceptance
+
+**0/10 verified scenarios (0%). First-user testing: Not Ready.** This measures
+evidence on the new target, not code reuse, effort remaining or a delivery date.
+Count one checked row per end-to-end scenario, only after independent merge
+verification and the specified runtime evidence. Each row contributes 10 points.
+Record a dated delta (including zero), PR and evidence on every local closure.
+Reopen a failed scenario and subtract its credit. Never count an implementation
+PR, mock, or the same scenario twice.
+
+- [ ] Linux: clean Compose deployment, HTTPS, healthy gateway, private stores.
+- [ ] PWA: install and reopen from Android and iPhone home screens in Ukrainian and English.
+- [ ] Access: register, return securely, sign out; another account cannot read the first.
+- [ ] Wallets: reconcile cash, debit and credit, without counting borrowed funds twice.
+- [ ] Capture: edit, discard or confirm a text draft; retry after restart without duplication.
+- [ ] Money: reconcile income, expense, transfer, loan, repayment and optional savings goals.
+- [ ] Assistant: review voice and photo drafts, ask follow-ups and see a reconciled chart.
+- [ ] Guidance: explain the daily allowance, discipline-led score and an optional reminder.
+- [ ] Offline: reconnect safely after entry and reconcile without leaks or duplicates.
+- [ ] Recovery: restore a backup and repeat the core journey on the owner's test deployment.
+
+## Historical Windows snapshot (frozen, not Pulso readiness)
+
+Last partial increment: [PR335](https://github.com/Marachert/FinancialAssistant.Host/pull/335)
+merged as `ad471a2a60193002659c17f40c956083c7293d01` at `2026-12-09T06:56:50Z`,
+head `9076b3c1f10be244e75847856848fb1e748a311b`. All five checks passed;
+2,171 tests across 27 projects, clear review. No installed acceptance or
+FIN-278 closure. The following earlier snapshots and priorities are archival.
 
 Latest verified partial delivery is [PR334](https://github.com/Marachert/FinancialAssistant.Host/pull/334):
 actual protected squash `8d14af667684527c03e590fe3141723f15d9d60e` at

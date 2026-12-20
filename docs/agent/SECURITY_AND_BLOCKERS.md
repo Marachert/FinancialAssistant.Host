@@ -61,12 +61,7 @@ or blindly retry an uncertain mutation. GitHub CI/review/security, deterministic
 financial authority, one active PR and protected merge remain mandatory. No paid
 fallback, extra spending, access-control bypass or test-result waiver is granted.
 
-Owner-approved exception, 2026-10-29: Jira-only inactivity suspension is not a
-development/delivery blocker while `LOCAL_BACKLOG.md` supplies temporary tracking.
-No access-control or license bypass is permitted. Keep all other access, privacy,
-review and financial-correctness gates. Paid optional functionality must use a
-legitimate free alternative or stay explicitly unavailable, not block independent
-POC work. No trial, provider activation, API-billed fallback or extra spending.
+Jira is retired. Use the repository queue without bypassing permissions or licensing. Keep all access, privacy, financial correctness and review gates. Paid integrations must stay disabled or use a legitimate free alternative.
 
 Owner clarification, 2026-10-09: the 40% pause threshold is revoked for Windows,
 Mac and future development. Continue within included subscription allowance until
@@ -77,13 +72,13 @@ spending is authorized; this does not change subscription/billing settings.
 
 Stop autonomous delivery and report a blocker when:
 
-- Jira requirements materially contradict repository architecture;
+- local requirements materially contradict repository architecture;
 - a security/privacy decision needs product-owner approval;
 - required credentials or permissions are missing;
 - branch protection cannot be satisfied;
 - CI infrastructure repeatedly fails for reasons unrelated to the change;
 - the requested work would expose or destroy production data;
-- Jira and GitHub show conflicting ownership of the active issue;
+- the local queue and GitHub show conflicting ownership of the active issue;
 - multiple agent-owned delivery PRs exist;
 - a reviewer explicitly requests that the PR not be merged;
 - a destructive migration lacks an approved rollback and validation plan.

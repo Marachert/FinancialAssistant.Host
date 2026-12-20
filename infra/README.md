@@ -8,9 +8,9 @@ repeatable infrastructure bootstrap tooling.
 - [Native component inventory](windows-native/README.md), package candidates and
   read-only consistency validation; not a release-approved installer manifest.
 
-- [Windows-native WPF installer target](../docs/architecture/windows-native-poc.md)
-  for Windows 11 and Server 2022/2025 without Docker/WSL; FIN-270 implementation
-  and installed-host acceptance remain open.
+- [Pulso Linux target](../docs/architecture/current-implementation.md). No
+  current stack qualifies as a complete deployment. The
+  [Windows WPF decision](../docs/architecture/windows-native-poc.md) is historical.
 
 - [Docker Compose local stack](docker-compose/README.md) for Elasticsearch,
   RabbitMQ, Redis, MinIO, Prometheus, and Grafana.

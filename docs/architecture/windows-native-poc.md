@@ -1,7 +1,9 @@
 # Windows-Native POC Deployment
 
 Decision date: 2026-09-15. User-approved change. Story: FIN-270; baseline: FIN-271.
-Status: **Approved target; component inventory delivered, installed runtime not accepted**.
+Historical status: **Approved target; component inventory delivered, installed runtime not accepted**.
+
+Superseded by [Pulso on Linux](current-implementation.md). The requirements below describe the previous Windows scope only.
 
 ## Decision
 

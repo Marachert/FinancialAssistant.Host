@@ -17,17 +17,15 @@ They own the full safety/merge policy; do not duplicate it or load unrelated ski
 3. Resume the single open agent PR or unfinished local branch before new work.
    Otherwise read the next leaf's hierarchy/dependencies, search duplicates and
    branch from verified current `main`.
-4. Follow the owner's current policy in `docs/agent/LOCAL_BACKLOG.md`: Confluence
-   is deferred until after release and deployment. Do not poll it or launch broad
-   audits. Skip unavailable Jira/Atlassian reads or timeouts and use approved cached
-   scope, recording deferred reconciliation. Never fabricate remote status or
-   blindly retry an uncertain write.
+4. Use `docs/agent/LOCAL_BACKLOG.md` for permanent tracking. Jira is retired;
+   Confluence is deferred until after release and deployment. Never repeat an
+   uncertain write blindly or invent external status.
 
 ## Deliver Efficiently
 
-Prioritize the first working Windows-native POC. Finish scoped prerequisites,
-then installation, first-admin/sign-in, confirmed operations and durable restart;
-do not expand prerequisites into unrelated refinements or infer installed acceptance.
+Prioritize Pulso on Linux with Docker Compose and a Ukrainian-first mobile PWA.
+Use the product brief and current acceptance scenarios. The Windows installation
+queue and Jira census are historical. Never infer readiness from a fixture.
 
 Prefer existing PowerShell helpers. Iterate with focused tests, then run the
 required risk-appropriate baseline on final code. Never overlap .NET/owned-fixture
