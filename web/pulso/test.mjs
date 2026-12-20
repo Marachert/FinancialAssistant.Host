@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { PNG } from 'pngjs';
+import { transform } from 'esbuild';
+import { webcrypto } from 'node:crypto';
 
 const output = file => readFile(new URL('./dist/' + file, import.meta.url));
 
@@ -22,4 +24,55 @@ test('Pulso installs as a standalone, Ukrainian-first web app', async () => {
     assert.ok(png.data.some((value, i) => i % 4 !== 3 && value > 200));
   }
   for (const file of ['app.js', 'app.css']) assert.ok((await output(file)).length);
+});
+
+test('access requires HTTPS, verified identity and matching session; errors are bounded', async () => {
+  const source = await readFile(new URL('./src/access.ts', import.meta.url), 'utf8');
+  const { code } = await transform(source, { loader: 'ts', format: 'esm' });
+  const { authenticate } = await import('data:text/javascript,' + encodeURIComponent(code));
+  const original = globalThis.fetch;
+  globalThis.crypto ??= webcrypto;
+  globalThis.location = new URL('http://localhost/');
+  const calls = [];
+  const responses = [];
+  const user = { userId: 'one', sessionId: 'session' };
+  const data = { tokenType: 'Bearer', accessToken: crypto.randomUUID(), refreshToken: crypto.randomUUID(),
+    accessTokenExpiresAtUtc: new Date(Date.now() + 60000).toISOString(), user };
+  const signIn = () => authenticate('sign-in', 'synthetic@example.test', crypto.randomUUID());
+  globalThis.fetch = async (path, options) => {
+    calls.push({ path, options });
+    return responses.shift();
+  };
+  try {
+    assert.equal(await signIn(), 'unavailable');
+    assert.equal(calls.length, 0);
+    globalThis.location = new URL('https://localhost/');
+    for (const [status, expected] of [[401, 'invalid'], [429, 'limited'], [500, 'unavailable']]) {
+      responses.push(new Response('private server diagnostics', { status }));
+      assert.equal(await signIn(), expected);
+    }
+    responses.push(Response.json({ ...data, accessTokenExpiresAtUtc: new Date(0).toISOString() }));
+    assert.equal(await signIn(), 'expired');
+    for (const other of [{ ...user, userId: 'two' }, { ...user, sessionId: 'other' }, null]) {
+      responses.push(Response.json(data), Response.json(other));
+      assert.equal(await signIn(), 'unavailable');
+    }
+    responses.push(Response.json(data), Response.json(user), new Response(null, { status: 503 }));
+    const session = await signIn();
+    assert.equal(typeof session, 'object');
+    assert.equal(await session.logout(), false);
+    const [login, me, logout] = calls.slice(-3);
+    assert.deepEqual([login.path, me.path, logout.path], ['/auth/v1/sign-in', '/auth/v1/me', '/auth/v1/logout']);
+    assert.equal(me.options.headers.get('Authorization'), 'Bearer ' + data.accessToken);
+    assert.equal(logout.options.headers.get('Authorization'), me.options.headers.get('Authorization'));
+    assert.deepEqual(JSON.parse(logout.options.body), {
+      refreshToken: data.refreshToken, client: JSON.parse(login.options.body).client
+    });
+    assert.ok(calls.every(({options: o}) => o.mode === 'same-origin' && o.redirect === 'error'
+      && o.cache === 'no-store' && o.credentials === 'omit'));
+    assert.equal(responses.length, 0);
+  } finally {
+    globalThis.fetch = original;
+    delete globalThis.location;
+  }
 });

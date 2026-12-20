@@ -108,6 +108,18 @@ try {
         throw 'Account/session continuity check failed.'
     }
     Write-Host 'Pulso: anonymous denial, registration, container recreation, session and new sign-in verified.'
+
+    # Run the PWA account client against the same edge without publishing another port.
+    $edge = Invoke-Stack ps -q edge
+    if ($edge -notmatch '^[a-f0-9]{12,64}$') { throw 'Expected a running edge container.' }
+    $web = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../web/pulso')).Path
+    & docker run --rm --network "container:$edge" --read-only --user node --cap-drop ALL `
+        --mount "type=bind,src=$web/src/access.ts,dst=/check/src/access.ts,readonly" `
+        --mount "type=bind,src=$web/access-check.mjs,dst=/check/access-check.mjs,readonly" `
+        --mount "type=bind,src=$ca,dst=/check/root.crt,readonly" `
+        --env NODE_EXTRA_CA_CERTS=/check/root.crt node:22-bookworm-slim `
+        node --experimental-strip-types --dns-result-order=ipv4first /check/access-check.mjs
+    if ($LASTEXITCODE -ne 0) { throw 'Pulso client session verification failed.' }
 }
 finally {
     try {

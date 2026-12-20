@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Bell, Camera, HandCoins, Mic, PiggyBank, Sparkles, X } from 'lucide-react';
+import { Account } from './account';
 import { paintPulse } from './pulse.js';
 import './app.css';
 
@@ -43,6 +44,25 @@ function App() {
     try { return localStorage.getItem('pulso.locale') === 'en' ? 'en' : 'uk'; }
     catch { return 'uk'; }
   });
+  const secure = location.protocol === 'https:';
+  const [demo, setDemo] = useState(!secure);
+  const t = copy[locale];
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    try { localStorage.setItem('pulso.locale', locale); } catch { /* Private browsing */ }
+  }, [locale]);
+
+  return <main>
+    <header>
+      <strong>Pulso {demo && <small>{t.demo}</small>}</strong>
+      {demo && secure && <button onClick={() => setDemo(false)}>{locale === 'uk' ? 'Увійти' : 'Sign in'}</button>}
+      <button aria-label={t.language} onClick={() => setLocale(locale === 'uk' ? 'en' : 'uk')}>{locale === 'uk' ? 'EN' : 'UA'}</button>
+    </header>
+    {demo ? <Demo locale={locale} /> : <Account locale={locale} openDemo={() => setDemo(true)} />}
+  </main>;
+}
+
+function Demo({ locale }: { locale: keyof typeof copy }) {
   const [mode, setMode] = useState(0);
   const [panel, setPanel] = useState<Panel>('alerts');
   const dialog = useRef<HTMLDialogElement>(null);
@@ -51,10 +71,6 @@ function App() {
   const money = new Intl.NumberFormat(locale === 'uk' ? 'uk-UA' : 'en-US',
     { style: 'currency', currency: 'UAH', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 });
 
-  useEffect(() => {
-    document.documentElement.lang = locale;
-    try { localStorage.setItem('pulso.locale', locale); } catch { /* Private browsing */ }
-  }, [locale]);
   useEffect(() => paintPulse(canvas.current!, sample.ratios), []);
 
   function show(key: Panel) {
@@ -62,11 +78,7 @@ function App() {
     if (!dialog.current?.open) dialog.current?.showModal();
   }
 
-  return <main>
-    <header>
-      <strong>Pulso <small>{t.demo}</small></strong>
-      <button aria-label={t.language} onClick={() => setLocale(locale === 'uk' ? 'en' : 'uk')}>{locale === 'uk' ? 'EN' : 'UA'}</button>
-    </header>
+  return <>
     <nav>
       <button onClick={() => show('savings')}><PiggyBank />{t.savings}</button>
       <button onClick={() => show('debts')}><HandCoins />{t.debts}</button>
@@ -94,7 +106,7 @@ function App() {
       <p>{panel === 'alerts' ? t.tip : t.details[panel]}</p>
       {panel !== 'wallet' && <button onClick={() => setPanel('wallet')}>{t.wallet}</button>}
     </dialog>
-  </main>;
+  </>;
 }
 
 createRoot(document.getElementById('root')!).render(<App />);

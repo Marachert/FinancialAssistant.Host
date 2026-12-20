@@ -36,6 +36,29 @@ dialog::backdrop { background:#02070dc9 }
 dialog button { color:#54ffda }
 h2 { font-size:20px; margin:0 }
 p { line-height:1.6 }
+.account { margin:auto 0; padding:16px 4px 40px; display:grid; gap:20px }
+.account img { justify-self:center; border-radius:20px }
+.switch { display:flex; border-bottom:1px solid #ffffff26 }
+.switch button { flex:1; color:#aabac8; border-bottom:2px solid transparent }
+.switch [aria-pressed=true] { color:#54ffda; border-color:currentColor; font-weight:600 }
+.account form { display:grid; grid-template-columns:minmax(0,1fr); gap:9px }
+.account label { font-size:14px; margin-top:6px }
+.account input { width:100%; height:50px; background:#101c26; border:1px solid #384957;
+  color:inherit; font:inherit; border-radius:8px; padding:0 14px }
+.account input:focus { outline:2px solid #54ffda; outline-offset:1px }
+.password { position:relative }
+.password input { padding-right:50px }
+.password button { position:absolute; right:3px; top:3px }
+.password svg { color:#b2cbd5 }
+.account small { line-height:1.5 }
+.account p { margin:0; color:#c1cfda }
+.account [role=alert] { color:#ffba9b; font-size:14px }
+.account .primary { background:#54ebcd; color:#05211e; min-height:50px; border-radius:8px; font-weight:650; margin-top:12px }
+.primary svg { color:inherit }
+.account button:disabled { opacity:0.65; cursor:wait }
+.connected { justify-items:center; text-align:center }
+.connected > svg { width:48px; height:48px }
+.connected h1 { font-size:24px; margin:0 }
 @media(max-width:360px) {
  main { padding-inline:12px }
  nav button { padding:0 8px; font-size:13px }
