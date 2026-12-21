@@ -64,6 +64,24 @@ public sealed class WalletPurchaseTests
     }
 
     [Fact]
+    public void CashAndDebitCannotSpendTheSameFundsTwiceButCreditCanGoNegative()
+    {
+        var order = Order();
+        var initial = WalletPurchaseService.Prepare("owner", order, At);
+        var other = initial with { WalletId = Guid.NewGuid() };
+        var wallet = new WalletPurchaseService.Wallet(order.WalletId, "UAH", "cash", "100.00");
+        WalletPurchaseService.EnsureBalance(wallet, [initial, other], 14.50m);
+        foreach (var kind in new[] { "cash", "debit" })
+        {
+            Assert.Throws<PurchaseBalanceException>(() =>
+                WalletPurchaseService.EnsureBalance(wallet with { Kind = kind }, [initial], 14.51m));
+        }
+        WalletPurchaseService.EnsureBalance(wallet with { Kind = "credit" }, [initial], 14.51m);
+        Assert.Throws<StorageUnavailableException>(() =>
+            WalletPurchaseService.EnsureBalance(wallet, [initial with { Currency = "USD" }], 1m));
+    }
+
+    [Fact]
     public async Task BothPrivateServicesMustVerifyTheSameSessionAndMatchingWallet()
     {
         var order = Order();
@@ -83,12 +101,16 @@ public sealed class WalletPurchaseTests
                 Content = path switch
                 {
                     "http://127.0.0.1:8080/auth/v1/me" => JsonContent.Create(new { userId = "owner" }),
-                    "http://127.0.0.1:8081/wallets/v1" => JsonContent.Create(new { items = new[] { new { id = order.WalletId, currency = "UAH" } } }),
+                    "http://127.0.0.1:8081/wallets/v1/openings" => JsonContent.Create(new
+                    {
+                        items = new[] { new { id = order.WalletId, currency = "UAH", kind = "cash", balance = "100.00" } }
+                    }),
                     _ => throw new InvalidOperationException()
                 }
             };
         }));
-        Task<string> Verify(WalletPurchase request) => WalletPurchaseService.VerifyWalletAsync(http, access, request, default);
+        async Task<string> Verify(WalletPurchase request) =>
+            (await WalletPurchaseService.VerifyWalletAsync(http, access, request, default)).Owner;
         Assert.Equal("owner", await Verify(order));
         Assert.Equal(2, calls.Count);
         await Assert.ThrowsAsync<PurchaseWalletUnavailableException>(() => Verify(order with { WalletId = Guid.NewGuid() }));

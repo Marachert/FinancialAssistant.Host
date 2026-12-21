@@ -39,7 +39,8 @@ function Start-Accounts {
         $size = curl @curlOptions --fail --output /dev/null --write-out '%{size_download}' "$origin/$asset"
         if ($LASTEXITCODE -ne 0 -or [long]$size -lt 100) { throw "Missing Pulso asset $asset." }
     }
-    foreach ($path in '/gateway/info','/identity/info','/health/ready','/auth/v1/providers/google/sign-in') {
+    foreach ($path in '/gateway/info','/identity/info','/health/ready','/auth/v1/providers/google/sign-in',
+        '/wallets/v1/openings','/purchases/v1/totals') {
         Get-Response $origin $path 404 | Out-Null
     }
     Write-Host 'Pulso: HTTPS shell, manifest, icons and internal route isolation verified.'
@@ -152,6 +153,34 @@ try {
         throw 'Purchase isolation failed.'
     }
     Write-Host 'Pulso: purchase confirmation, restart replay, conflict, wallet total and isolation verified.'
+
+    $purchase.confirmationId = [guid]::NewGuid()
+    $purchase.amount = '87.71'
+    Get-Response $origin $path 422 ($purchase | ConvertTo-Json -Compress) $again.accessToken | Out-Null
+    $preview = @{ currency = 'UAH'; amount = '87.71' } | ConvertTo-Json -Compress
+    $estimate = Get-Response $origin '/wallets/v1/expense-preview' 200 $preview $again.accessToken | ConvertFrom-Json
+    if ($estimate.state -cne 'insufficient' -or $estimate.balanceBefore -cne '87.70' -or $estimate.balanceAfter -cne '-0.01') {
+        throw 'Preview did not use the posted balance.'
+    }
+    $card = @{ id = [guid]::NewGuid(); name = 'Card'; kind = 'credit'; currency = 'UAH'; balance = '5.00'; creditLimit = '100' }
+    $added = Get-Response $origin '/wallets/v1' 201 ($card | ConvertTo-Json -Compress) $again.accessToken | ConvertFrom-Json
+    if ($added.totals[0].netBalance -cne '92.70') { throw 'Wallet creation lost the expense.' }
+    $purchase.walletId = $card.id
+    $purchase.confirmationId = [guid]::NewGuid()
+    $purchase.amount = '15.25'
+    Get-Response $origin $path 201 ($purchase | ConvertTo-Json -Compress) $again.accessToken | Out-Null
+    $select = @{ id = $card.id } | ConvertTo-Json -Compress
+    $selected = Get-Response $origin '/wallets/v1/default' 200 $select $again.accessToken | ConvertFrom-Json
+    $readback = Get-Response $origin '/wallets/v1' 200 '' $again.accessToken | ConvertFrom-Json
+    foreach ($book in $selected, $readback) {
+        $credit = $book.items | Where-Object kind -eq 'credit'
+        if ($book.defaultWalletId -ne $card.id.ToString() -or $credit.balance -cne '-10.25' -or
+            $credit.unusedCredit -cne '89.75' -or $book.totals[0].ownFunds -cne '87.70' -or
+            $book.totals[0].creditDebt -cne '10.25' -or $book.totals[0].netBalance -cne '77.45') {
+            throw 'Signed wallet balances did not reconcile.'
+        }
+    }
+    Write-Host 'Pulso: posted wallet balances, overdraft rejection, preview and credit debt verified.'
 
     # Run the PWA account client against the same edge without publishing another port.
     $edge = Invoke-Stack ps -q edge

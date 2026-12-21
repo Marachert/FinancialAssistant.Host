@@ -149,6 +149,30 @@ const selected = await back.session.wallets({ id: debit.id });
 if (selected.defaultWalletId !== debit.id || (await back.session.wallets()).defaultWalletId !== debit.id ||
     (await second.session.wallets()).items?.length !== 0) throw new Error('PWA wallet selection or privacy failed');
 console.log('Pulso: PWA wallets, credit, currencies, duplicate recovery and default selection verified.');
+// Two clients see the same available debit balance. Only one can spend it.
+const orders = [randomUUID(), randomUUID()].map(confirmationId => ({
+  confirmationId, walletId: debit.id, amount: debit.balance, currency: debit.currency,
+  categoryId: 'expense.food', date: new Date().toISOString().slice(0, 10)
+}));
+const submit = async order => {
+  const headers = new Headers(back.headers);
+  headers.set('Content-Type', 'application/json');
+  const response = await send(new URL('/purchases/v1', origin), {
+    method: 'POST', body: JSON.stringify(order), headers, redirect: 'error', signal: AbortSignal.timeout(12000)
+  });
+  return response.status;
+};
+const outcomes = await Promise.all(orders.map(submit));
+if (!outcomes.includes(201) || !outcomes.includes(422) || await submit(orders[outcomes.indexOf(201)]) !== 200) {
+  throw new Error('Concurrent debit purchase or exhausted-balance retry failed');
+}
+const posted = await back.session.wallets();
+if (posted.items?.find(item => item.id === debit.id)?.balance !== '0.00' ||
+    posted.totals.find(group => group.currency === 'UAH')?.netBalance !== '124.91' ||
+    posted.totals.find(group => group.currency === 'EUR')?.netBalance !== '15.20') {
+  throw new Error('Concurrent debit balance or currency isolation failed');
+}
+console.log('Pulso: concurrent debit confirmations and retry at zero balance verified.');
 await leave(second);
 if (await back.session.verify()) throw new Error('Returning account did not remain isolated');
 await leave(back);

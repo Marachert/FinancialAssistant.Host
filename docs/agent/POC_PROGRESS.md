@@ -60,6 +60,11 @@ FIN-9015 (2026-12-21): [PR350](https://github.com/Marachert/FinancialAssistant.H
 passed. Expense checks ownership and rejects changed retries. Private API and
 PWA confirmation still pending: 3/10 (30%), +0 percentage points.
 
+FIN-9016 (2026-12-21): [PR351](https://github.com/Marachert/FinancialAssistant.Host/pull/351) verified merged.
+[Linux HTTPS](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50849197888/job/156941423375)
+verified one purchase across container recreation, conflicting retry rejection
+and owner isolation. PWA confirmation still pending: 3/10 (30%), +0 percentage points.
+
 ## Linux and mobile web acceptance
 
 **3/10 verified scenarios (30%). First-user testing: Not Ready.** This measures
