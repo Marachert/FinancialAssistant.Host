@@ -35,7 +35,7 @@ try
         await using var connection = new NpgsqlConnection(settings.ConnectionString);
         await connection.OpenAsync();
         await using var grant = new NpgsqlCommand("""
-            GRANT SELECT, INSERT, UPDATE ON fa_wallet.records TO fa_wallet;
+            GRANT SELECT, INSERT, UPDATE, DELETE ON fa_wallet.records TO fa_wallet;
             GRANT SELECT ON fa_wallet.schema_versions, fa_wallet.encryption_keys TO fa_wallet;
             """, connection);
         await grant.ExecuteNonQueryAsync();
