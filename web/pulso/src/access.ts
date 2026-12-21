@@ -8,14 +8,34 @@ export type BankPreview = {
   accounts?: { currency: string; balance: string; creditLimit: string;
     entries: { time: number; description: string; amount: string }[] }[];
 };
+export type WalletDraft = {
+  id: string;
+  name: string;
+  kind: 'cash' | 'debit' | 'credit';
+  currency: string;
+  balance: string;
+  creditLimit?: string | null;
+};
+export type WalletBook = {
+  defaultWalletId: string | null;
+  items: (WalletDraft & { unusedCredit: string | null })[];
+  totals: { currency: string; ownFunds: string; creditDebt: string; netBalance: string }[];
+};
+export type WalletResult = WalletBook | 'invalid' | 'expired' | 'unavailable' | 'uncertain';
 export type Session = {
+  wallets: (change?: WalletDraft | { id: string }) => Promise<WalletResult>;
   bank: (action: BankAction) => Promise<BankPreview>;
   expires: number;
   verify: () => Promise<'expired' | 'unavailable' | null>;
   logout: () => Promise<boolean>;
 };
 
-async function request(path: Operation | 'me' | 'logout' | 'monobank', body?: object, access?: string) {
+const routes = {
+  register: '/auth/v1/register', 'sign-in': '/auth/v1/sign-in', me: '/auth/v1/me', logout: '/auth/v1/logout',
+  monobank: '/wallets/v1/monobank', wallets: '/wallets/v1', primary: '/wallets/v1/default'
+};
+
+async function request(path: keyof typeof routes, body?: object, access?: string) {
   if (location.protocol !== 'https:') throw new Error('HTTPS required');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
@@ -23,7 +43,7 @@ async function request(path: Operation | 'me' | 'logout' | 'monobank', body?: ob
     const headers = new Headers();
     if (body) headers.set('Content-Type', 'application/json');
     if (access) headers.set('Authorization', 'Bearer ' + access);
-    const response = await fetch(path === 'monobank' ? '/wallets/v1/monobank' : '/auth/v1/' + path, {
+    const response = await fetch(routes[path], {
       method: body ? 'POST' : 'GET', headers, body: JSON.stringify(body),
       redirect: 'error', credentials: 'omit', mode: 'same-origin', cache: 'no-store',
       signal: controller.signal
@@ -66,6 +86,23 @@ export async function authenticate(operation: Operation, email: string, password
     if (problem) return problem;
     return {
       expires, verify,
+      wallets: async change => {
+        if (expires <= Date.now()) return 'expired';
+        const creating = change && 'kind' in change;
+        try {
+          const route = change && !creating ? 'primary' : 'wallets';
+          let reply = await request(route, change, data.accessToken);
+          if (reply.status === 400) return 'invalid';
+          // A previous response can be lost after commit. Reconcile this same draft ID.
+          if (creating && reply.status === 409) reply = await request('wallets', undefined, data.accessToken);
+          if (reply.status === 401 || expires <= Date.now()) return 'expired';
+          const book: WalletBook = reply.data;
+          if ((reply.status === 200 || reply.status === 201) && Array.isArray(book?.items) &&
+              Array.isArray(book.totals) && (!change || (creating
+                ? book.items.some(item => item.id === change.id) : book.defaultWalletId === change.id))) return book;
+        } catch { /* Do not infer successful writes from network failures. */ }
+        return change ? 'uncertain' : 'unavailable';
+      },
       bank: async action => {
         try {
           const reply = await request('monobank', { action }, data.accessToken);

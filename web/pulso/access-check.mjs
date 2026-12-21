@@ -106,6 +106,25 @@ if (returned.defaultWalletId !== card.id || returned.items.length !== 2 || retur
   throw new Error('Wallet readback failed');
 }
 console.log('Pulso: wallet API amounts, default, duplicates, isolation, revocation and re-entry verified.');
+
+const debit = { id: randomUUID(), name: 'Debit', kind: 'debit', currency: 'UAH', balance: '10.09' };
+const euro = { ...cash, id: randomUUID(), currency: 'EUR', balance: '15.20' };
+if (await first.session.wallets() !== 'expired') throw new Error('Revoked wallet session');
+const created = await back.session.wallets(debit);
+const retried = await back.session.wallets(debit);
+if (created.items?.length !== 3 || retried.items?.length !== 3 || retried.defaultWalletId !== card.id) {
+  throw new Error('Wallet creation or duplicate recovery failed');
+}
+const mixed = await back.session.wallets(euro);
+const local = mixed.totals?.find(group => group.currency === 'UAH');
+if (mixed.totals?.length !== 2 || mixed.totals.find(group => group.currency === 'EUR')?.netBalance !== '15.20' ||
+    local?.ownFunds !== '160.10' || local.creditDebt !== '25.10' || local.netBalance !== '135.00') {
+  throw new Error('PWA wallet currency reconciliation failed');
+}
+const selected = await back.session.wallets({ id: debit.id });
+if (selected.defaultWalletId !== debit.id || (await back.session.wallets()).defaultWalletId !== debit.id ||
+    (await second.session.wallets()).items?.length !== 0) throw new Error('PWA wallet selection or privacy failed');
+console.log('Pulso: PWA wallets, credit, currencies, duplicate recovery and default selection verified.');
 await leave(second);
 if (await back.session.verify()) throw new Error('Returning account did not remain isolated');
 await leave(back);

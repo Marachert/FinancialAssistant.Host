@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowRight, Eye, EyeOff, LogOut, Play, Wallet } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Play } from 'lucide-react';
 import { authenticate, type Operation, type Problem, type Session } from './access';
-import { Composer } from './composer';
+import { Wallets } from './wallets';
 
 const labels = {
   uk: {
     'sign-in': 'Увійти', register: 'Створити акаунт', email: 'Електронна пошта', password: 'Пароль',
     rules: '12–128 символів, велика й мала літери, цифра та спеціальний знак.',
     demo: 'Відкрити демо', show: 'Показати пароль', hide: 'Приховати пароль',
-    logout: 'Вийти', pending: 'Зачекайте…', ready: 'Ви увійшли', wallets: 'Гаманці ще не підключено.',
+    pending: 'Зачекайте…',
     invalid: 'Перевірте пошту й пароль.', conflict: 'Не вдалося створити акаунт. Спробуйте увійти.',
     limited: 'Забагато спроб. Повторіть пізніше.', unavailable: 'Не вдалося перевірити вхід. Спробуйте ще раз.',
     expired: 'Сеанс завершено. Увійдіть знову.', localOnly: 'Ви вийшли на цьому пристрої. Сервер не підтвердив вихід.'
@@ -17,7 +17,7 @@ const labels = {
     'sign-in': 'Sign in', register: 'Create account', email: 'Email', password: 'Password',
     rules: '12–128 characters, including uppercase and lowercase letters, a number and a symbol.',
     demo: 'Open demo', show: 'Show password', hide: 'Hide password',
-    logout: 'Sign out', pending: 'Please wait…', ready: 'Signed in', wallets: 'Wallets are not connected yet.',
+    pending: 'Please wait…',
     invalid: 'Check your email and password.', conflict: 'Could not create the account. Try signing in.',
     limited: 'Too many attempts. Try again later.', unavailable: 'Could not verify sign-in. Please try again.',
     expired: 'Session ended. Sign in again.', localOnly: 'Signed out on this device. Server sign-out was not confirmed.'
@@ -103,15 +103,12 @@ export function Account({ locale, openDemo }: { locale: keyof typeof labels; ope
   }
 
   if (session && checking) return <section className="account connected" role="status">{t.pending}</section>;
-  if (session) return <>
-    <section className="account connected">
-      <Wallet aria-hidden="true" />
-      <h1>{t.ready}</h1>
-      <p>{t.wallets}</p>
-      <button onClick={logout}><LogOut />{t.logout}</button>
-    </section>
-    <Composer locale={locale} session={session} />
-  </>;
+  if (session) return <Wallets locale={locale} session={session} logout={logout}
+    onExpired={() => {
+      setSession(null);
+      setOperation('sign-in');
+      setProblem('expired');
+    }} />;
 
   return <section className="account">
     <img src="./icon-180.png" width="76" height="76" alt="" />

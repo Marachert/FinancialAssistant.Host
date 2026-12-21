@@ -61,9 +61,9 @@ p { line-height:1.6 }
 .switch [aria-pressed=true] { color:#54ffda; border-color:currentColor; font-weight:600 }
 .account form { display:grid; grid-template-columns:minmax(0,1fr); gap:9px }
 .account label { font-size:14px; margin-top:6px }
-.account input { width:100%; height:50px; background:#101c26; border:1px solid #384957;
+.account input,.wallet-editor input,.wallet-editor select { width:100%; min-width:0; height:50px; background:#101c26; border:1px solid #384957;
   color:inherit; font:inherit; border-radius:8px; padding:0 14px }
-.account input:focus { outline:2px solid #54ffda; outline-offset:1px }
+.account input:focus,.wallet-editor :is(input,select):focus { outline:2px solid #54ffda; outline-offset:1px }
 .password { position:relative }
 .password input { padding-right:50px }
 .password button { position:absolute; right:3px; top:3px }
@@ -71,12 +71,40 @@ p { line-height:1.6 }
 .account small { line-height:1.5 }
 .account p { margin:0; color:#c1cfda }
 .account [role=alert] { color:#ffba9b; font-size:14px }
-.account .primary { background:#54ebcd; color:#05211e; min-height:50px; border-radius:8px; font-weight:650; margin-top:12px }
+.primary { background:#54ebcd; color:#05211e; min-height:50px; border-radius:8px; font-weight:650; margin-top:12px }
 .primary svg { color:inherit }
 .account button:disabled { opacity:0.65; cursor:wait }
 .connected { justify-items:center; text-align:center }
-.connected > svg { width:48px; height:48px }
-.connected h1 { font-size:24px; margin:0 }
+.wallets { margin:14px 0 auto; padding-bottom:28px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+.wallets h1 { font-size:24px; margin:0 auto 0 0 }
+.wallets header { gap:2px; margin-bottom:12px }
+.wallets .primary { width:100% }
+.wallets [role=alert] { color:#ffbc9e; line-height:1.5; font-size:14px }
+.wallets button:disabled:not([aria-pressed=true]) { opacity:.55; cursor:default }
+.empty-wallet { text-align:center; padding:10svh 0 12px; color:#bfced8 }
+.empty-wallet svg { width:50px; height:50px }
+.currency-group { margin:22px 0 16px }
+.currency-group b { font-size:29px; margin:3px 0 16px; white-space:normal }
+.wallet-summary { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding-bottom:18px }
+.wallet-summary span:first-child { color:#75f1d7 }
+.wallet-summary span:last-child { color:#ffc47f }
+.currency-group small { display:block; margin:3px 0; line-height:1.4 }
+.wallet-row { display:grid; align-items:center; grid-template-columns:26px 1fr minmax(0,42%) 44px;
+  gap:5px; border-top:1px solid #ffffff20; padding:12px 0; font-size:15px }
+.wallet-row > svg { color:#92c6ff }
+.wallet-row > div { min-width:0 }
+.wallet-value { text-align:right; font-weight:600 }
+.wallet-row button svg { color:#97aeba }
+.wallet-row [aria-pressed=true] svg { color:#ffbe65; fill:currentColor }
+.wallet-editor { max-height:90dvh; overflow:auto; color-scheme:dark }
+.wallet-editor fieldset { margin:0; padding:0; border:none; min-width:0 }
+.wallet-editor fieldset,.wallet-editor label { display:grid; gap:12px; grid-template-columns:minmax(0,1fr) }
+.wallet-editor label { font-size:14px; color:#cfdce7; gap:6px }
+.wallet-editor input,.wallet-editor select { font-size:16px; color:white }
+.wallet-editor .primary { width:100%; margin-top:20px }
+.amount-fields { display:grid; grid-template-columns:minmax(0,1fr) 95px; gap:10px }
+.wallet-editor .switch { gap:4px }
+.wallet-editor .switch button { min-width:0; font-size:13px; overflow-wrap:anywhere }
 @media(max-width:360px) {
  main { padding-inline:12px }
  nav button { padding:0 8px; font-size:13px }

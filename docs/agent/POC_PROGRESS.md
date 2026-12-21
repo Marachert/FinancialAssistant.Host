@@ -33,6 +33,10 @@ pending: 2/10, +0 percentage points.
 FIN-9009 (2026-12-21): [PR344](https://github.com/Marachert/FinancialAssistant.Host/pull/344) verified merged.
 Wallet API verified, PWA setup and reconciliation pending: 2/10, +0 percentage points.
 
+FIN-9010 (2026-12-21): [PR345](https://github.com/Marachert/FinancialAssistant.Host/pull/345) verified merged.
+Single-input monobank preview tested with synthetic responses only. Live provider
+approval and wallet reconciliation pending: 2/10 (20%), +0 percentage points.
+
 ## Linux and mobile web acceptance
 
 **2/10 verified scenarios (20%). First-user testing: Not Ready.** This measures
