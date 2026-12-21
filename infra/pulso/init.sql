@@ -4,6 +4,8 @@
 \set migration_password `cat /run/secrets/migration`
 \set wallet_runtime_password `cat /run/secrets/wallet_runtime`
 \set wallet_migration_password `cat /run/secrets/wallet_migration`
+\set expense_runtime_password `cat /run/secrets/expense_runtime`
+\set expense_migration_password `cat /run/secrets/expense_migration`
 BEGIN;
 REVOKE ALL ON DATABASE pulso FROM PUBLIC;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
@@ -19,4 +21,10 @@ GRANT CONNECT ON DATABASE pulso TO fa_wallet, fa_wallet_migration;
 CREATE SCHEMA fa_wallet AUTHORIZATION fa_wallet_migration;
 REVOKE ALL ON SCHEMA fa_wallet FROM PUBLIC;
 GRANT USAGE ON SCHEMA fa_wallet TO fa_wallet;
+CREATE ROLE fa_expense LOGIN PASSWORD :'expense_runtime_password';
+CREATE ROLE fa_expense_migration LOGIN PASSWORD :'expense_migration_password';
+GRANT CONNECT ON DATABASE pulso TO fa_expense, fa_expense_migration;
+CREATE SCHEMA fa_expense AUTHORIZATION fa_expense_migration;
+REVOKE ALL ON SCHEMA fa_expense FROM PUBLIC;
+GRANT USAGE ON SCHEMA fa_expense TO fa_expense;
 COMMIT;

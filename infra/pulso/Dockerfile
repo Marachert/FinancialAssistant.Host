@@ -7,6 +7,12 @@ COPY backend/gateways/public-api-gateway/ backend/gateways/public-api-gateway/
 RUN dotnet publish backend/services/identity/FinancialAssistant.Identity.Api -c Release -o /out/identity -p:UseAppHost=false
 RUN dotnet publish backend/gateways/public-api-gateway/FinancialAssistant.PublicApiGateway -c Release -o /out/gateway -p:UseAppHost=false
 
+FROM build AS expense-build
+COPY backend/services/audit/FinancialAssistant.Audit.Contracts/ backend/services/audit/FinancialAssistant.Audit.Contracts/
+COPY backend/services/transaction-intake/FinancialAssistant.TransactionIntake.Contracts/ backend/services/transaction-intake/FinancialAssistant.TransactionIntake.Contracts/
+COPY backend/services/expense/ backend/services/expense/
+RUN dotnet publish backend/services/expense/FinancialAssistant.Expense.Api -c Release -o /out/expense -p:UseAppHost=false
+
 FROM build AS wallet-build
 COPY backend/services/wallet/ backend/services/wallet/
 RUN dotnet publish backend/services/wallet/FinancialAssistant.Wallet.Persistence.Integration -c Release -o /out/wallet -p:UseAppHost=false
@@ -27,6 +33,10 @@ ENTRYPOINT ["dotnet", "FinancialAssistant.Wallet.Persistence.Integration.dll"]
 FROM runtime AS wallet-api
 COPY --from=wallet-api-build /out/wallet-api .
 ENTRYPOINT ["dotnet", "FinancialAssistant.Wallet.Api.dll", "--environment", "Pulso"]
+
+FROM runtime AS expense
+COPY --from=expense-build /out/expense .
+ENTRYPOINT ["dotnet", "FinancialAssistant.Expense.Api.dll", "--environment", "Pulso"]
 
 FROM runtime AS identity
 COPY --from=build /out/identity .

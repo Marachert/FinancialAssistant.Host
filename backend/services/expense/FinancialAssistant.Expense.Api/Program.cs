@@ -1,3 +1,4 @@
+using FinancialAssistant.Expense.Api;
 using FinancialAssistant.Expense.Api.Endpoints;
 using FinancialAssistant.Expense.Api.Security;
 using FinancialAssistant.Expense.Application;
@@ -11,6 +12,12 @@ using Microsoft.OpenApi.Models;
 var builder = FinancialAssistantHost.CreateBuilder(args, "expense");
 
 builder.AddFinancialAssistantObservability();
+if (builder.Environment.IsEnvironment(PulsoSecrets.EnvironmentName))
+{
+    await PulsoPurchases.RunAsync(builder);
+    return;
+}
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {

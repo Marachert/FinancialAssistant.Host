@@ -19,19 +19,27 @@ Use a fresh disposable volume: init.sql does not upgrade existing volumes.
 Never remove an existing data volume to apply this bootstrap.
 
 PostgreSQL listens only on loopback within its network namespace. The separate
-Identity, wallet and one-shot migration containers share that namespace to
+Identity, Wallet, Expense and one-shot migration containers share that namespace to
 reuse the local persistence adapter without exposing the database. The gateway
-uses identity-api:8080 and wallet-api:8081 only on the private network.
+uses identity-api:8080, wallet-api:8081 and expense-api:8082 only on the private network.
 Bootstrap creates distinct roles; migrations run as schema owner. Runtime has
 no migration or bootstrap credentials. Keep the generated keys private and
 stable across restarts. Lost keys are not regenerated against existing storage.
 
-Only auth and wallet routes are active. Pulso requires explicit secrets and a
+Pulso requires explicit secrets and a
 validated schema before Identity serves traffic. Its /health/accounts probe
 tests storage; full service readiness still reports pending broker transport.
 Caddy serves the Ukrainian/English PWA and proxies only the five email
 account endpoints, three [wallet paths](../../backend/services/wallet/README.md)
-and the authenticated [monobank command](../../web/pulso/README.md).
+including the expense preview, the authenticated [monobank command](../../web/pulso/README.md)
+and `/purchases/v1`. Only POST with an explicit confirmation ID creates a purchase
+(201). An identical retry returns the same transaction (200); a changed amount
+with that ID conflicts (409). GET returns the owner's latest 50 active purchases
+and totals across all active purchases by wallet and currency. The test repeats
+confirmation after container recreation and checks another session cannot write
+to a foreign wallet or read its purchases. Expense has separate migration and
+runtime roles and keys. This checks persistence, not outbox delivery. Wallet
+balances and the PWA do not yet consume these totals.
 No internal service publishes a direct host port. The wallet API is Linux-only:
 the Windows inventory validator accounts for it separately and rejects it in
 the installer manifest.

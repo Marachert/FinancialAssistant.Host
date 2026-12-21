@@ -85,40 +85,55 @@ public sealed partial class WalletPurchaseService(ExpensePersistenceContext cont
         return new PurchaseResult(current, false);
     }
 
+    public async Task<IReadOnlyList<ExpenseRecord>> ListAsync(HttpClient client, AuthenticationHeaderValue access,
+        CancellationToken token)
+    {
+        var owner = await OwnerAsync(client, access, token);
+        var records = await new PostgresExpenseRecordStore(context)
+            .ListAsync(owner, DateOnly.MinValue, DateOnly.MaxValue, false, token);
+        return records.Where(record => record.WalletId.HasValue).ToArray();
+    }
+
     internal static async Task<string> VerifyWalletAsync(HttpClient client, AuthenticationHeaderValue access,
         WalletPurchase purchase, CancellationToken token)
+    {
+        var owner = await OwnerAsync(client, access, token);
+        var wallets = await GetAsync<WalletList>(client, access, "http://127.0.0.1:8081/wallets/v1", token);
+        if (wallets.Items is null || !wallets.Items.Any(w => w.Id == purchase.WalletId && w.Currency == purchase.Currency))
+        {
+            throw new PurchaseWalletUnavailableException();
+        }
+
+        return owner;
+    }
+
+    private static async Task<string> OwnerAsync(HttpClient client, AuthenticationHeaderValue access, CancellationToken token)
     {
         if (!string.Equals(access.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(access.Parameter))
         {
             throw new UnauthorizedAccessException();
         }
 
-        var identity = await GetAsync<Identity>("http://127.0.0.1:8080/auth/v1/me");
+        var identity = await GetAsync<Identity>(client, access, "http://127.0.0.1:8080/auth/v1/me", token);
         if (string.IsNullOrWhiteSpace(identity.UserId) || identity.UserId != identity.UserId.Trim())
         {
             throw new UnauthorizedAccessException();
         }
 
-        var wallets = await GetAsync<WalletList>("http://127.0.0.1:8081/wallets/v1");
-        if (wallets.Items is null || !wallets.Items.Any(w => w.Id == purchase.WalletId && w.Currency == purchase.Currency))
-        {
-            throw new PurchaseWalletUnavailableException();
-        }
-
         return identity.UserId;
+    }
 
-        async Task<T> GetAsync<T>(string path)
+    private static async Task<T> GetAsync<T>(HttpClient client, AuthenticationHeaderValue access, string path, CancellationToken token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Authorization = access;
+        using var response = await client.SendAsync(request, token);
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, path);
-            request.Headers.Authorization = access;
-            using var response = await client.SendAsync(request, token);
-            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-            {
-                throw new UnauthorizedAccessException();
-            }
-
-            response.EnsureSuccessStatusCode();
-            return await response.Content.ReadFromJsonAsync<T>(token) ?? throw new StorageUnavailableException();
+            throw new UnauthorizedAccessException();
         }
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<T>(token) ?? throw new StorageUnavailableException();
     }
 }

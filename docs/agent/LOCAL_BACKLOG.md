@@ -104,11 +104,15 @@ Never infer completion from the order or an old Windows checkpoint.
   `2026-12-21T09:31:20Z`, head `cfbfb2eb9ede417bdd4266d984d7ddefc197a435`.
   All five checks green after formatting fix, [2206 tests including 23 Expense](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50769622206/job/156668800131),
   exact-head re-review clear. Wallet attribution retained, no public write.
-- FIN-9015 (In Progress, codex/fin-9015-expense-confirmation, after FIN-9014):
-  Verify wallet ownership and implement
-  idempotent purchase confirmation through Expense. Check retries against
-  the original request, including after corrections, without duplicate writes.
-- Then wire the private Linux runtime and PWA and verify restart-safe readback;
+- FIN-9015 Verified Merged: [PR350](https://github.com/Marachert/FinancialAssistant.Host/pull/350)
+  actual `e39c7c5e49d91ab809f6f3826b73d90c896504ae`, GitHub merged_at
+  `2026-12-21T16:37:29Z`, head `1e13238108558795180ef0b6e0abf07653b32d3b`.
+  Five green checks, [2209 tests and private Linux checks](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50847181703/job/156934379565),
+  exact-head review clear. Internal confirmation and replay, including corrections.
+- FIN-9016 (In Progress, codex/fin-9016-expense-runtime, after FIN-9015):
+  Wire authenticated purchases and per-wallet readback into private Linux.
+  Verify owner isolation, conflicting retries and recovery after container recreation.
+- Then reconcile wallet balances and wire PWA confirmation and retry;
   follow the remaining user scenarios in POC_PROGRESS.md. First-user testing
   requires owner acceptance, not just a running process.
 
