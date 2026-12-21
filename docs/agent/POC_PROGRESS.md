@@ -83,6 +83,11 @@ retried in the same tab after Expense restarted. One transaction, original
 receipt and correct remaining balance: 4/10 (40%), +10 percentage points.
 Physical phone installation and first-user acceptance remain pending.
 
+FIN-9020 (2026-12-21): [PR355](https://github.com/Marachert/FinancialAssistant.Host/pull/355) verified merged.
+[2215 tests and Linux browser rerun](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50894386608/job/157103421520)
+passed. Income attribution survives revisions; posting still pending.
+4/10 (40%), +0 percentage points.
+
 ## Linux and mobile web acceptance
 
 **4/10 verified scenarios (40%). First-user testing: Not Ready.** This measures

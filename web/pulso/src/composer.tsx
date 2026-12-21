@@ -51,6 +51,7 @@ export function Composer({ locale, session, onWallet, wallets, onExpense }: {
   const [result, setResult] = useState<BankPreview>({ state: 'idle' });
   const [notice, setNotice] = useState<'unknown' | 'disconnected' | null>(null);
   const [busy, setBusy] = useState(false);
+  const [bankCommand, setBankCommand] = useState(false);
   const [choice, setChoice] = useState<BankMapping | null>(null);
   const [mapError, setMapError] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -112,7 +113,7 @@ export function Composer({ locale, session, onWallet, wallets, onExpense }: {
     if (action === 'forget' && next.state === 'idle') {
       modal.current?.close();
       setNotice('disconnected');
-    } else if (!automatic || next.state === 'approval') {
+    } else if (!automatic || (next.state === 'approval' && !document.querySelector('dialog[open]'))) {
       if (!modal.current?.open) modal.current?.showModal();
     }
   }
@@ -124,11 +125,12 @@ export function Composer({ locale, session, onWallet, wallets, onExpense }: {
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (busy) return;
     const text = input.current!.value;
-    const draft = walletIntent(text);
     const bank = bankIntent(text);
+    if (bank && busy) return;
+    const draft = walletIntent(text);
     input.current!.value = '';
+    setBankCommand(false);
     if (draft && onWallet) {
       setNotice(null);
       onWallet(draft);
@@ -159,8 +161,9 @@ export function Composer({ locale, session, onWallet, wallets, onExpense }: {
     <form className="composer" onSubmit={submit} autoComplete="off">
       <Landmark aria-hidden="true" />
       <input ref={input} aria-label="Pulso" maxLength={100}
-        placeholder={busy ? t.loading : onExpense ? t.expense : onWallet ? t.wallet : t.command} />
-      <button disabled={busy} aria-label={t.send} title={t.send}><ArrowUp /></button>
+        onChange={e => setBankCommand(!!bankIntent(e.target.value))}
+        placeholder={onExpense ? t.expense : onWallet ? t.wallet : busy ? t.loading : t.command} />
+      <button disabled={busy && bankCommand} aria-label={t.send} title={t.send}><ArrowUp /></button>
     </form>
     <dialog ref={modal} aria-labelledby="bank-title" onClose={() => setChoice(null)}>
       <header><h2 id="bank-title">monobank</h2>
