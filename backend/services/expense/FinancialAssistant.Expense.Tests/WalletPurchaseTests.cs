@@ -101,7 +101,7 @@ public sealed class WalletPurchaseTests
                 Content = path switch
                 {
                     "http://127.0.0.1:8080/auth/v1/me" => JsonContent.Create(new { userId = "owner" }),
-                    "http://127.0.0.1:8081/wallets/v1/openings" => JsonContent.Create(new
+                    "http://127.0.0.1:8081/wallets/v1/funded" => JsonContent.Create(new
                     {
                         items = new[] { new { id = order.WalletId, currency = "UAH", kind = "cash", balance = "100.00" } }
                     }),

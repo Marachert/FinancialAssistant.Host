@@ -6,6 +6,8 @@
 \set wallet_migration_password `cat /run/secrets/wallet_migration`
 \set expense_runtime_password `cat /run/secrets/expense_runtime`
 \set expense_migration_password `cat /run/secrets/expense_migration`
+\set income_runtime_password `cat /run/secrets/income_runtime`
+\set income_migration_password `cat /run/secrets/income_migration`
 BEGIN;
 REVOKE ALL ON DATABASE pulso FROM PUBLIC;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
@@ -27,4 +29,10 @@ GRANT CONNECT ON DATABASE pulso TO fa_expense, fa_expense_migration;
 CREATE SCHEMA fa_expense AUTHORIZATION fa_expense_migration;
 REVOKE ALL ON SCHEMA fa_expense FROM PUBLIC;
 GRANT USAGE ON SCHEMA fa_expense TO fa_expense;
+CREATE ROLE fa_income LOGIN PASSWORD :'income_runtime_password';
+CREATE ROLE fa_income_migration LOGIN PASSWORD :'income_migration_password';
+GRANT CONNECT ON DATABASE pulso TO fa_income, fa_income_migration;
+CREATE SCHEMA fa_income AUTHORIZATION fa_income_migration;
+REVOKE ALL ON SCHEMA fa_income FROM PUBLIC;
+GRANT USAGE ON SCHEMA fa_income TO fa_income;
 COMMIT;

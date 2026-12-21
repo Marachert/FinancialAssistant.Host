@@ -131,19 +131,23 @@ Never infer completion from the order or an old Windows checkpoint.
   exact-head review clear. Capture verified, Money remains open.
 - FIN-9020 Verified Merged: [PR355](https://github.com/Marachert/FinancialAssistant.Host/pull/355)
   actual `fd2360462dce10ec1c5c675188f665d5652c0388`, GitHub merged_at
+  `2026-12-21T20:55:51Z`, head `b2f2575dcb50c0d4649874b2fecc1f3868422413`.
+  Five green checks, [2215 tests and Linux browser retry](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50894386608/job/157103421520),
+  exact-head review clear. First run stopped before restart; rerun passed.
 - FIN-9021 Verified Merged: [PR356](https://github.com/Marachert/FinancialAssistant.Host/pull/356)
   actual `20a4017a72285a6ed7d0b63c1bde0e0e53372976`, GitHub merged_at
   `2026-12-21T21:04:56Z`, head `2afcf03a23b115dc14251c7ee655ddcf5df30b95`.
   Five green checks, [2215 tests and delayed bank preview](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50897634532/job/157109675984),
   exact-head review clear. Local capture stays responsive during preview.
-- FIN-9022 (In Progress, codex/fin-9022-income-confirmation, after FIN-9021):
-  Verify the same session, wallet and currency for income and purchases.
-  Confirm income once, writing the record, original receipt and outbox atomically.
-- Next: integrate private Linux income, reconcile signed balances and enable
-  reviewed PWA income.
-  preview and capture ordering in the browser and report safe failure stages.
-- Next: verify wallet ownership and idempotent income confirmation, then
-  integrate Linux, reconcile signed balances and enable reviewed PWA income.
+- FIN-9022 Verified Merged: [PR357](https://github.com/Marachert/FinancialAssistant.Host/pull/357)
+  actual `6e0e957414f1788fd85dc7ab70b9eb48855da959`, GitHub merged_at
+  `2026-12-21T21:19:06Z`, head `bf16641cec431142039df0899ea9994456160f27`.
+  Five green checks, [2219 tests and Linux browser restart](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50900121881/job/157118153359),
+  exact-head review clear. Income confirmation logic and shared wallet checks.
+- FIN-9023 (In Progress, codex/fin-9023-linux-income, after FIN-9022):
+  Connect authenticated income on private Linux, verify isolated restart replay,
+  reconcile wallet balances and allow spending confirmed funds.
+- Next: enable reviewed PWA income with explicit confirmation and retry.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing

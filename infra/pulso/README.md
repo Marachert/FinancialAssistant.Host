@@ -31,9 +31,10 @@ Use a fresh disposable volume: init.sql does not upgrade existing volumes.
 Never remove an existing data volume to apply this bootstrap.
 
 PostgreSQL listens only on loopback within its network namespace. The separate
-Identity, Wallet, Expense and one-shot migration containers share that namespace to
+Identity, Wallet, Expense, Income and migration containers share that namespace to
 reuse the local persistence adapter without exposing the database. The gateway
-uses identity-api:8080, wallet-api:8081 and expense-api:8082 only on the private network.
+uses identity-api:8080, wallet-api:8081, expense-api:8082 and income-api:8083
+only on the private network.
 Bootstrap creates distinct roles; migrations run as schema owner. Runtime has
 no migration or bootstrap credentials. Keep the generated keys private and
 stable across restarts. Lost keys are not regenerated against existing storage.
@@ -44,15 +45,17 @@ tests storage; full service readiness still reports pending broker transport.
 Caddy serves the Ukrainian/English PWA and proxies only the five email
 account endpoints, three [wallet paths](../../backend/services/wallet/README.md)
 including the expense preview, the authenticated [monobank command](../../web/pulso/README.md)
-and `/purchases/v1`. Only POST with an explicit confirmation ID creates a purchase
+and `/purchases/v1` and `/incomes/v1`. POST requires a confirmation ID to create a record
 (201). An identical retry returns the same transaction (200); a changed amount
-with that ID conflicts (409). GET returns the owner's latest 50 active purchases
-and totals across all active purchases by wallet and currency. The test repeats
+with that ID conflicts (409). GET returns the owner's latest 50 active records
+and totals across all active records by wallet and currency. The test repeats
 confirmation after container recreation and checks another session cannot write
-to a foreign wallet or read its purchases. Expense has separate migration and
+to a foreign wallet or read its history. Expense and Income have separate migration and
 runtime roles and keys. This checks persistence, not outbox delivery. Wallet
-balances and previews use active purchase totals. The restart check also
-covers cash shortfall and a signed credit balance. The PWA client test drops
+balances and previews add confirmed income and subtract purchases. The restart check also
+covers spending the exact available amount, cash shortfall and a signed credit
+balance. Test batches wait for fresh 60-second Identity windows because they
+share one loopback address. The PWA client test drops
 a receipt after commit and retries the same confirmation before reading back.
 No internal service publishes a direct host port. The wallet API is Linux-only:
 the Windows inventory validator accounts for it separately and rejects it in

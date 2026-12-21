@@ -112,7 +112,8 @@ public sealed partial class WalletPurchaseService(ExpensePersistenceContext cont
     internal static async Task<(string Owner, WalletOpening Opening)> VerifyWalletAsync(HttpClient client, AuthenticationHeaderValue access,
         WalletPurchase purchase, CancellationToken token)
     {
-        var (owner, opening) = await WalletSession.FindAsync(client, access, purchase.WalletId, purchase.Currency, token);
+        var (owner, opening) = await WalletSession.FindAsync(client, access, purchase.WalletId, purchase.Currency, token,
+            includeIncome: true);
         return (owner, opening ?? throw new PurchaseWalletUnavailableException());
     }
 }
