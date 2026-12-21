@@ -153,6 +153,11 @@ public sealed partial class ExpenseManagementService : IExpenseManagementService
                     throw new ExpenseRecordNotEditableException(current.Status);
                 }
 
+                if (current.WalletId.HasValue && current.Currency != values.Currency)
+                {
+                    throw new ArgumentException("The expense currency must match the wallet.", nameof(request));
+                }
+
                 return current with
                 {
                     Amount = values.Amount,
@@ -384,7 +389,7 @@ public sealed partial class ExpenseManagementService : IExpenseManagementService
             record.Date,
             record.ConfirmedAtUtc,
             record.UpdatedAtUtc,
-            record.Revision);
+            record.Revision) { WalletId = record.WalletId };
 
     [GeneratedRegex(@"^expense\.[a-z0-9]+(?:-[a-z0-9]+)*$", RegexOptions.CultureInvariant)]
     private static partial Regex ExpenseCategoryPattern();

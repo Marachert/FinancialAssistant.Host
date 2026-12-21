@@ -25,4 +25,15 @@ public sealed record ExpenseRecord(
     string Status = ExpenseRecordStatuses.Active,
     long Revision = 0,
     DateTimeOffset? UpdatedAtUtc = null,
-    string Origin = ExpenseRecordOrigins.ConfirmedTransaction);
+    string Origin = ExpenseRecordOrigins.ConfirmedTransaction)
+{
+    public Guid? WalletId { get; init; }
+
+    public void ValidateWalletReplacement(ExpenseRecord replacement)
+    {
+        if (replacement.WalletId != WalletId || (WalletId.HasValue && replacement.Currency != Currency))
+        {
+            throw new ArgumentException("Wallet identity and its currency cannot be changed.", nameof(replacement));
+        }
+    }
+}
