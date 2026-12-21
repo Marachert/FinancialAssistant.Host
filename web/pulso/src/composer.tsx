@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowUp, ExternalLink, Landmark, RefreshCw, Unlink, X } from 'lucide-react';
-import type { BankAction, BankPreview, Session } from './access';
+import type { BankAction, BankMapping, BankPreview, Session, WalletBook } from './access';
 import { bankIntent, walletIntent } from './intent.js';
 
 const labels = {
@@ -15,6 +15,9 @@ const labels = {
     demo: 'Демо · вигадані дані', partial: 'Показано не всі рахунки.',
     recent: 'Останні операції · 7 днів', balance: 'Баланс банку', limit: 'Кредитний ліміт',
     empty: 'Немає рахунків для перегляду.', loading: 'Перевіряємо…', preview: 'Перегляд · не додано до бюджету',
+    choose: 'Виберіть картку', map: 'Підтвердити прив’язку', unmap: 'Відв’язати картку',
+    linked: 'Прив’язано', noCard: 'Немає вільної картки в цій валюті.',
+    mapFailed: 'Не вдалося підтвердити прив’язку. Оновіть дані.',
     unknown: 'Команду не розпізнано. Спробуйте «Підключити monobank».'
   },
   en: {
@@ -28,11 +31,15 @@ const labels = {
     demo: 'Demo · sample data', partial: 'Some accounts are not shown.',
     recent: 'Latest transactions · 7 days', balance: 'Bank balance', limit: 'Credit limit',
     empty: 'No accounts available.', loading: 'Checking…', preview: 'Preview · not added to your budget',
+    choose: 'Choose a card', map: 'Confirm link', unmap: 'Unlink card',
+    linked: 'Linked', noCard: 'No available card in this currency.',
+    mapFailed: 'Could not confirm the link. Refresh the preview.',
     unknown: 'Command not recognised. Try “Connect monobank”.'
   }
 };
 
-export function Composer({ locale, session, onWallet }: {
+export function Composer({ locale, session, onWallet, wallets }: {
+  wallets?: WalletBook['items'];
   locale: keyof typeof labels;
   session?: Session;
   onWallet?: (draft: NonNullable<ReturnType<typeof walletIntent>>) => void;
@@ -41,11 +48,54 @@ export function Composer({ locale, session, onWallet }: {
   const [result, setResult] = useState<BankPreview>({ state: 'idle' });
   const [notice, setNotice] = useState<'unknown' | 'disconnected' | null>(null);
   const [busy, setBusy] = useState(false);
+  const [choice, setChoice] = useState<BankMapping | null>(null);
+  const [mapError, setMapError] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const modal = useRef<HTMLDialogElement>(null);
   const version = useRef(0);
 
+  async function mapCard(command: BankMapping) {
+    if (!session || busy) return;
+    const current = ++version.current;
+    setBusy(true);
+    const response = await session.bank(command);
+    if (current !== version.current) return;
+    setBusy(false);
+    setChoice(null);
+    if (response.state !== 'mapped') {
+      setMapError(true);
+      return;
+    }
+    setResult({ ...result, accounts: result.accounts?.map(account =>
+      account.reference === command.reference
+        ? { ...account, walletId: command.action === 'map' ? command.walletId : null }
+        : account) });
+  }
+
+  function association(reference: string, currency: string, walletId?: string | null) {
+    if (!session || !wallets || mapError) return null;
+    if (walletId) return <div className="mapping">
+      <span>{t.linked}: {wallets.find(item => item.id === walletId)?.name ?? currency}</span>
+      <button disabled={busy} onClick={() => mapCard({ action: 'unmap', reference, walletId })}>
+        <Unlink />{t.unmap}</button>
+    </div>;
+    const candidates = wallets.filter(item => item.currency === currency && item.kind !== 'cash' &&
+      !result.reservedWalletIds?.includes(item.id) && !result.accounts?.some(other => other.walletId === item.id));
+    if (!candidates.length) return <small>{t.noCard}</small>;
+    const selected = choice?.reference === reference && candidates.some(item => item.id === choice.walletId);
+    return <div className="mapping">
+      <select aria-label={t.choose} value={selected ? choice.walletId : ''} disabled={busy}
+        onChange={e => setChoice({ action: 'map', reference, walletId: e.target.value })}>
+        <option value="">{t.choose}</option>
+        {candidates.map(item => <option key={item.id} value={item.id}>{item.name} · {item.balance} {currency}</option>)}
+      </select>
+      {selected && <button disabled={busy} onClick={() => mapCard(choice)}>{t.map}</button>}
+    </div>;
+  }
+
   async function run(action: BankAction, automatic = false) {
+    setChoice(null);
+    setMapError(false);
     const current = ++version.current;
     setBusy(true);
     setNotice(null);
@@ -102,7 +152,7 @@ export function Composer({ locale, session, onWallet }: {
       <input ref={input} aria-label="Pulso" maxLength={100} placeholder={busy ? t.loading : onWallet ? t.wallet : t.command} />
       <button disabled={busy} aria-label={t.send} title={t.send}><ArrowUp /></button>
     </form>
-    <dialog ref={modal} aria-labelledby="bank-title">
+    <dialog ref={modal} aria-labelledby="bank-title" onClose={() => setChoice(null)}>
       <header><h2 id="bank-title">monobank</h2>
         <button aria-label={t.close} onClick={() => modal.current?.close()}><X /></button>
       </header>
@@ -116,10 +166,11 @@ export function Composer({ locale, session, onWallet }: {
         <small>{session ? t.preview : t.demo}</small>
         {result.partial && <p>{t.partial}</p>}
         {!result.accounts?.length && <p>{t.empty}</p>}
-        {result.accounts?.map((account, index) => <section key={index}>
+        {result.accounts?.map((account, index) => <section key={account.reference ?? index}>
           <small>{t.balance} · {index + 1}</small>
           <b>{account.balance} {account.currency}</b>
           <p>{t.limit}: {account.creditLimit} {account.currency}</p>
+          {account.reference && association(account.reference, account.currency, account.walletId)}
           {account.entries.length > 0 && <small>{t.recent}</small>}
           {account.entries.map((row, i) => <div className="movement" key={i}>
             <span>{row.description}<small>{new Date(row.time * 1000).toLocaleDateString(locale)}</small></span>
@@ -127,6 +178,7 @@ export function Composer({ locale, session, onWallet }: {
           </div>)}
         </section>)}
       </>}
+      {mapError && <p role="alert">{t.mapFailed}</p>}
       {(result.state === 'failed' || result.state === 'expired' || result.state === 'disabled') &&
         <p role="alert">{t[result.state]}</p>}
       {session && (hasLink || result.state === 'failed') && <>

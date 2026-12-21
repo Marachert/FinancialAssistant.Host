@@ -9,8 +9,9 @@ using System.Text.RegularExpressions;
 namespace FinancialAssistant.Wallet.Infrastructure;
 
 public sealed record BankPreview(string State, string? ApprovalUrl = null, IReadOnlyList<BankAccount>? Accounts = null,
-    bool Partial = false);
-public sealed record BankAccount(string Currency, string Balance, string CreditLimit, IReadOnlyList<BankEntry> Entries);
+    bool Partial = false, IReadOnlyList<Guid>? ReservedWalletIds = null);
+public sealed record BankAccount(string Currency, string Balance, string CreditLimit, IReadOnlyList<BankEntry> Entries,
+    string Reference, Guid? WalletId = null);
 public sealed record BankEntry(long Time, string Description, string Amount);
 
 public sealed partial class MonobankProvider(HttpClient client, string keyId, ECDsa signer, TimeProvider clock)
@@ -101,7 +102,9 @@ public sealed partial class MonobankProvider(HttpClient client, string keyId, EC
                 .OrderByDescending(row => row.Time).Take(5)
                 .Select(row => new BankEntry(row.Time, row.Description is { Length: > 90 } text
                     ? text[..90] : row.Description ?? "", Money(row.Amount))).ToArray();
-            output.Add(new BankAccount(currency, Money(account.Balance), Money(account.CreditLimit), posted));
+            // A different grant or currency must not inherit a previous account association.
+            var reference = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{id}:{account.Id}:{currency}")));
+            output.Add(new BankAccount(currency, Money(account.Balance), Money(account.CreditLimit), posted, reference));
         }
 
         return new BankPreview("ready", Accounts: output, Partial: partial);

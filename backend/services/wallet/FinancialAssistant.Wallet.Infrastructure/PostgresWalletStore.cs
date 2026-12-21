@@ -28,14 +28,20 @@ public sealed class PostgresWalletStore
     public Task<PersonalWallets> SetDefaultAsync(string owner, Guid id, CancellationToken token = default) =>
         RunAsync(owner, wallets => wallets.SetDefault(id), token);
 
+    internal static async Task<(PersonalWallets Wallets, DurableRecord? Record)> ReadLockedAsync(
+        OwnedRecordTransaction transaction, string owner)
+    {
+        var record = await transaction.GetAsync(Bucket, owner, Record);
+        return (record is null ? new PersonalWallets(owner) : WalletCodec.Decode(owner, record), record);
+    }
+
     // Keep the default and its wallets in one encrypted, revision-checked record.
     private Task<PersonalWallets> RunAsync(string owner, Action<PersonalWallets>? change, CancellationToken token)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(owner);
         return store.ExecuteAsync<PersonalWallets>([owner], async (transaction, _) =>
         {
-            var record = await transaction.GetAsync(Bucket, owner, Record);
-            var wallets = record is null ? new PersonalWallets(owner) : WalletCodec.Decode(owner, record);
+            var (wallets, record) = await ReadLockedAsync(transaction, owner);
             if (change is null)
             {
                 return wallets;

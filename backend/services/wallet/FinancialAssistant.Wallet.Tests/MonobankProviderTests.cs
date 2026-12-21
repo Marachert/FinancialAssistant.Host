@@ -65,6 +65,34 @@ public sealed class MonobankProviderTests
     }
 
     [Fact]
+    public async Task AccountReferencesAreScopedToConsentAccountAndCurrency()
+    {
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var accountId = "test-account";
+        var currency = 980;
+        using var client = new HttpClient(new Stub(request => request.RequestUri!.AbsolutePath == "/personal/client-info"
+            ? Json(new { accounts = new[] { new { id = accountId, currencyCode = currency, balance = 0, creditLimit = 0 } } })
+            : Json(Array.Empty<object>())));
+        var provider = new MonobankProvider(client, "test", signer, TimeProvider.System);
+        async Task<string> Read(string consent)
+        {
+            var preview = await provider.PreviewAsync(consent, default);
+            Assert.DoesNotContain(accountId, JsonSerializer.Serialize(preview));
+            Assert.DoesNotContain(consent, JsonSerializer.Serialize(preview));
+            return Assert.Single(preview.Accounts!).Reference;
+        }
+
+        var original = await Read("first-grant");
+        Assert.Equal(original, await Read("first-grant"));
+        Assert.NotEqual(original, await Read("new-grant"));
+        currency = 978;
+        Assert.NotEqual(original, await Read("first-grant"));
+        currency = 980;
+        accountId = "another-account";
+        Assert.NotEqual(original, await Read("first-grant"));
+    }
+
+    [Fact]
     public async Task RejectsForeignApprovalUrlsAndNeverRequestsStatementsBeforeApproval()
     {
         using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);

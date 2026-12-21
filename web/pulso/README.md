@@ -58,6 +58,12 @@ A verified session refreshes the read-only preview on foreground or manual
 refresh. Up to five accounts (UAH, USD, EUR, GBP) and five latest posted
 entries per account from the last seven days are shown; this is not an
 exhaustive statement or background sync. The displayed bank balance and
-limit are distinct, never summed or posted into the budget. No bank response
-is persisted except the owner-scoped encrypted consent reference. Disconnect
-removes that reference from Pulso; revoke bank access separately in monobank.
+limit are distinct, never summed or posted into the budget.
+
+Choose an existing personal debit or credit card in the same currency and
+confirm the link. One wallet can match one account. Unlink before changing
+cards. Linking never copies a balance, imports transactions or changes the
+default. Only the consent reference, opaque account references, currency,
+preview presence and chosen wallet IDs are stored encrypted per owner.
+Disconnect removes these associations and references from Pulso, including
+links outside a partial preview. Revoke access separately in monobank.
