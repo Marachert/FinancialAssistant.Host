@@ -75,6 +75,13 @@ await walletRequest(null, 401, { action: 'connect' }, '/monobank');
 const bank = await walletRequest(first, 200, { action: 'connect' }, '/monobank');
 if (bank.state !== 'disabled' || bank.approvalUrl) throw new Error('Test stack must not contact a bank');
 await walletRequest(first, 400, { action: 'connect', ownerId: 'other' }, '/monobank');
+const mapping = { action: 'map', reference: 'A'.repeat(64), walletId: card.id };
+await walletRequest(null, 401, mapping, '/monobank');
+await walletRequest(first, 400, { ...mapping, action: 'preview' }, '/monobank');
+await walletRequest(first, 400, { ...mapping, reference: 'unknown' }, '/monobank');
+if ((await walletRequest(first, 200, mapping, '/monobank')).state !== 'disabled') {
+  throw new Error('Bank mapping must be disabled on the test stack');
+}
 await walletRequest(first, 400, { ...cash, ownerId: second.identity.userId });
 await walletRequest(first, 400, { ...cash, balance: '0.001' });
 const opened = await walletRequest(first, 201, cash);

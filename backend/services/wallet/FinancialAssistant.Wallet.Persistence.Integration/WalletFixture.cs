@@ -80,6 +80,12 @@ try
         return 5;
     }
 
+    if (!await SyntheticBank.CheckAsync(storage, owner, other, cash, card, args[0] == "verify") ||
+        (await wallets.ReadAsync(owner)).Totals().Single() != first.Totals().Single())
+    {
+        return 6;
+    }
+
     Console.WriteLine("Pulso wallet fixture passed: " + args[0]);
     return 0;
 }

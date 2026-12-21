@@ -39,3 +39,12 @@ checks the access token, and the wallet service checks active session state.
 
 Invalid input returns 400. Missing or revoked access returns 401. Temporary
 dependency failures return 503. Use only synthetic accounts on the private stack.
+
+POST /wallets/v1/monobank accepts connect, preview and forget actions.
+An enabled preview returns an opaque reference for each account and an
+optional walletId. Send action map or unmap with that reference and walletId.
+The association is local to Pulso, not a bank operation. Only cards belonging
+to this owner in the matching currency are eligible. The account must be in
+the last recorded preview for this consent. Hidden links remain reserved on
+partial previews. Refresh after a 409; disconnect to remove all links.
+The disabled stack never contacts the provider. No balances are mutated.

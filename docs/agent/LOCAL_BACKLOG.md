@@ -81,12 +81,18 @@ Never infer completion from the order or an old Windows checkpoint.
   Consent expiry finding fixed and resolved, latest review clear. Edge verified
   composer, consent, read-only preview, revocation and reconnect with synthetic
   responses. No live bank access, enrollment, spending or automatic posting.
-- FIN-9011 (In Progress, codex/fin-9011-wallet-setup, after FIN-9010):
-  Signed-in PWA wallet setup and default selection. Confirm editable cash,
-  debit and credit drafts; read server totals by currency, retry safely and
-  verify owner isolation and re-entry. No bank posting or inferred rates.
-- Then add confirmed bank mapping, cross-account and restart checks, then
-  the first confirmed expense;
+- FIN-9011 Verified Merged: [PR346](https://github.com/Marachert/FinancialAssistant.Host/pull/346)
+  actual `3f92ea1ff2e5c82fae772edd4be23ed243447fb8`, GitHub merged_at
+  `2026-12-21T08:45:06Z`, head `82532805744fc7fff46630a1956a2dc17096d54c`.
+  All five checks green, 2195 tests across 28 projects, review clear.
+  [Linux HTTPS client and restart](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50762077158/job/156643693400)
+  verified currency and credit reconciliation, duplicate recovery, default and
+  isolation. Local npm, privacy, changed links and synthetic Edge flows passed.
+- FIN-9012 (In Progress, codex/fin-9012-bank-mapping, after FIN-9011):
+  Confirm one-to-one associations between previewed monobank accounts and
+  existing same-currency personal cards. Verify isolation, disconnect and
+  restart on synthetic data. No live banking, balance changes or postings.
+- Then add the first confirmed expense;
   follow the remaining user scenarios in POC_PROGRESS.md. First-user testing
   requires owner acceptance, not just a running process.
 

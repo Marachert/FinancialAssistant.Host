@@ -178,6 +178,7 @@ export function Wallets({ locale, session, logout, onExpired }: {
           if (failure === 'uncertain') void update();
         }} />}
     </section>
-    <Composer locale={locale} session={session} onWallet={ready ? open : undefined} />
+    <Composer locale={locale} session={session} wallets={ready ? book?.items : undefined}
+      onWallet={ready ? open : undefined} />
   </>;
 }

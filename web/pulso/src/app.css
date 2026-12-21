@@ -46,6 +46,10 @@ i.on { width:15px; background:#4affd3 }
 .bank b { font-size:21px; margin-top:5px; white-space:normal }
 .bank p { font-size:14px; line-height:1.5; margin:10px 0 16px }
 .bank dialog button { font-size:14px }
+.mapping { display:grid; grid-template-columns:minmax(0,1fr); margin:12px 0 16px; font-size:14px }
+.mapping span { color:#ffca85 }
+.mapping select { width:100%; min-height:46px; padding:0 8px; background:#101c26; color:white;
+  font:inherit; font-size:16px; border:1px solid #496074; border-radius:8px; color-scheme:dark }
 .movement { display:flex; justify-content:space-between; gap:14px; margin:12px 0; font-size:14px }
 .movement small { display:block; margin-top:4px }
 .movement span:last-child { color:#ffbf69; text-align:right; flex-shrink:0; max-width:50% }

@@ -37,9 +37,15 @@ FIN-9010 (2026-12-21): [PR345](https://github.com/Marachert/FinancialAssistant.H
 Single-input monobank preview tested with synthetic responses only. Live provider
 approval and wallet reconciliation pending: 2/10 (20%), +0 percentage points.
 
+FIN-9011 (2026-12-21): [PR346](https://github.com/Marachert/FinancialAssistant.Host/pull/346) verified merged.
+[Linux client and storage checks](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50762077158/job/156643693400)
+verified cash, debit, debt, unused credit and separate currency totals. Edge
+verified editing, cancellation, retry, default and re-entry with synthetic
+responses. Wallets: 3/10 (30%), +10 percentage points. Device testing pending.
+
 ## Linux and mobile web acceptance
 
-**2/10 verified scenarios (20%). First-user testing: Not Ready.** This measures
+**3/10 verified scenarios (30%). First-user testing: Not Ready.** This measures
 evidence on the new target, not code reuse, effort remaining or a delivery date.
 Count one checked row per end-to-end scenario, only after independent merge
 verification and the specified runtime evidence. Each row contributes 10 points.
@@ -50,7 +56,7 @@ PR, mock, or the same scenario twice.
 - [x] Linux: clean Compose deployment, HTTPS, healthy gateway, private stores.
 - [ ] PWA: install and reopen from Android and iPhone home screens in Ukrainian and English.
 - [x] Access: register, return securely, sign out; another account cannot read the first.
-- [ ] Wallets: reconcile cash, debit and credit, without counting borrowed funds twice.
+- [x] Wallets: reconcile cash, debit and credit, without counting borrowed funds twice.
 - [ ] Capture: edit, discard or confirm a text draft; retry after restart without duplication.
 - [ ] Money: reconcile income, expense, transfer, loan, repayment and optional savings goals.
 - [ ] Assistant: review voice and photo drafts, ask follow-ups and see a reconciled chart.

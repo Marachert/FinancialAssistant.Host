@@ -94,6 +94,13 @@ test('access requires HTTPS, verified identity and matching session; errors are 
     responses.push(Response.json(data), Response.json(user));
     const returning = await signIn();
     const card = { id: crypto.randomUUID(), name: 'Card', kind: 'credit', balance: '-25.10', currency: 'UAH' };
+    for (const action of ['map', 'unmap']) {
+      const link = { action, reference: 'A'.repeat(64), walletId: card.id };
+      responses.push(Response.json({ state: 'mapped' }));
+      assert.equal((await returning.bank(link)).state, 'mapped');
+      assert.equal(calls.at(-1).path, '/wallets/v1/monobank');
+      assert.deepEqual(JSON.parse(calls.at(-1).options.body), link);
+    }
     const book = { items: [card], totals: [], defaultWalletId: card.id };
     assert.equal(await returning.wallets(card), 'uncertain');
     responses.push(new Response(null, { status: 409 }), Response.json(book));

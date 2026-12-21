@@ -1,11 +1,12 @@
 export type Operation = 'register' | 'sign-in';
 export type Problem = 'invalid' | 'conflict' | 'limited' | 'unavailable' | 'expired' | 'localOnly';
 export type BankAction = 'connect' | 'preview' | 'forget';
+export type BankMapping = { action: 'map' | 'unmap'; reference: string; walletId: string };
 export type BankPreview = {
-  state: 'idle' | 'disabled' | 'approval' | 'ready' | 'expired' | 'failed';
+  state: 'idle' | 'disabled' | 'approval' | 'ready' | 'expired' | 'failed' | 'mapped';
   approvalUrl?: string;
   partial?: boolean;
-  accounts?: { currency: string; balance: string; creditLimit: string;
+  accounts?: { reference?: string; walletId?: string | null; currency: string; balance: string; creditLimit: string;
     entries: { time: number; description: string; amount: string }[] }[];
 };
 export type WalletDraft = {
@@ -24,7 +25,7 @@ export type WalletBook = {
 export type WalletResult = WalletBook | 'invalid' | 'expired' | 'unavailable' | 'uncertain';
 export type Session = {
   wallets: (change?: WalletDraft | { id: string }) => Promise<WalletResult>;
-  bank: (action: BankAction) => Promise<BankPreview>;
+  bank: (action: BankAction | BankMapping) => Promise<BankPreview>;
   expires: number;
   verify: () => Promise<'expired' | 'unavailable' | null>;
   logout: () => Promise<boolean>;
@@ -105,7 +106,7 @@ export async function authenticate(operation: Operation, email: string, password
       },
       bank: async action => {
         try {
-          const reply = await request('monobank', { action }, data.accessToken);
+          const reply = await request('monobank', typeof action === 'string' ? { action } : action, data.accessToken);
           if (reply.status === 200 && reply.data?.state) return reply.data;
         } catch { /* No raw server responses in the UI. */ }
         return { state: 'failed' };
