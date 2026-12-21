@@ -119,12 +119,18 @@ Never infer completion from the order or an old Windows checkpoint.
   `2026-12-21T17:05:16Z`, head `7dca916ba1b496d11dfc379a51ef46826131890f`.
   Five green checks, [2212 tests and Linux concurrent purchases](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50852399127/job/156952625155),
   exact-head re-review clear after pacing the synthetic suite.
-- FIN-9018 (In Progress, codex/fin-9018-pwa-purchase, after FIN-9017):
-  Edit, discard, confirm and retry a text purchase from the PWA, then reload balances.
+- FIN-9018 Verified Merged: [PR353](https://github.com/Marachert/FinancialAssistant.Host/pull/353)
+  actual `51486e4e0999a17e196e84e7e173b83edb12c42c`, GitHub merged_at
+  `2026-12-21T17:19:59Z`, head `004dbe621820a737d35e0b113dd41ea8d8153123`.
+  Five green checks, [2212 tests and Linux PWA receipt recovery](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50855146674/job/156962040881),
+  exact-head review clear. Edge synthetic UI: cancel, edit, reopen, retry and readback.
+- FIN-9019 (In Progress, codex/fin-9019-capture-acceptance, after FIN-9018):
+  Exercise the shipped PWA in a browser against the disposable Linux stack.
+  Discard and edit a draft, drop a real confirmation response after commit,
+  restart Expense and retry in the same tab. Verify one posted purchase and balance.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
-- Then verify the capture scenario end to end and
-  follow the remaining user scenarios in POC_PROGRESS.md. First-user testing
+- Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing
   requires owner acceptance, not just a running process.
 
 ## Delivery rules

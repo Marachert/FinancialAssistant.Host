@@ -119,6 +119,11 @@ jobs:
         if: steps.dotnet-test-target.outputs.found == 'true'
         run: dotnet test "${{ steps.dotnet-target.outputs.target }}" --no-build --configuration Release --logger trx --results-directory TestResults
 
+      - name: Install locked Pulso browser test dependencies
+        if: github.event_name == 'pull_request'
+        working-directory: web/pulso
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
       - name: Verify private Linux Pulso account restart
         if: github.event_name == 'pull_request'
         timeout-minutes: 7
