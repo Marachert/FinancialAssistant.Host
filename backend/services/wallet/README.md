@@ -46,5 +46,6 @@ optional walletId. Send action map or unmap with that reference and walletId.
 The association is local to Pulso, not a bank operation. Only cards belonging
 to this owner in the matching currency are eligible. The account must be in
 the last recorded preview for this consent. Hidden links remain reserved on
-partial previews. Refresh after a 409; disconnect to remove all links.
+partial previews. The ready response lists these wallet IDs in reservedWalletIds
+so they cannot be selected. Refresh after a 409; disconnect to remove all links.
 The disabled stack never contacts the provider. No balances are mutated.

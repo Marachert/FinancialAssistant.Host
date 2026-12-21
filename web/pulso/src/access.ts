@@ -6,6 +6,7 @@ export type BankPreview = {
   state: 'idle' | 'disabled' | 'approval' | 'ready' | 'expired' | 'failed' | 'mapped';
   approvalUrl?: string;
   partial?: boolean;
+  reservedWalletIds?: string[];
   accounts?: { reference?: string; walletId?: string | null; currency: string; balance: string; creditLimit: string;
     entries: { time: number; description: string; amount: string }[] }[];
 };

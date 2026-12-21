@@ -85,7 +85,13 @@ public sealed class MonobankLink(OwnedPostgresStore store)
                 }
             }
 
-            return view with { Accounts = view.Accounts?.Select(a => a with { WalletId = cards[a.Reference].WalletId }).ToArray() };
+            return view with
+            {
+                Accounts = view.Accounts?.Select(a => a with { WalletId = cards[a.Reference].WalletId }).ToArray(),
+                ReservedWalletIds = view.State == "ready"
+                    ? updated.Where(c => !c.Visible && c.WalletId.HasValue).Select(c => c.WalletId!.Value).ToArray()
+                    : null
+            };
         }, token);
 
     public async Task<BankPreview> RunAsync(string owner, string action, MonobankProvider? provider, CancellationToken token)

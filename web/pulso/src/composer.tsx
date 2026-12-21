@@ -80,7 +80,7 @@ export function Composer({ locale, session, onWallet, wallets }: {
         <Unlink />{t.unmap}</button>
     </div>;
     const candidates = wallets.filter(item => item.currency === currency && item.kind !== 'cash' &&
-      !result.accounts?.some(other => other.walletId === item.id));
+      !result.reservedWalletIds?.includes(item.id) && !result.accounts?.some(other => other.walletId === item.id));
     if (!candidates.length) return <small>{t.noCard}</small>;
     const selected = choice?.reference === reference && candidates.some(item => item.id === choice.walletId);
     return <div className="mapping">

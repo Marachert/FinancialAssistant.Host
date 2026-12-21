@@ -9,7 +9,7 @@ using System.Text.RegularExpressions;
 namespace FinancialAssistant.Wallet.Infrastructure;
 
 public sealed record BankPreview(string State, string? ApprovalUrl = null, IReadOnlyList<BankAccount>? Accounts = null,
-    bool Partial = false);
+    bool Partial = false, IReadOnlyList<Guid>? ReservedWalletIds = null);
 public sealed record BankAccount(string Currency, string Balance, string CreditLimit, IReadOnlyList<BankEntry> Entries,
     string Reference, Guid? WalletId = null);
 public sealed record BankEntry(long Time, string Description, string Amount);
