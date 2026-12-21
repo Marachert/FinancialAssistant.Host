@@ -70,6 +70,12 @@ FIN-9017 (2026-12-21): [PR352](https://github.com/Marachert/FinancialAssistant.H
 verified balances, signed debt, concurrent debit and replay at zero. Wallet
 credit already counted; capture awaits PWA: 3/10 (30%), +0 percentage points.
 
+FIN-9018 (2026-12-21): [PR353](https://github.com/Marachert/FinancialAssistant.Host/pull/353) verified merged.
+[Linux client](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50855146674/job/156962040881)
+retried a lost receipt with one debit. Edge with synthetic routes at 360/390 uk
+and 1280 en verified cancel, edit, reopen and retry. A single real browser run
+across a server restart is pending: 3/10 (30%), +0 percentage points.
+
 ## Linux and mobile web acceptance
 
 **3/10 verified scenarios (30%). First-user testing: Not Ready.** This measures

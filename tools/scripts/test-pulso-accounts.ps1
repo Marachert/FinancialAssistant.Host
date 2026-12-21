@@ -4,7 +4,7 @@ param()
 
 $ErrorActionPreference = 'Stop'
 if (-not $IsLinux) { throw 'Run the isolated Pulso account check on Linux.' }
-Get-Command docker, curl -CommandType Application -ErrorAction Stop | Out-Null
+Get-Command docker, curl, node, google-chrome -CommandType Application -ErrorAction Stop | Out-Null
 $compose = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../infra/pulso/compose.yaml')).Path
 $project = 'pulso' + [guid]::NewGuid().ToString('N')
 $previous = $env:PULSO_KEYS
@@ -20,6 +20,48 @@ $started = $false
 function Invoke-Stack {
     & docker compose --project-name $project --file $compose @args
     if ($LASTEXITCODE -ne 0) { throw 'Pulso Compose operation failed.' }
+}
+
+function Test-Capture([string]$Origin, [string]$Web) {
+    $container = Invoke-Stack ps -q purchases
+    if ($container -notmatch '^[a-f0-9]{12,64}$') { throw 'Expected a running Expense container.' }
+    $info = [Diagnostics.ProcessStartInfo]::new('node')
+    $info.ArgumentList.Add('--dns-result-order=ipv4first')
+    $info.ArgumentList.Add((Resolve-Path -LiteralPath (Join-Path $Web 'capture-check.mjs')).Path)
+    $info.ArgumentList.Add($Origin)
+    $info.Environment['NODE_EXTRA_CA_CERTS'] = $ca
+    $info.Environment.Remove('PULSO_KEYS') | Out-Null
+    $info.UseShellExecute = $false
+    $info.RedirectStandardInput = $true
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $child = [Diagnostics.Process]::Start($info)
+    try {
+        # Never forward browser diagnostics containing test credentials.
+        $drain = $child.StandardError.BaseStream.CopyToAsync([IO.Stream]::Null)
+        $message = $child.StandardOutput.ReadLineAsync().WaitAsync([TimeSpan]::FromSeconds(60)).GetAwaiter().GetResult()
+        if ($message -cne 'restart') { throw 'Browser did not reach the lost receipt state.' }
+        if ((Invoke-Stack ps -q purchases) -cne $container) { throw 'Expense container changed.' }
+        $before = docker inspect --format '{{.State.StartedAt}}' $container
+        if ($LASTEXITCODE -ne 0 -or !$before) { throw 'Expense state unavailable.' }
+        Invoke-Stack restart --no-deps purchases | Out-Host
+        $deadline = [DateTime]::UtcNow.AddSeconds(35)
+        do {
+            $state = docker inspect --format '{{.State.StartedAt}} {{.State.Health.Status}}' $container
+            if ($LASTEXITCODE -ne 0) { throw 'Expense inspection failed.' }
+            if ($state -match '^(\S+) healthy$' -and $Matches[1] -cne $before) { break }
+            if ([DateTime]::UtcNow -ge $deadline) { throw 'Expense did not return healthy.' }
+            Start-Sleep -Milliseconds 500
+        } while ($true)
+        $child.StandardInput.WriteLine('ready')
+        $child.StandardInput.Close()
+        if (!$child.WaitForExit(40000) -or $child.ExitCode -ne 0) { throw 'Browser retry or readback failed.' }
+        Write-Host 'Pulso: browser discard, edit, restart and identical confirmation retry verified.'
+    }
+    finally {
+        if (!$child.HasExited) { $child.Kill($true); $child.WaitForExit() }
+        $child.Dispose()
+    }
 }
 
 function Start-Accounts {
@@ -193,6 +235,7 @@ try {
         --env NODE_EXTRA_CA_CERTS=/check/root.crt node:22-bookworm-slim `
         node --experimental-strip-types --dns-result-order=ipv4first /check/access-check.mjs
     if ($LASTEXITCODE -ne 0) { throw 'Pulso client session verification failed.' }
+    Test-Capture $origin $web
 }
 finally {
     try {

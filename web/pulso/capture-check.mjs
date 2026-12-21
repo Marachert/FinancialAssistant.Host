@@ -1,0 +1,123 @@
+import { randomUUID } from 'node:crypto';
+import { createInterface } from 'node:readline/promises';
+import { chromium } from 'playwright-core';
+
+// The host owns Docker. The browser never gets container IDs or a Docker socket.
+async function restart() {
+  const input = createInterface({ input: process.stdin, output: process.stdout, terminal: false });
+  try {
+    const ready = await input.question('restart\n', { signal: AbortSignal.timeout(60000) });
+    if (ready !== 'ready') throw new Error('Expense did not restart');
+  } finally {
+    input.close();
+  }
+}
+
+async function run() {
+  const origin = process.argv[2];
+  if (!/^https:\/\/localhost:\d{1,5}$/.test(origin) || !process.env.NODE_EXTRA_CA_CERTS) {
+    throw new Error('Expected the private Pulso edge');
+  }
+  const browser = await chromium.launch({
+    channel: process.platform === 'win32' ? 'msedge' : 'chrome',
+    chromiumSandbox: true
+  });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'uk-UA' });
+    page.setDefaultTimeout(12000);
+    // Use Playwright's validating Node transport for the disposable CA only.
+    // Forward real requests and responses, never trust the root system-wide.
+    await page.route('**/*', async route => {
+      if (new URL(route.request().url()).origin !== origin) return route.abort();
+      const response = await route.fetch({ maxRedirects: 0, timeout: 10000 });
+      await route.fulfill({ response });
+    });
+    await page.goto(origin);
+    await page.locator('.account .switch button').last().click();
+    await page.fill('#email', randomUUID() + '@example.test');
+    await page.fill('#password', randomUUID() + 'Ab3!');
+    await page.click('.account form button[type=submit]');
+    await verifyCapture(page, restart);
+  } finally {
+    await browser.close();
+  }
+}
+
+export async function verifyCapture(page, restartExpense) {
+  const origin = new URL(page.url());
+  if (origin.protocol !== 'https:' || origin.hostname !== 'localhost' || typeof restartExpense !== 'function') {
+    throw new Error('Disposable local HTTPS stack required');
+  }
+  const compose = async text => {
+    const input = page.locator('.composer input');
+    await input.fill(text);
+    await input.press('Enter');
+  };
+  await page.locator('.empty-wallet').waitFor();
+  await compose('Готівка 100 грн');
+  await page.locator('.wallet-editor input[maxlength="64"]').fill('Test');
+  await page.locator('.wallet-editor button[type=submit]').click();
+  await page.locator('.wallet-row').waitFor();
+
+  const endpoint = new URL('/purchases/v1', origin).href;
+  const dialog = page.locator('dialog.purchase');
+  const open = async () => {
+    await compose('Кава 85 грн');
+    await dialog.locator('.primary:enabled').waitFor();
+  };
+  let writes = 0;
+  const count = request => {
+    if (request.url() === endpoint && request.method() === 'POST') writes++;
+  };
+  page.on('request', count);
+  try {
+    await open();
+    await dialog.locator('header button').click();
+    await dialog.waitFor({ state: 'detached' });
+    if (writes !== 0) throw new Error('Discarded draft was posted');
+
+    await open();
+    await dialog.locator('[inputmode=decimal]').fill('12,30');
+    await dialog.locator('.primary:enabled').waitFor();
+    let body;
+    let receipt;
+    await page.route(endpoint, async route => {
+      body = route.request().postData();
+      const committed = await route.fetch({ maxRedirects: 0 });
+      if (committed.status() === 201) receipt = await committed.json();
+      await route.abort();
+    }, { times: 1 });
+    await dialog.locator('.primary').click();
+    // The fieldset also disables during submission. Wait for the retry state, not just the click.
+    await dialog.locator('fieldset:disabled ~ .primary:enabled').waitFor();
+    if (!receipt?.transactionId || receipt.amount !== '12.30' || receipt.currency !== 'UAH' || writes !== 1) {
+      throw new Error('Edited purchase was not confirmed before restart');
+    }
+
+    await restartExpense();
+    const [response] = await Promise.all([
+      page.waitForResponse(reply => reply.url() === endpoint && reply.request().method() === 'POST'),
+      dialog.locator('.primary:enabled').click()
+    ]);
+    if (response.status() !== 200 || response.request().postData() !== body ||
+        (await response.json()).transactionId !== receipt.transactionId || writes !== 2) {
+      throw new Error('Retry did not recover the original receipt');
+    }
+    await page.locator('.wallets p[role=status]').waitFor();
+    await page.locator('.wallet-value').filter({ hasText: /87[.,]70/ }).waitFor();
+    const history = await page.request.get(endpoint, {
+      headers: { Authorization: await response.request().headerValue('authorization') },
+      maxRedirects: 0
+    });
+    if (history.status() !== 200) throw new Error('Purchase history unavailable');
+    const records = await history.json();
+    if (records.count !== 1 || records.items[0]?.transactionId !== receipt.transactionId) {
+      throw new Error('Purchase history did not reconcile');
+    }
+  } finally {
+    page.off('request', count);
+  }
+}
+
+// Do not print Playwright request diagnostics: they may contain session headers.
+run().catch(() => { process.exitCode = 1; });

@@ -1,8 +1,10 @@
 # Pulso private Linux account slice
 
-On a disposable Linux Docker host with Compose v2, curl and PowerShell 7.4+:
+On a disposable Linux Docker host with Compose v2, curl, PowerShell 7.4+,
+Node 22 with npm and sandboxed Google Chrome, from the repository root:
 
 ```sh
+npm ci --prefix web/pulso --ignore-scripts --no-audit --no-fund
 pwsh -NoProfile -NonInteractive -File tools/scripts/test-pulso-accounts.ps1
 ```
 
@@ -11,6 +13,15 @@ PostgreSQL volume and ephemeral loopback HTTPS port. It checks anonymous
 denial, registration, complete container recreation, the original session and
 new sign-in. It removes the test volume and temporary keys on exit. Never use
 this test for actual accounts. Run only on an approved no-cost host.
+
+The final Playwright check opens the built PWA at mobile width. Its Node
+transport forwards same-origin requests to the real loopback edge with the
+temporary CA. It creates a separate synthetic account and cash wallet,
+discards one draft, edits another and drops only the first successful
+confirmation response. PowerShell restarts only this project's purchases
+container, verifies a new start time and waits for health. The same tab
+must recover the original receipt, one history entry and the expected balance.
+This does not test installation on a phone or recovery after losing the tab.
 
 The wallet migration uses its own schema, role and keys. Only the verification
 profile receives the random wallet fixture ID. It checks concurrent additions,
