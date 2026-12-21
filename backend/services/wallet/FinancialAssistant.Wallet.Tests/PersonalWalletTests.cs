@@ -140,6 +140,30 @@ public sealed class PersonalWalletTests
         Assert.Throws<ArgumentException>(() => Create(WalletKind.Cash, 0m, currency: "XYZ"));
     }
 
+    [Theory]
+    [InlineData(-35, 10, -25, 10)]
+    [InlineData(-35, 35, 0, 35)]
+    [InlineData(-35, 40, 5, 35)]
+    [InlineData(10, 20, 30, 0)]
+    public void IncomePreviewReducesDebtWithoutChangingTheWallet(int before, int amount, int after, int repaid)
+    {
+        var wallet = Create(WalletKind.CreditCard, before, 50m);
+        Assert.Equal(new IncomeProjection(after, repaid), wallet.PreviewIncome(amount, "UAH"));
+        Assert.Equal(before, wallet.Balance);
+    }
+
+    [Fact]
+    public void IncomePreviewRequiresPositiveExactMoneyInTheWalletCurrency()
+    {
+        var wallet = Create(WalletKind.Cash, 0.01m);
+        Assert.Equal(new IncomeProjection(0.02m, 0m), wallet.PreviewIncome(0.01m, "UAH"));
+        foreach (var amount in new[] { 0m, -1m, 0.001m, 999_999_999_999.99m })
+        {
+            Assert.Throws<ArgumentException>(() => wallet.PreviewIncome(amount, "UAH"));
+        }
+        Assert.Throws<ArgumentException>(() => wallet.PreviewIncome(1m, "EUR"));
+    }
+
     private static PersonalWallet Create(WalletKind kind, decimal balance, decimal? limit = null, string currency = "UAH") =>
         new(Guid.NewGuid(), Owner, "Test wallet", kind, currency, balance, limit);
 }

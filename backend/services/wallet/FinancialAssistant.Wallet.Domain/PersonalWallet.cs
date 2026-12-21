@@ -64,6 +64,16 @@ public sealed class PersonalWallet
     // A real balance may be over limit. Do not truncate the debt or infer an unknown limit.
     public decimal? UnusedCredit => CreditLimit is decimal limit ? Math.Max(0m, limit - CreditDebt) : null;
 
+    public IncomeProjection PreviewIncome(decimal amount, string currency)
+    {
+        if (currency != Currency || amount <= 0m || !IsMoney(amount) || !IsMoney(Balance + amount))
+        {
+            throw new ArgumentException("Invalid income amount or currency.");
+        }
+
+        return new IncomeProjection(Balance + amount, Math.Min(CreditDebt, amount));
+    }
+
     public ExpenseProjection PreviewExpense(decimal amount, string currency)
     {
         if (currency != Currency || amount <= 0m || !IsMoney(amount) || !IsMoney(Balance - amount))
@@ -87,5 +97,7 @@ public sealed class PersonalWallet
     private static bool IsMoney(decimal value) =>
         value is >= -MaximumAmount and <= MaximumAmount && decimal.Round(value, 2) == value;
 }
+
+public sealed record IncomeProjection(decimal BalanceAfter, decimal DebtRepaid);
 
 public sealed record ExpenseProjection(decimal BalanceAfter, decimal AdditionalDebt, string State);

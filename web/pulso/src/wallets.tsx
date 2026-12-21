@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Banknote, Check, CreditCard, LogOut, Plus, RefreshCw, Star, Wallet, X } from 'lucide-react';
 import type { Session, WalletBook, WalletDraft, WalletResult } from './access';
 import { Composer } from './composer';
-import { Purchase, type ExpenseDraft } from './purchase';
+import { Entry, type EntryDraft } from './purchase';
 import { decimalInput } from './intent.js';
 
 const labels = {
@@ -15,6 +15,7 @@ const labels = {
     loading: 'Зачекайте…', retry: 'Повторити', refresh: 'Оновити',
     invalid: 'Перевірте назву й суми. До двох цифр після коми. Мінус лише для кредитної картки.',
     uncertain: 'Не вдалося підтвердити збереження. Повторіть запит або оновіть список.',
+    incomeSaved: 'Дохід збережено.', incomePending: 'Перевірити дохід',
     saved: 'Витрату збережено.', pending: 'Перевірити витрату', unavailable: 'Не вдалося завантажити гаманці.'
   },
   en: {
@@ -26,6 +27,7 @@ const labels = {
     loading: 'Please wait…', retry: 'Retry', refresh: 'Refresh',
     invalid: 'Check the name and amounts. Use up to two decimal places. Only credit cards can be negative.',
     uncertain: 'Save not confirmed. Retry the request or refresh the list.',
+    incomeSaved: 'Income saved.', incomePending: 'Check income',
     saved: 'Expense saved.', pending: 'Check expense', unavailable: 'Could not load wallets.'
   }
 };
@@ -109,9 +111,9 @@ export function Wallets({ locale, session, logout, onExpired }: {
 }) {
   const t = labels[locale];
   const [book, setBook] = useState<WalletBook | null>(null);
-  const [expense, setExpense] = useState<ExpenseDraft | null>(null);
-  const [saved, setSaved] = useState(false);
-  const pending = session.pendingPurchase();
+  const [entry, setEntry] = useState<EntryDraft | null>(null);
+  const [saved, setSaved] = useState<EntryDraft['kind'] | null>(null);
+  const pending = session.pendingEntry();
   const [draft, setDraft] = useState<WalletDraft | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(true);
@@ -139,7 +141,7 @@ export function Wallets({ locale, session, logout, onExpired }: {
   }, [session]);
 
   function open(initial: Proposal = { kind: 'cash', currency: 'UAH', balance: '' }) {
-    setSaved(false);
+    setSaved(null);
     setDraft({ ...initial, id: crypto.randomUUID(), name: '' });
   }
 
@@ -150,10 +152,10 @@ export function Wallets({ locale, session, logout, onExpired }: {
         <button title={t.refresh} aria-label={t.refresh} disabled={busy} onClick={() => update()}><RefreshCw /></button>
         <button onClick={logout} aria-label={t.logout} title={t.logout}><LogOut /></button>
       </header>
-      {saved && <p role="status">{t.saved}</p>}
-      {pending && !expense && <button disabled={!book} onClick={() =>
-        setExpense({ name: pending.merchant, currency: pending.currency, amount: pending.amount })}>
-        <RefreshCw />{t.pending}</button>}
+      {saved && <p role="status">{saved === 'income' ? t.incomeSaved : t.saved}</p>}
+      {pending && !entry && <button disabled={!book} onClick={() =>
+        setEntry({ kind: pending.kind, name: pending.merchant, currency: pending.currency, amount: pending.amount })}>
+        <RefreshCw />{pending.kind === 'income' ? t.incomePending : t.pending}</button>}
       {!draft && busy && <small role="status">{t.loading}</small>}
       {!draft && failure && <div role="alert">{t[failure]}
         <button onClick={() => update()} disabled={busy}><RefreshCw />{t.refresh}</button></div>}
@@ -187,11 +189,11 @@ export function Wallets({ locale, session, logout, onExpired }: {
           if (failure === 'uncertain') void update();
         }} />}
     </section>
-    {expense && book && <Purchase locale={locale} session={session} book={book} draft={expense}
-      close={() => { setExpense(null); if (session.pendingPurchase()) void update(); }}
-      onSaved={() => { setExpense(null); setSaved(true); setBook(null); void update(); }} onExpired={onExpired} />}
+    {entry && book && <Entry locale={locale} session={session} book={book} draft={entry}
+      close={() => { setEntry(null); if (session.pendingEntry()) void update(); }}
+      onSaved={() => { setEntry(null); setSaved(entry.kind); setBook(null); void update(); }} onExpired={onExpired} />}
     <Composer locale={locale} session={session} wallets={ready ? book?.items : undefined}
-      onWallet={ready ? open : undefined} onExpense={ready && book?.items.length && !pending
-        ? draft => { setSaved(false); setExpense(draft); } : undefined} />
+      onWallet={ready ? open : undefined} onEntry={ready && book?.items.length && !pending
+        ? draft => { setSaved(null); setEntry(draft); } : undefined} />
   </>;
 }

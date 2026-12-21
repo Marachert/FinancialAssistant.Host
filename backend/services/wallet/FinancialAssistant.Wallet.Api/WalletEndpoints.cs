@@ -11,7 +11,7 @@ namespace FinancialAssistant.Wallet.Api;
 internal sealed record SessionOwner(string UserId);
 internal sealed record NewWallet(Guid Id, string Name, string Kind, string Currency, string Balance, string? CreditLimit);
 internal sealed record SelectWallet(Guid Id);
-internal sealed record ExpensePreview(Guid? WalletId, string Amount, string Currency);
+internal sealed record EntryPreview(Guid? WalletId, string Amount, string Currency);
 
 internal static partial class WalletEndpoints
 {
@@ -67,13 +67,34 @@ internal static partial class WalletEndpoints
         return totals ?? throw new StorageUnavailableException();
     }
 
-    public static async Task<IResult> PreviewAsync(HttpContext http, ExpensePreview body, PostgresWalletStore store)
+    public static Task<IResult> PreviewAsync(HttpContext http, EntryPreview body, PostgresWalletStore store) =>
+        ProjectAsync(http, body, store, income: false);
+
+    public static Task<IResult> PreviewIncomeAsync(HttpContext http, EntryPreview body, PostgresWalletStore store) =>
+        ProjectAsync(http, body, store, income: true);
+
+    private static async Task<IResult> ProjectAsync(HttpContext http, EntryPreview body, PostgresWalletStore store, bool income)
     {
         var wallets = await CurrentAsync(http, await store.ReadAsync(Owner(http), http.RequestAborted));
         try
         {
             var wallet = wallets.Resolve(body.WalletId);
             var amount = Amount(body.Amount);
+            if (income)
+            {
+                var credit = wallet.PreviewIncome(amount, body.Currency);
+                return Results.Ok(new
+                {
+                    walletId = wallet.Id,
+                    wallet.Currency,
+                    amount = Money(amount),
+                    balanceBefore = Money(wallet.Balance),
+                    balanceAfter = Money(credit.BalanceAfter),
+                    debtRepaid = Money(credit.DebtRepaid),
+                    state = "income"
+                });
+            }
+
             var projection = wallet.PreviewExpense(amount, body.Currency);
             return Results.Ok(new
             {

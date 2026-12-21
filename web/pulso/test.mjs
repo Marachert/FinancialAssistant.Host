@@ -4,7 +4,7 @@ import test from 'node:test';
 import { PNG } from 'pngjs';
 import { transform } from 'esbuild';
 import { webcrypto } from 'node:crypto';
-import { bankIntent, decimalInput, expenseIntent, walletIntent } from './src/intent.js';
+import { bankIntent, decimalInput, entryIntent, expenseIntent, walletIntent } from './src/intent.js';
 
 test('expense previews accept only bounded positive purchases and never infer exchange rates', () => {
   assert.deepEqual(expenseIntent('Кава 85,50 грн'), { name: 'Кава', amount: '85.50', currency: 'UAH' });
@@ -14,6 +14,19 @@ test('expense previews accept only bounded positive purchases and never infer ex
     'Coffee 85 USD change', 'Cash 1200', 'Зарплата 5000', 'mono 250', 'Refund coffee 25']) {
     assert.equal(expenseIntent(text), null);
   }
+});
+
+test('income commands distinguish received money from purchases, transfers and debt', () => {
+  assert.deepEqual(entryIntent('Зарплата 20 000,05 грн'),
+    { kind: 'income', name: 'Зарплата', amount: '20000.05', currency: 'UAH' });
+  assert.deepEqual(entryIntent('Income Project 12.50 EUR'),
+    { kind: 'income', name: 'Project', amount: '12.50', currency: 'EUR' });
+  assert.equal(entryIntent('Salary 1200').currency, null);
+  assert.equal(entryIntent('Премія 1 000 ₴').kind, 'income');
+  assert.equal(entryIntent('Кава 35').kind, 'expense');
+  for (const text of ['Salary -5', 'Bonus 0', 'Income 1 22', 'Зарплата 12.345', 'Salary 1,000',
+    'Salary 1 000 000 000 000', 'Salary 10 CAD', 'Зарплата 100 грн завтра', 'Loan 500', 'Повернув борг 500',
+    'Переказ 500', 'Cash 10', 'Bonus 10\nCoffee 5', 'monobank']) assert.equal(entryIntent(text), null);
 });
 
 test('wallet drafts preserve signed decimals and require a complete command', () => {
@@ -112,33 +125,50 @@ test('access requires HTTPS, verified identity and matching session; errors are 
       assert.deepEqual(JSON.parse(calls.at(-1).options.body), link);
     }
     responses.push(Response.json({ walletId: 'another', currency: 'UAH', state: 'own' }));
-    assert.equal(await returning.previewExpense(card.id, '10', 'UAH'), 'unavailable');
+    assert.equal(await returning.previewEntry('expense', card.id, '10', 'UAH'), 'unavailable');
     assert.equal(calls.at(-1).path, '/wallets/v1/expense-preview');
     assert.deepEqual(JSON.parse(calls.at(-1).options.body), { walletId: card.id, amount: '10', currency: 'UAH' });
-    const order = { confirmationId: crypto.randomUUID(), walletId: card.id, currency: 'UAH', amount: '10.00',
+    const order = { kind: 'expense', confirmationId: crypto.randomUUID(), walletId: card.id, currency: 'UAH', amount: '10.00',
       merchant: 'Coffee', date: '2026-11-25', categoryId: 'expense.food' };
     const receipt = { ...order, transactionId: crypto.randomUUID(), status: 'active' };
-    assert.equal(await returning.confirmPurchase(order), 'uncertain');
-    const uncertain = returning.pendingPurchase();
+    assert.equal(await returning.confirmEntry(order), 'uncertain');
+    const uncertain = returning.pendingEntry();
     assert.ok(Object.isFrozen(uncertain));
     const before = calls.length;
-    assert.equal(await returning.confirmPurchase({ ...order, amount: '11.00' }), 'uncertain');
+    assert.equal(await returning.confirmEntry({ ...order, amount: '11.00' }), 'uncertain');
     assert.equal(calls.length, before);
     responses.push(Response.json(receipt));
-    assert.equal(await returning.confirmPurchase(uncertain), 'saved');
-    assert.equal(returning.pendingPurchase(), null);
+    assert.equal(await returning.confirmEntry(uncertain), 'saved');
+    assert.equal(returning.pendingEntry(), null);
     assert.equal(calls.at(-1).path, '/purchases/v1');
     assert.equal(calls.at(-1).options.body, calls.at(-2).options.body);
     assert.equal(calls.at(-1).options.headers.get('Authorization'), me.options.headers.get('Authorization'));
     for (const [status, expected] of [[400, 'invalid'], [422, 'shortfall'], [409, 'conflict']]) {
       responses.push(new Response(null, { status }));
-      assert.equal(await returning.confirmPurchase(order), expected);
-      assert.equal(returning.pendingPurchase(), null);
+      assert.equal(await returning.confirmEntry(order), expected);
+      assert.equal(returning.pendingEntry(), null);
     }
     responses.push(Response.json({ ...receipt, walletId: 'other' }, { status: 201 }));
-    assert.equal(await returning.confirmPurchase(order), 'uncertain');
+    assert.equal(await returning.confirmEntry(order), 'uncertain');
     responses.push(Response.json(receipt, { status: 201 }));
-    assert.equal(await returning.confirmPurchase(returning.pendingPurchase()), 'saved');
+    assert.equal(await returning.confirmEntry(returning.pendingEntry()), 'saved');
+    const salary = { ...order, kind: 'income', categoryId: 'income.salary', merchant: 'Salary', confirmationId: crypto.randomUUID() };
+    responses.push(Response.json({ ...salary, state: 'own', balanceBefore: '-25.10', balanceAfter: '-35.10' }));
+    assert.equal(await returning.previewEntry('income', card.id, '10', 'UAH'), 'unavailable');
+    assert.equal(calls.at(-1).path, '/wallets/v1/income-preview');
+    assert.equal(await returning.confirmEntry(salary), 'uncertain');
+    const lost = returning.pendingEntry();
+    assert.equal(lost.kind, 'income');
+    const previous = calls.at(-1);
+    assert.equal(previous.path, '/incomes/v1');
+    assert.equal('kind' in JSON.parse(previous.options.body), false);
+    assert.equal(await returning.confirmEntry(order), 'uncertain');
+    assert.equal(calls.at(-1), previous);
+    responses.push(Response.json({ ...salary, transactionId: crypto.randomUUID(), status: 'active' }));
+    assert.equal(await returning.confirmEntry(lost), 'saved');
+    assert.equal(calls.at(-1).path, previous.path);
+    assert.equal(calls.at(-1).options.body, previous.options.body);
+    assert.equal(returning.pendingEntry(), null);
     const book = { items: [card], totals: [], defaultWalletId: card.id };
     assert.equal(await returning.wallets(card), 'uncertain');
     responses.push(new Response(null, { status: 409 }), Response.json(book));
