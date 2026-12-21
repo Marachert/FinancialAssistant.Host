@@ -65,6 +65,11 @@ FIN-9016 (2026-12-21): [PR351](https://github.com/Marachert/FinancialAssistant.H
 verified one purchase across container recreation, conflicting retry rejection
 and owner isolation. PWA confirmation still pending: 3/10 (30%), +0 percentage points.
 
+FIN-9017 (2026-12-21): [PR352](https://github.com/Marachert/FinancialAssistant.Host/pull/352) verified merged.
+[Linux](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50852399127/job/156952625155)
+verified balances, signed debt, concurrent debit and replay at zero. Wallet
+credit already counted; capture awaits PWA: 3/10 (30%), +0 percentage points.
+
 ## Linux and mobile web acceptance
 
 **3/10 verified scenarios (30%). First-user testing: Not Ready.** This measures

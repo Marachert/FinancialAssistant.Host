@@ -178,6 +178,28 @@ if (posted.items?.find(item => item.id === debit.id)?.balance !== '0.00' ||
   throw new Error('Concurrent debit balance or currency isolation failed');
 }
 console.log('Pulso: concurrent debit confirmations and retry at zero balance verified.');
+// Lose the first receipt after the server commits. Retry with the original client session.
+const order = { ...orders[0], confirmationId: randomUUID(), walletId: cash.id, amount: '4.75', merchant: 'Test' };
+const normalFetch = globalThis.fetch;
+try {
+  globalThis.fetch = async (path, options) => {
+    const response = await normalFetch(path, options);
+    if (path === '/purchases/v1' && response.status === 201) {
+      await response.text();
+      throw new TypeError('Synthetic lost receipt');
+    }
+    return response;
+  };
+  if (await back.session.confirmPurchase(order) !== 'uncertain') throw new Error('Missing uncertain purchase');
+} finally {
+  globalThis.fetch = normalFetch;
+}
+const pending = back.session.pendingPurchase();
+if (pending?.confirmationId !== order.confirmationId || await back.session.confirmPurchase(pending) !== 'saved' ||
+    back.session.pendingPurchase() || (await back.session.wallets()).items?.find(item => item.id === cash.id)?.balance !== '145.26') {
+  throw new Error('PWA lost receipt retry did not reconcile');
+}
+console.log('Pulso: PWA lost receipt retry and single posted balance verified.');
 await leave(second);
 if (await back.session.verify()) throw new Error('Returning account did not remain isolated');
 await leave(back);

@@ -28,7 +28,14 @@ export type Projection = {
   walletId: string; currency: string; amount: string; balanceBefore: string; balanceAfter: string;
   additionalDebt: string; state: 'own' | 'insufficient' | 'credit' | 'unknownLimit' | 'overLimit';
 };
+export type PurchaseOrder = Readonly<{
+  confirmationId: string; walletId: string; amount: string; currency: string;
+  categoryId: string; merchant: string; date: string;
+}>;
+export type PurchaseOutcome = 'saved' | 'expired' | 'invalid' | 'shortfall' | 'conflict' | 'uncertain';
 export type Session = {
+  pendingPurchase: () => PurchaseOrder | null;
+  confirmPurchase: (order: PurchaseOrder) => Promise<PurchaseOutcome>;
   previewExpense: (walletId: string, amount: string, currency: string) => Promise<Projection | 'unavailable' | 'expired'>;
   wallets: (change?: WalletDraft | { id: string }) => Promise<WalletResult>;
   bank: (action: BankAction | BankMapping) => Promise<BankPreview>;
@@ -40,7 +47,7 @@ export type Session = {
 const routes = {
   register: '/auth/v1/register', 'sign-in': '/auth/v1/sign-in', me: '/auth/v1/me', logout: '/auth/v1/logout',
   monobank: '/wallets/v1/monobank', wallets: '/wallets/v1', primary: '/wallets/v1/default',
-  preview: '/wallets/v1/expense-preview'
+  preview: '/wallets/v1/expense-preview', purchases: '/purchases/v1'
 };
 
 async function request(path: keyof typeof routes, body?: object, access?: string) {
@@ -92,13 +99,44 @@ export async function authenticate(operation: Operation, email: string, password
     };
     const problem = await verify();
     if (problem) return problem;
+    // Keep an ambiguous write in the verified session, even when backgrounding unmounts the dialog.
+    let pending: PurchaseOrder | null = null;
+    let sending = false;
     return {
       expires, verify,
+      pendingPurchase: () => pending,
+      confirmPurchase: async order => {
+        if (expires <= Date.now()) return 'expired';
+        if (sending || (pending && pending !== order)) return 'uncertain';
+        pending ??= Object.freeze({ ...order });
+        sending = true;
+        try {
+          const reply = await request('purchases', pending, data.accessToken);
+          if (reply.status === 401) return 'expired';
+          if ([400, 404, 409, 422].includes(reply.status)) {
+            pending = null;
+            return reply.status === 422 ? 'shortfall' : reply.status === 409 ? 'conflict' : 'invalid';
+          }
+          const receipt = reply.data;
+          if ((reply.status === 200 || reply.status === 201) && present(receipt?.transactionId) &&
+              receipt.walletId === pending.walletId && receipt.currency === pending.currency &&
+              receipt.amount === pending.amount && receipt.status === 'active' &&
+              receipt.categoryId === pending.categoryId && receipt.date === pending.date && receipt.merchant === pending.merchant) {
+            pending = null;
+            return 'saved';
+          }
+        } catch { /* Never replace an uncertain confirmation ID. */ }
+        finally { sending = false; }
+        return 'uncertain';
+      },
       previewExpense: async (walletId, amount, currency) => {
         try {
           const reply = await request('preview', { walletId, amount, currency }, data.accessToken);
           if (reply.status === 401 || expires <= Date.now()) return 'expired';
+          const [whole, fraction = ''] = amount.split('.');
+          const fixed = whole.replace(/^0+(?=\d)/, '') + '.' + fraction.padEnd(2, '0');
           if (reply.status === 200 && reply.data?.walletId === walletId && reply.data.currency === currency &&
+              reply.data.amount === fixed &&
               ['credit', 'own', 'insufficient', 'unknownLimit', 'overLimit'].includes(reply.data.state)) return reply.data;
         } catch { /* A failed preview never becomes a local estimate. */ }
         return 'unavailable';
