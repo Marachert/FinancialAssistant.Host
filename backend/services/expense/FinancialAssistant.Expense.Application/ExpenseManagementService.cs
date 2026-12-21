@@ -50,44 +50,29 @@ public sealed partial class ExpenseManagementService : IExpenseManagementService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var normalizedUserId = NormalizeRequired(userId, nameof(userId));
-        var values = ValidateValues(
-            request.Amount,
-            request.Currency,
-            request.CategoryId,
-            request.Merchant,
-            request.Date);
-        var now = timeProvider.GetUtcNow().ToUniversalTime();
-
-        while (true)
+        var record = PrepareManual(userId, request, timeProvider.GetUtcNow());
+        while (!await store.CreateAsync(record, cancellationToken))
         {
-            var expenseId = Guid.NewGuid().ToString("N");
-            var record = new ExpenseRecord(
-                expenseId,
-                normalizedUserId,
-                SourceDraftId: null,
-                values.Amount,
-                values.Currency,
-                values.CategoryId,
-                values.Merchant,
-                values.Date,
-                now,
-                ExpenseRecordStatuses.Active,
-                Revision: 0,
-                UpdatedAtUtc: null,
-                ExpenseRecordOrigins.Manual);
-            if (await store.CreateAsync(record, cancellationToken))
-            {
-                var correlationId = CreateCorrelationId();
-                await eventPublisher.PublishAsync(
-                    FinancialRecordEventTypes.ExpenseCreated,
-                    record,
-                    correlationId,
-                    correlationId,
-                    cancellationToken);
-                return ToResponse(record);
-            }
+            record = record with { TransactionId = Guid.NewGuid().ToString("N") };
         }
+
+        var correlationId = CreateCorrelationId();
+        await eventPublisher.PublishAsync(
+            FinancialRecordEventTypes.ExpenseCreated,
+            record,
+            correlationId,
+            correlationId,
+            cancellationToken);
+        return ToResponse(record);
+    }
+
+    public static ExpenseRecord PrepareManual(string userId, CreateExpenseRequest request, DateTimeOffset confirmedAt)
+    {
+        var owner = NormalizeRequired(userId, nameof(userId));
+        var values = ValidateValues(request.Amount, request.Currency, request.CategoryId, request.Merchant,
+            request.Date, DateOnly.FromDateTime(confirmedAt.UtcDateTime));
+        return new ExpenseRecord(Guid.NewGuid().ToString("N"), owner, null, values.Amount, values.Currency,
+            values.CategoryId, values.Merchant, values.Date, confirmedAt.ToUniversalTime(), Origin: ExpenseRecordOrigins.Manual);
     }
 
     public async Task<ExpenseRecordResponse?> GetAsync(
@@ -277,12 +262,17 @@ public sealed partial class ExpenseManagementService : IExpenseManagementService
             : traceId;
     }
 
-    private ValidatedExpenseValues ValidateValues(
+    private ValidatedExpenseValues ValidateValues(decimal amount, string? currency, string? categoryId,
+        string? merchant, DateOnly date) =>
+        ValidateValues(amount, currency, categoryId, merchant, date, DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime));
+
+    private static ValidatedExpenseValues ValidateValues(
         decimal amount,
         string? currency,
         string? categoryId,
         string? merchant,
-        DateOnly date)
+        DateOnly date,
+        DateOnly currentDate)
     {
         if (amount <= 0 || amount > MaximumAmount)
         {
@@ -313,7 +303,6 @@ public sealed partial class ExpenseManagementService : IExpenseManagementService
         }
 
         var normalizedMerchant = NormalizeMerchant(merchant);
-        var currentDate = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         if (date == default ||
             date < currentDate.AddYears(-10) ||
             date > currentDate.AddDays(366))
