@@ -23,6 +23,20 @@ of installation on a real device. Validate standalone launch, relaunch,
 locales, touch targets and reduced motion on both Android and iPhone before
 claiming PWA acceptance.
 
+## Personal wallets
+
+On HTTPS, sign in and add cash, a debit card or a credit card. Alternatively,
+enter "Готівка 1200 грн", "Кредитка -350,50 грн" or "Debit card 20 EUR".
+Only complete wallet commands prefill an editable draft. Confirm to save;
+closing before confirmation discards it. Amounts accept a decimal comma or
+point. A negative credit balance is debt, not the available bank limit.
+Use the star to choose the default. The first wallet starts as default.
+
+Balances, credit and totals come from the [wallet API](../../backend/services/wallet/README.md),
+separately per currency. A lost response can be retried with the same draft
+ID. After leaving the screen, refresh the list before recreating an uncertain
+entry. Drafts are not persisted. Bank previews do not create wallets.
+
 ## monobank preview
 
 Enter "Підключити monobank" or "Connect monobank" in the composer.

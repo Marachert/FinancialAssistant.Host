@@ -1,0 +1,183 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Banknote, Check, CreditCard, LogOut, Plus, RefreshCw, Star, Wallet, X } from 'lucide-react';
+import type { Session, WalletBook, WalletDraft, WalletResult } from './access';
+import { Composer } from './composer';
+import { decimalInput } from './intent.js';
+
+const labels = {
+  uk: {
+    title: 'Гаманці', logout: 'Вийти', add: 'Додати гаманець', first: 'Перший гаманець стане основним.',
+    primary: 'Основний', select: 'Зробити основним', own: 'Власні кошти', debt: 'Кредитний борг',
+    net: 'Баланс', unused: 'Доступний кредит', cash: 'Готівка', debit: 'Дебетова', credit: 'Кредитна',
+    name: 'Назва', balance: 'Залишок', currency: 'Валюта', limit: 'Кредитний ліміт (необов’язково)',
+    negative: 'Борг', positive: 'Власні кошти', save: 'Підтвердити', cancel: 'Скасувати',
+    loading: 'Зачекайте…', retry: 'Повторити', refresh: 'Оновити',
+    invalid: 'Перевірте назву й суми. До двох цифр після коми. Мінус лише для кредитної картки.',
+    uncertain: 'Не вдалося підтвердити збереження. Повторіть запит або оновіть список.',
+    unavailable: 'Не вдалося завантажити гаманці.'
+  },
+  en: {
+    title: 'Wallets', logout: 'Sign out', add: 'Add wallet', first: 'Your first wallet will be the default.',
+    primary: 'Default', select: 'Set as default', own: 'Own funds', debt: 'Credit debt',
+    net: 'Balance', unused: 'Available credit', cash: 'Cash', debit: 'Debit', credit: 'Credit',
+    name: 'Name', balance: 'Balance', currency: 'Currency', limit: 'Credit limit (optional)',
+    negative: 'Debt', positive: 'Own funds', save: 'Confirm', cancel: 'Cancel',
+    loading: 'Please wait…', retry: 'Retry', refresh: 'Refresh',
+    invalid: 'Check the name and amounts. Use up to two decimal places. Only credit cards can be negative.',
+    uncertain: 'Save not confirmed. Retry the request or refresh the list.',
+    unavailable: 'Could not load wallets.'
+  }
+};
+
+type Locale = keyof typeof labels;
+type Proposal = Pick<WalletDraft, 'kind' | 'currency' | 'balance'>;
+type Failure = Exclude<WalletResult, WalletBook | 'expired'>;
+const kinds = ['cash', 'debit', 'credit'] as const;
+
+function money(value: string, locale: Locale) {
+  // Format the server's fixed decimals without converting amounts to floats.
+  const [whole, fraction] = value.split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, locale === 'uk' ? '\u00a0' : ',');
+  return grouped + (locale === 'uk' ? ',' : '.') + fraction;
+}
+
+function Editor({ locale, initial, busy, failure, close, save }: {
+  locale: Locale; initial: WalletDraft; busy: boolean; failure: Failure | null;
+  close: () => void; save: (draft: WalletDraft) => void;
+}) {
+  const t = labels[locale];
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [draft, setDraft] = useState(initial);
+  const [invalid, setInvalid] = useState(false);
+  const credit = draft.kind === 'credit';
+  const negative = /^[-−]/.test(draft.balance.trim());
+  const retry = failure === 'uncertain';
+
+  useEffect(() => { dialog.current?.showModal(); }, []);
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const balance = decimalInput(draft.balance, credit);
+    const creditLimit = credit && draft.creditLimit?.trim() ? decimalInput(draft.creditLimit) : undefined;
+    const name = draft.name.trim() || t[draft.kind];
+    if (!balance || creditLimit === null) {
+      setInvalid(true);
+      return;
+    }
+    setInvalid(false);
+    save({ ...draft, name, balance, creditLimit });
+  }
+
+  return <dialog ref={dialog} className="wallet-editor" aria-labelledby="add-title"
+    onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
+    <header><h2 id="add-title">{t.add}</h2>
+      <button disabled={busy} aria-label={t.cancel} onClick={close}><X /></button></header>
+    <form onSubmit={submit} autoComplete="off">
+      <fieldset disabled={busy || retry}>
+        <div className="switch">{kinds.map(kind =>
+          <button type="button" key={kind} aria-pressed={kind === draft.kind}
+            onClick={() => setDraft({ ...draft, kind })}>{t[kind]}</button>)}</div>
+        <label>{t.name}<input value={draft.name} placeholder={t[draft.kind]} maxLength={64}
+          onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
+        <div className="amount-fields">
+          <label>{t.balance}<input required inputMode="decimal" placeholder="0.00" value={draft.balance}
+            onChange={e => setDraft({ ...draft, balance: e.target.value })} /></label>
+          <label>{t.currency}<select value={draft.currency}
+            onChange={e => setDraft({ ...draft, currency: e.target.value })}>
+            {['UAH', 'USD', 'EUR', 'GBP'].map(code => <option key={code}>{code}</option>)}
+          </select></label>
+        </div>
+        {credit && <>
+          <div className="switch">{[false, true].map(debt =>
+            <button type="button" key={String(debt)} aria-pressed={debt === negative}
+              onClick={() => setDraft({ ...draft, balance: (debt ? '-' : '') + draft.balance.trim().replace(/^[-−]/, '') })}>
+              {debt ? t.negative : t.positive}</button>)}</div>
+          <label>{t.limit}<input inputMode="decimal" value={draft.creditLimit ?? ''}
+            onChange={e => setDraft({ ...draft, creditLimit: e.target.value })} /></label>
+        </>}
+      </fieldset>
+      {(invalid || failure) && <p role="alert">{t[invalid ? 'invalid' : failure!]}</p>}
+      <button className="primary" disabled={busy} type="submit"><Check />
+        {busy ? t.loading : retry ? t.retry : t.save}</button>
+    </form>
+  </dialog>;
+}
+
+export function Wallets({ locale, session, logout, onExpired }: {
+  locale: Locale; session: Session; logout: () => void; onExpired: () => void;
+}) {
+  const t = labels[locale];
+  const [book, setBook] = useState<WalletBook | null>(null);
+  const [draft, setDraft] = useState<WalletDraft | null>(null);
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const [busy, setBusy] = useState(true);
+  const version = useRef(0);
+
+  async function update(change?: WalletDraft | { id: string }) {
+    const current = ++version.current;
+    setBusy(true);
+    const result = await session.wallets(change);
+    if (current !== version.current) return;
+    if (result === 'expired') return onExpired();
+    setBusy(false);
+    if (typeof result === 'string') {
+      setFailure(result);
+      return;
+    }
+    setFailure(null);
+    setBook(result);
+    setDraft(null);
+  }
+
+  useEffect(() => {
+    void update();
+    return () => { version.current++; };
+  }, [session]);
+
+  function open(initial: Proposal = { kind: 'cash', currency: 'UAH', balance: '' }) {
+    setDraft({ ...initial, id: crypto.randomUUID(), name: '' });
+  }
+
+  const ready = !!book && !busy && (!failure || !!draft);
+  return <>
+    <section className="wallets">
+      <header><h1>{t.title}</h1>
+        <button title={t.refresh} aria-label={t.refresh} disabled={busy} onClick={() => update()}><RefreshCw /></button>
+        <button onClick={logout} aria-label={t.logout} title={t.logout}><LogOut /></button>
+      </header>
+      {!draft && busy && <small role="status">{t.loading}</small>}
+      {!draft && failure && <div role="alert">{t[failure]}
+        <button onClick={() => update()} disabled={busy}><RefreshCw />{t.refresh}</button></div>}
+      {!failure && book?.items.length === 0 && <div className="empty-wallet">
+        <Wallet /><p>{t.first}</p></div>}
+      {book?.totals.map(total => <section key={total.currency} className="currency-group">
+        <small>{t.net} · {total.currency}</small>
+        <b>{money(total.netBalance, locale)}</b>
+        <div className="wallet-summary">
+          <span><small>{t.own}</small>{money(total.ownFunds, locale)}</span>
+          <span><small>{t.debt}</small>{money(total.creditDebt, locale)}</span>
+        </div>
+        {book.items.filter(item => item.currency === total.currency).map(item => {
+          const primary = item.id === book.defaultWalletId;
+          const action = primary ? t.primary : t.select;
+          return <div className="wallet-row" key={item.id}>
+            {item.kind === 'cash' ? <Banknote /> : <CreditCard />}
+            <div><span>{item.name}</span><small>{t[item.kind]}{primary && ' · ' + t.primary}</small></div>
+            <div className="wallet-value">{money(item.balance, locale)}
+              {item.unusedCredit != null && <small>{t.unused}: {money(item.unusedCredit, locale)}</small>}</div>
+            <button disabled={!ready || primary} aria-pressed={primary} title={action}
+              aria-label={action + ': ' + item.name} onClick={() => update({ id: item.id })}><Star /></button>
+          </div>;
+        })}
+      </section>)}
+      <button className="primary" disabled={!ready} onClick={() => open()}><Plus />{t.add}</button>
+      {draft && <Editor locale={locale} initial={draft} busy={busy} failure={failure} save={update}
+        close={() => {
+          setDraft(null);
+          setFailure(null);
+          if (failure === 'uncertain') void update();
+        }} />}
+    </section>
+    <Composer locale={locale} session={session} onWallet={ready ? open : undefined} />
+  </>;
+}

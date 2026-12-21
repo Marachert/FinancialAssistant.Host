@@ -3,7 +3,7 @@
 The private Linux stack uses a single versioned, encrypted record per owner
 in fa_wallet with separate runtime and migration roles. Changes acquire an
 owner lock and use revision checks. Limit: 100 wallets, 100 characters per
-name. Shared ownership and PWA wiring are not included.
+name. The [PWA](../../../web/pulso/README.md) supports personal wallets only.
 Use the verified account ID, never a user-supplied owner. Load only that
 owner's wallets; the domain guard does not replace authorization in storage.
 The first wallet is the initial default. Restore the saved default explicitly

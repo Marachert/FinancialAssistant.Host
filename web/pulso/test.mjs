@@ -4,7 +4,19 @@ import test from 'node:test';
 import { PNG } from 'pngjs';
 import { transform } from 'esbuild';
 import { webcrypto } from 'node:crypto';
-import { bankIntent } from './src/intent.js';
+import { bankIntent, decimalInput, walletIntent } from './src/intent.js';
+
+test('wallet drafts preserve signed decimals and require a complete command', () => {
+  assert.deepEqual(walletIntent(' Кредитка −350,01 грн '), { kind: 'credit', currency: 'UAH', balance: '-350.01' });
+  assert.deepEqual(walletIntent('Debit card 10 EUR'), { kind: 'debit', currency: 'EUR', balance: '10' });
+  assert.deepEqual(walletIntent('Готівка 0'), { kind: 'cash', currency: 'UAH', balance: '0' });
+  for (const input of ['Готівка -5', 'credit card 1.123', 'debit 2 CAD', 'cash 5 rent', 'refund cash 5',
+    'Готівка 100 грн\nКава 25', 'cash 1234567890123', 'credit 5', 'debit -3']) {
+    assert.equal(walletIntent(input), null);
+  }
+  assert.equal(decimalInput('999999999999,99'), '999999999999.99');
+  for (const input of ['1e6', '', '1.0,4', '-1', '1 200', '+100']) assert.equal(decimalInput(input), null);
+});
 
 test('bank commands must match in full, never receipts, credentials or payment instructions', () => {
   for (const value of ['Підключити monobank', 'Під’єднати моно', ' Connect MonoBank! ', 'Подключить монобанк']) {
@@ -81,6 +93,25 @@ test('access requires HTTPS, verified identity and matching session; errors are 
     });
     responses.push(Response.json(data), Response.json(user));
     const returning = await signIn();
+    const card = { id: crypto.randomUUID(), name: 'Card', kind: 'credit', balance: '-25.10', currency: 'UAH' };
+    const book = { items: [card], totals: [], defaultWalletId: card.id };
+    assert.equal(await returning.wallets(card), 'uncertain');
+    responses.push(new Response(null, { status: 409 }), Response.json(book));
+    assert.deepEqual(await returning.wallets(card), book);
+    const [first, retry, read] = calls.slice(-3);
+    assert.equal(first.options.body, retry.options.body);
+    assert.deepEqual(JSON.parse(retry.options.body), card);
+    assert.equal(read.path, '/wallets/v1');
+    assert.equal(read.options.method, 'GET');
+    assert.equal(read.options.headers.get('Authorization'), me.options.headers.get('Authorization'));
+    responses.push(new Response(null, { status: 409 }), Response.json({ items: [], totals: [] }));
+    assert.equal(await returning.wallets(card), 'uncertain');
+    responses.push(Response.json(book));
+    assert.deepEqual(await returning.wallets({ id: card.id }), book);
+    assert.equal(calls.at(-1).path, '/wallets/v1/default');
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), { id: card.id });
+    responses.push(new Response(null, { status: 401 }));
+    assert.equal(await returning.wallets(), 'expired');
     responses.push(Response.json(user), Response.json({ ...user, userId: 'two' }),
       Response.json({ ...user, sessionId: 'other' }), new Response(null, { status: 401 }));
     assert.equal(await returning.verify(), null);

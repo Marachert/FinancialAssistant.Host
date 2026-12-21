@@ -44,5 +44,7 @@ It verifies the PWA account module against the gateway, including logout and
 rejection of revoked access, two independent accounts and return as the same
 owner with a fresh session. The wallet API checks cover decimal totals,
 duplicate rejection, default selection, cross-account isolation, revocation
-and re-entry. Qualify a supported .NET runtime, protected
+and re-entry. The same PWA session client creates debit and cash wallets,
+reconciles a duplicate, separates currencies and verifies the default.
+Qualify a supported .NET runtime, protected
 production keys, backups and public TLS before exposure.

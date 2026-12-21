@@ -74,11 +74,18 @@ Never infer completion from the order or an old Windows checkpoint.
   Five green checks, 2188/28, review clear. Local 350 repository and 81 gateway
   tests, privacy, API build/format and links passed. [Linux API proof](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50701063305/job/156449822392)
   verified decimal totals, creation, default, isolation, revocation and re-entry.
-- FIN-9010 (In Progress, codex/fin-9010-monobank, after FIN-9009):
-  Owner priority: single-composer monobank provider consent, automatic read-only
-  account and recent statement preview, disconnect. Synthetic checks only.
-  No personal tokens, live bank calls, enrollment, spending or automatic posting.
-- Then add PWA wallet setup, confirmed bank mapping, cross-account and restart checks, then
+- FIN-9010 Verified Merged: [PR345](https://github.com/Marachert/FinancialAssistant.Host/pull/345)
+  actual `ef06942736fb11c604811e695c71183da74ff6b4`, GitHub merged_at
+  `2026-12-21T00:53:35Z`, head `f8d0bc2d8cee93794db50bab5ce8c06bc5e49933`.
+  Five green checks, [2195 tests in 28 projects and Linux restart](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50703275149/job/156456850629).
+  Consent expiry finding fixed and resolved, latest review clear. Edge verified
+  composer, consent, read-only preview, revocation and reconnect with synthetic
+  responses. No live bank access, enrollment, spending or automatic posting.
+- FIN-9011 (In Progress, codex/fin-9011-wallet-setup, after FIN-9010):
+  Signed-in PWA wallet setup and default selection. Confirm editable cash,
+  debit and credit drafts; read server totals by currency, retry safely and
+  verify owner isolation and re-entry. No bank posting or inferred rates.
+- Then add confirmed bank mapping, cross-account and restart checks, then
   the first confirmed expense;
   follow the remaining user scenarios in POC_PROGRESS.md. First-user testing
   requires owner acceptance, not just a running process.
