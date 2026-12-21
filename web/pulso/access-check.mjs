@@ -94,6 +94,23 @@ if (chosen.defaultWalletId !== card.id || chosen.items.length !== 2 || chosen.to
     totals.currency !== 'UAH' || totals.ownFunds !== '150.01' || totals.creditDebt !== '25.10' ||
     totals.netBalance !== '124.91' || chosen.items.find(item => item.id === card.id)?.unusedCredit !== '274.90' ||
     JSON.stringify(chosen).includes(first.identity.userId)) throw new Error('Wallet reconciliation failed');
+const purchase = { amount: '15.05', currency: 'UAH' };
+const previewPath = '/expense-preview';
+await walletRequest(null, 401, purchase, previewPath);
+await walletRequest(second, 404, { ...purchase, walletId: card.id }, previewPath);
+await walletRequest(first, 400, { ...purchase, currency: 'EUR' }, previewPath);
+await walletRequest(first, 400, { ...purchase, amount: '0.001' }, previewPath);
+await walletRequest(first, 400, { ...purchase, ownerId: second.identity.userId }, previewPath);
+const estimate = await walletRequest(first, 200, purchase, previewPath);
+const fromCash = await first.session.previewExpense(cash.id, '150.02', 'UAH');
+const afterPreview = await walletRequest(first, 200);
+if (estimate.walletId !== card.id || estimate.balanceBefore !== '-25.10' || estimate.balanceAfter !== '-40.15' ||
+    estimate.additionalDebt !== '15.05' || estimate.state !== 'credit' || fromCash.state !== 'insufficient' ||
+    fromCash.balanceAfter !== '-0.01' || fromCash.additionalDebt !== '0.00' ||
+    afterPreview.defaultWalletId !== card.id || afterPreview.totals[0].netBalance !== '124.91') {
+  throw new Error('Expense preview did not reconcile');
+}
+console.log('Pulso: expense preview, credit impact, isolation and unchanged wallets verified.');
 const isolated = await walletRequest(second, 200, undefined, '?ownerId=' + encodeURIComponent(first.identity.userId));
 if (isolated.items.length || isolated.totals.length || isolated.defaultWalletId !== null) {
   throw new Error('Wallet owner isolation failed');

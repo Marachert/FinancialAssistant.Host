@@ -88,11 +88,18 @@ Never infer completion from the order or an old Windows checkpoint.
   [Linux HTTPS client and restart](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50762077158/job/156643693400)
   verified currency and credit reconciliation, duplicate recovery, default and
   isolation. Local npm, privacy, changed links and synthetic Edge flows passed.
-- FIN-9012 (In Progress, codex/fin-9012-bank-mapping, after FIN-9011):
-  Confirm one-to-one associations between previewed monobank accounts and
-  existing same-currency personal cards. Verify isolation, disconnect and
-  restart on synthetic data. No live banking, balance changes or postings.
-- Then add the first confirmed expense;
+- FIN-9012 Verified Merged: [PR347](https://github.com/Marachert/FinancialAssistant.Host/pull/347)
+  actual `83565e150c654ffcb65cfdbb63bc764a5c7c88a9`, GitHub merged_at
+  `2026-12-21T09:05:08Z`, head `89fc6524838e7671326683e63db5a47e7a600afa`.
+  All five checks green, [2196 tests and Linux synthetic mapping restart](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50764992518/job/156653408734).
+  Reserved-card review fixed and resolved, re-review clear. Edge verified
+  partial preview, cancellation, link and unlink. No live bank activation.
+- FIN-9013 (In Progress, codex/fin-9013-expense-preview, after FIN-9012):
+  First expense: preview a text amount against the default or selected wallet
+  in the PWA. Calculate signed balance and incremental credit on the server.
+  Verify currency, ownership and non-mutation. No posting or credit approval.
+- Then add authoritative wallet attribution, idempotent expense confirmation
+  and restart-safe readback through the Expense service;
   follow the remaining user scenarios in POC_PROGRESS.md. First-user testing
   requires owner acceptance, not just a running process.
 

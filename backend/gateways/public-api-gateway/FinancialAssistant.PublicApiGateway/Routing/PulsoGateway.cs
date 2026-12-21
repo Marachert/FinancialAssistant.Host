@@ -36,6 +36,7 @@ public static class PulsoGateway
                 },
                 WalletRoute("wallets", "/wallets/v1", ["GET", "POST"]),
                 WalletRoute("wallet-default", "/wallets/v1/default", ["POST"]),
+                WalletRoute("wallet-expense-preview", "/wallets/v1/expense-preview", ["POST"]),
                 WalletRoute("wallet-monobank", "/wallets/v1/monobank", ["POST"])
             ]
         }));

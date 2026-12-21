@@ -64,6 +64,28 @@ public sealed class PersonalWallet
     // A real balance may be over limit. Do not truncate the debt or infer an unknown limit.
     public decimal? UnusedCredit => CreditLimit is decimal limit ? Math.Max(0m, limit - CreditDebt) : null;
 
+    public ExpenseProjection PreviewExpense(decimal amount, string currency)
+    {
+        if (currency != Currency || amount <= 0m || !IsMoney(amount) || !IsMoney(Balance - amount))
+        {
+            throw new ArgumentException("Invalid expense amount or currency.");
+        }
+
+        var after = Balance - amount;
+        if (Kind != WalletKind.CreditCard)
+        {
+            return new ExpenseProjection(after, 0m, after < 0 ? "insufficient" : "own");
+        }
+
+        var debt = Math.Max(-after, 0m);
+        var state = debt == 0m ? "own"
+            : CreditLimit is null ? "unknownLimit"
+            : debt > CreditLimit.Value ? "overLimit" : "credit";
+        return new ExpenseProjection(after, debt - CreditDebt, state);
+    }
+
     private static bool IsMoney(decimal value) =>
         value is >= -MaximumAmount and <= MaximumAmount && decimal.Round(value, 2) == value;
 }
+
+public sealed record ExpenseProjection(decimal BalanceAfter, decimal AdditionalDebt, string State);

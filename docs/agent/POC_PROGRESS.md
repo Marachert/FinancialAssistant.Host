@@ -43,6 +43,10 @@ verified cash, debit, debt, unused credit and separate currency totals. Edge
 verified editing, cancellation, retry, default and re-entry with synthetic
 responses. Wallets: 3/10 (30%), +10 percentage points. Device testing pending.
 
+FIN-9012 (2026-12-21): [PR347](https://github.com/Marachert/FinancialAssistant.Host/pull/347) verified merged.
+Synthetic bank mapping survived restart, partial results and reordered accounts.
+No posting, live provider or additional acceptance credit: 3/10 (30%), +0 percentage points.
+
 ## Linux and mobile web acceptance
 
 **3/10 verified scenarios (30%). First-user testing: Not Ready.** This measures

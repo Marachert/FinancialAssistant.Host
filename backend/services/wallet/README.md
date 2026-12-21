@@ -23,7 +23,7 @@ or total net worth. Never deduct the same card debt again.
 
 ## Private Pulso HTTPS API
 
-All three operations require a bearer session. Identity /auth/v1/me supplies
+All operations require a bearer session. Identity /auth/v1/me supplies
 the owner at request time; client owner fields are not accepted. The gateway
 checks the access token, and the wallet service checks active session state.
 
@@ -36,6 +36,13 @@ checks the access token, and the wallet service checks active session state.
   and reconcile. A duplicate never replaces an existing wallet.
 - POST /wallets/v1/default accepts only id and returns 200 with the updated
   list. An unknown or foreign wallet returns 404.
+- POST /wallets/v1/expense-preview accepts a positive decimal string amount,
+  currency and optional walletId. An omitted ID selects the current default;
+  unknown or foreign wallets return 404. Currency must match. Returns fixed
+  decimals for amount, balanceBefore, balanceAfter, additionalDebt and a
+  state: own, insufficient (non-credit shortfall), credit, unknownLimit or
+  overLimit. Projections never update the wallet, confirm a purchase or
+  authorize borrowing. Do not count them as financial records.
 
 Invalid input returns 400. Missing or revoked access returns 401. Temporary
 dependency failures return 503. Use only synthetic accounts on the private stack.

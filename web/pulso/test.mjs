@@ -4,7 +4,17 @@ import test from 'node:test';
 import { PNG } from 'pngjs';
 import { transform } from 'esbuild';
 import { webcrypto } from 'node:crypto';
-import { bankIntent, decimalInput, walletIntent } from './src/intent.js';
+import { bankIntent, decimalInput, expenseIntent, walletIntent } from './src/intent.js';
+
+test('expense previews accept only bounded positive purchases and never infer exchange rates', () => {
+  assert.deepEqual(expenseIntent('Кава 85,50 грн'), { name: 'Кава', amount: '85.50', currency: 'UAH' });
+  assert.deepEqual(expenseIntent('Expense Train 12 EUR'), { name: 'Train', amount: '12', currency: 'EUR' });
+  assert.deepEqual(expenseIntent('Taxi 20'), { name: 'Taxi', amount: '20', currency: null });
+  for (const text of ['Кава -5', 'Кава 0.00', 'Coffee 10.002', 'Coffee 1,000', 'Таксі 10 CAD',
+    'Coffee 85 USD change', 'Cash 1200', 'Зарплата 5000', 'mono 250', 'Refund coffee 25']) {
+    assert.equal(expenseIntent(text), null);
+  }
+});
 
 test('wallet drafts preserve signed decimals and require a complete command', () => {
   assert.deepEqual(walletIntent(' Кредитка −350,01 грн '), { kind: 'credit', currency: 'UAH', balance: '-350.01' });
@@ -101,6 +111,10 @@ test('access requires HTTPS, verified identity and matching session; errors are 
       assert.equal(calls.at(-1).path, '/wallets/v1/monobank');
       assert.deepEqual(JSON.parse(calls.at(-1).options.body), link);
     }
+    responses.push(Response.json({ walletId: 'another', currency: 'UAH', state: 'own' }));
+    assert.equal(await returning.previewExpense(card.id, '10', 'UAH'), 'unavailable');
+    assert.equal(calls.at(-1).path, '/wallets/v1/expense-preview');
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), { walletId: card.id, amount: '10', currency: 'UAH' });
     const book = { items: [card], totals: [], defaultWalletId: card.id };
     assert.equal(await returning.wallets(card), 'uncertain');
     responses.push(new Response(null, { status: 409 }), Response.json(book));
