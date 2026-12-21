@@ -2,6 +2,7 @@
 // supplies location and resolves relative URLs for the very same client module.
 import { authenticate } from './src/access.ts';
 import { randomUUID } from 'node:crypto';
+import { setTimeout as wait } from 'node:timers/promises';
 
 const origin = new URL('https://localhost:8443');
 globalThis.location = origin;
@@ -131,6 +132,9 @@ if (returned.defaultWalletId !== card.id || returned.items.length !== 2 || retur
 }
 console.log('Pulso: wallet API amounts, default, duplicates, isolation, revocation and re-entry verified.');
 
+// Identity limits session reads per source address. The synthetic clients share
+// loopback with the restart suite. Start the next batch in a fresh 60s window.
+await wait(61_000);
 const debit = { id: randomUUID(), name: 'Debit', kind: 'debit', currency: 'UAH', balance: '10.09' };
 const euro = { ...cash, id: randomUUID(), currency: 'EUR', balance: '15.20' };
 if (await first.session.wallets() !== 'expired') throw new Error('Revoked wallet session');
@@ -146,8 +150,9 @@ if (mixed.totals?.length !== 2 || mixed.totals.find(group => group.currency === 
   throw new Error('PWA wallet currency reconciliation failed');
 }
 const selected = await back.session.wallets({ id: debit.id });
-if (selected.defaultWalletId !== debit.id || (await back.session.wallets()).defaultWalletId !== debit.id ||
-    (await second.session.wallets()).items?.length !== 0) throw new Error('PWA wallet selection or privacy failed');
+if (selected.defaultWalletId !== debit.id) throw new Error('PWA wallet selection failed');
+if ((await back.session.wallets()).defaultWalletId !== debit.id) throw new Error('PWA selection readback failed');
+if ((await second.session.wallets()).items?.length !== 0) throw new Error('PWA wallet isolation failed');
 console.log('Pulso: PWA wallets, credit, currencies, duplicate recovery and default selection verified.');
 // Two clients see the same available debit balance. Only one can spend it.
 const orders = [randomUUID(), randomUUID()].map(confirmationId => ({
