@@ -93,6 +93,11 @@ FIN-9021 (2026-12-21): [PR356](https://github.com/Marachert/FinancialAssistant.H
 confirmed local capture with a delayed bank preview and receipt recovery.
 4/10 (40%), +0 percentage points. Money remains open.
 
+FIN-9022 (2026-12-21): [PR357](https://github.com/Marachert/FinancialAssistant.Host/pull/357) verified merged.
+[2219 tests and Linux purchase regression](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50900121881/job/157118153359)
+passed. Income confirmation logic verified; Linux income and PWA still pending.
+4/10 (40%), +0 percentage points.
+
 ## Linux and mobile web acceptance
 
 **4/10 verified scenarios (40%). First-user testing: Not Ready.** This measures

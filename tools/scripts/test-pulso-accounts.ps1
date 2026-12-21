@@ -12,6 +12,7 @@ $keys = [IO.Directory]::CreateTempSubdirectory('pulso-').FullName
 $names = 'bootstrap','runtime','migration','signing','lookup','refresh','provider','events','index','encryption'
 $names += 'wallet_runtime','wallet_migration','wallet_index','wallet_encryption','wallet_fixture'
 $names += 'expense_runtime','expense_migration','expense_index','expense_encryption'
+$names += 'income_runtime','income_migration','income_index','income_encryption'
 $ca = Join-Path $keys 'root.crt'
 # A wildcard in a native argument list can expand to filenames on Unix.
 $curlOptions = @('-q','--ipv4','--noproxy','localhost','--globoff','--silent','--max-time','12','--cacert',$ca)
@@ -90,7 +91,7 @@ function Start-Accounts {
         if ($LASTEXITCODE -ne 0 -or [long]$size -lt 100) { throw "Missing Pulso asset $asset." }
     }
     foreach ($path in '/gateway/info','/identity/info','/health/ready','/auth/v1/providers/google/sign-in',
-        '/wallets/v1/openings','/purchases/v1/totals') {
+        '/wallets/v1/openings','/wallets/v1/funded','/purchases/v1/totals','/incomes/v1/totals') {
         Get-Response $origin $path 404 | Out-Null
     }
     Write-Host 'Pulso: HTTPS shell, manifest, icons and internal route isolation verified.'
@@ -139,7 +140,7 @@ try {
         [IO.File]::SetUnixFileMode($file, [IO.UnixFileMode]'UserRead,GroupRead,OtherRead')
     }
     Invoke-Stack config --quiet
-    Invoke-Stack build identity gateway edge wallet-migrate wallets purchases
+    Invoke-Stack build identity gateway edge wallet-migrate wallets purchases incomes
     $started = $true
     $base = Start-Accounts
     Invoke-Stack run --rm --no-deps -T wallet-check seed
@@ -173,6 +174,21 @@ try {
         throw 'Purchase receipt invalid.'
     }
 
+    $incomePath = '/incomes/v1'
+    $income = @{
+        confirmationId = [guid]::NewGuid(); walletId = $wallet.id; currency = 'UAH'; amount = '20.00'
+        categoryId = 'income.salary'; merchant = 'Synthetic'; date = $purchase.date
+    }
+    $deposit = $income | ConvertTo-Json -Compress
+    Get-Response $origin $incomePath 401 | Out-Null
+    Get-Response $origin $incomePath 401 $deposit | Out-Null
+    Get-Response $origin $incomePath 400 (($income + @{ownerId = 'other'}) | ConvertTo-Json -Compress) $registered.accessToken | Out-Null
+    $received = Get-Response $origin $incomePath 201 $deposit $registered.accessToken | ConvertFrom-Json
+    if (!$received.transactionId -or $received.walletId -ne $wallet.id.ToString() -or $received.amount -cne '20.00' -or
+        $received.currency -cne 'UAH' -or $received.userId -or $received.status -cne 'active') {
+        throw 'Income receipt invalid.'
+    }
+
     # Remove all containers and recreate them against the original data volume.
     Invoke-Stack down
     $base = Start-Accounts
@@ -204,17 +220,31 @@ try {
     }
     Write-Host 'Pulso: purchase confirmation, restart replay, conflict, wallet total and isolation verified.'
 
+    $repeat = Get-Response $origin $incomePath 200 $deposit $again.accessToken | ConvertFrom-Json
+    $income.amount = '20.01'
+    Get-Response $origin $incomePath 409 ($income | ConvertTo-Json -Compress) $again.accessToken | Out-Null
+    Get-Response $origin $incomePath 404 $deposit $other.accessToken | Out-Null
+    $foreign = Get-Response $origin $incomePath 200 '' $other.accessToken | ConvertFrom-Json
+    $credits = Get-Response $origin $incomePath 200 '' $again.accessToken | ConvertFrom-Json
+    if ($repeat.transactionId -cne $received.transactionId -or $credits.count -ne 1 -or $credits.items.Length -ne 1 -or
+        $credits.items[0].transactionId -cne $received.transactionId -or $credits.totals.Length -ne 1 -or
+        $credits.totals[0].walletId -ne $wallet.id.ToString() -or $credits.totals[0].currency -cne 'UAH' -or
+        $credits.totals[0].amount -cne '20.00' -or $foreign.count -ne 0 -or $foreign.items.Length -ne 0 -or $foreign.totals.Length -ne 0) {
+        throw 'Income replay, total or isolation failed.'
+    }
+    Write-Host 'Pulso: income confirmation, restart replay, conflict, wallet total and isolation verified.'
+
     $purchase.confirmationId = [guid]::NewGuid()
-    $purchase.amount = '87.71'
+    $purchase.amount = '107.71'
     Get-Response $origin $path 422 ($purchase | ConvertTo-Json -Compress) $again.accessToken | Out-Null
-    $preview = @{ currency = 'UAH'; amount = '87.71' } | ConvertTo-Json -Compress
+    $preview = @{ currency = 'UAH'; amount = '107.71' } | ConvertTo-Json -Compress
     $estimate = Get-Response $origin '/wallets/v1/expense-preview' 200 $preview $again.accessToken | ConvertFrom-Json
-    if ($estimate.state -cne 'insufficient' -or $estimate.balanceBefore -cne '87.70' -or $estimate.balanceAfter -cne '-0.01') {
+    if ($estimate.state -cne 'insufficient' -or $estimate.balanceBefore -cne '107.70' -or $estimate.balanceAfter -cne '-0.01') {
         throw 'Preview did not use the posted balance.'
     }
     $card = @{ id = [guid]::NewGuid(); name = 'Card'; kind = 'credit'; currency = 'UAH'; balance = '5.00'; creditLimit = '100' }
     $added = Get-Response $origin '/wallets/v1' 201 ($card | ConvertTo-Json -Compress) $again.accessToken | ConvertFrom-Json
-    if ($added.totals[0].netBalance -cne '92.70') { throw 'Wallet creation lost the expense.' }
+    if ($added.totals[0].netBalance -cne '112.70') { throw 'Wallet creation lost the expense.' }
     $purchase.walletId = $card.id
     $purchase.confirmationId = [guid]::NewGuid()
     $purchase.amount = '15.25'
@@ -225,12 +255,25 @@ try {
     foreach ($book in $selected, $readback) {
         $credit = $book.items | Where-Object kind -eq 'credit'
         if ($book.defaultWalletId -ne $card.id.ToString() -or $credit.balance -cne '-10.25' -or
-            $credit.unusedCredit -cne '89.75' -or $book.totals[0].ownFunds -cne '87.70' -or
-            $book.totals[0].creditDebt -cne '10.25' -or $book.totals[0].netBalance -cne '77.45') {
+            $credit.unusedCredit -cne '89.75' -or $book.totals[0].ownFunds -cne '107.70' -or
+            $book.totals[0].creditDebt -cne '10.25' -or $book.totals[0].netBalance -cne '97.45') {
             throw 'Signed wallet balances did not reconcile.'
         }
     }
     Write-Host 'Pulso: posted wallet balances, overdraft rejection, preview and credit debt verified.'
+
+    $purchase.walletId = $wallet.id
+    $purchase.confirmationId = [guid]::NewGuid()
+    $purchase.amount = '107.70'
+    Get-Response $origin $path 201 ($purchase | ConvertTo-Json -Compress) $again.accessToken | Out-Null
+    $spent = Get-Response $origin '/wallets/v1' 200 '' $again.accessToken | ConvertFrom-Json
+    if (($spent.items | Where-Object kind -eq 'cash').balance -cne '0.00' -or $spent.totals[0].netBalance -cne '-10.25') {
+        throw 'Confirmed income did not fund the exact spend.'
+    }
+    Write-Host 'Pulso: confirmed income spend and final signed balance verified.'
+
+    # Each synthetic batch shares the same loopback session-read window.
+    Start-Sleep -Seconds 61
 
     # Run the PWA account client against the same edge without publishing another port.
     $edge = Invoke-Stack ps -q edge
@@ -243,6 +286,7 @@ try {
         --env NODE_EXTRA_CA_CERTS=/check/root.crt node:22-bookworm-slim `
         node --experimental-strip-types --dns-result-order=ipv4first /check/access-check.mjs
     if ($LASTEXITCODE -ne 0) { throw 'Pulso client session verification failed.' }
+    Start-Sleep -Seconds 61
     Test-Capture $origin $web
 }
 finally {

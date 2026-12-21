@@ -9,7 +9,13 @@ public sealed record PurchaseTotal(Guid WalletId, string Currency, string Amount
 public static class PurchaseBalances
 {
     // A derived book is for display and previews only. Never persist it as the opening balance.
-    public static PersonalWallets Apply(PersonalWallets openings, PurchaseTotal[] totals)
+    public static PersonalWallets Apply(PersonalWallets openings, PurchaseTotal[] totals) =>
+        Project(openings, totals, credit: false);
+
+    public static PersonalWallets AddIncome(PersonalWallets openings, PurchaseTotal[] totals) =>
+        Project(openings, totals, credit: true);
+
+    private static PersonalWallets Project(PersonalWallets openings, PurchaseTotal[] totals, bool credit)
     {
         var amounts = new Dictionary<Guid, decimal>();
         foreach (var total in totals)
@@ -18,7 +24,7 @@ public static class PurchaseBalances
                 !decimal.TryParse(total.Amount, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount) ||
                 amount is <= 0 or > 1_999_999_999_999.98m ||
                 amount.ToString("F2", CultureInfo.InvariantCulture) != total.Amount ||
-                !amounts.TryAdd(total.WalletId, amount))
+                !amounts.TryAdd(total.WalletId, credit ? amount : -amount))
             {
                 throw new StorageUnavailableException();
             }
@@ -30,7 +36,7 @@ public static class PurchaseBalances
             foreach (var wallet in openings.Items)
             {
                 result.Add(new PersonalWallet(wallet.Id, wallet.OwnerId, wallet.Name, wallet.Kind,
-                    wallet.Currency, wallet.Balance - amounts.GetValueOrDefault(wallet.Id), wallet.CreditLimit));
+                    wallet.Currency, wallet.Balance + amounts.GetValueOrDefault(wallet.Id), wallet.CreditLimit));
             }
         }
         catch (ArgumentException) { throw new StorageUnavailableException(); }

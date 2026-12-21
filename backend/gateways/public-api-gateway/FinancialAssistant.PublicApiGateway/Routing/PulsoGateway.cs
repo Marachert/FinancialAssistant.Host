@@ -47,6 +47,16 @@ public static class PulsoGateway
                     AccessPolicy = GatewayAccessPolicies.Authenticated,
                     Status = GatewayRouteStatuses.Active,
                     Methods = ["GET", "POST"]
+                },
+                new()
+                {
+                    RouteKey = "incomes",
+                    PublicPattern = "/incomes/v1",
+                    ServiceOwner = "Income Service",
+                    InternalDestination = "income-service",
+                    AccessPolicy = GatewayAccessPolicies.Authenticated,
+                    Status = GatewayRouteStatuses.Active,
+                    Methods = ["GET", "POST"]
                 }
             ]
         }));
@@ -56,7 +66,8 @@ public static class PulsoGateway
             [
                 new() { DestinationKey = "auth-service", BaseAddress = "http://identity-api:8080", Enabled = true },
                 new() { DestinationKey = "wallet-service", BaseAddress = "http://wallet-api:8081", Enabled = true },
-                new() { DestinationKey = "expense-service", BaseAddress = "http://expense-api:8082", Enabled = true }
+                new() { DestinationKey = "expense-service", BaseAddress = "http://expense-api:8082", Enabled = true },
+                new() { DestinationKey = "income-service", BaseAddress = "http://income-api:8083", Enabled = true }
             ]
         }));
     }

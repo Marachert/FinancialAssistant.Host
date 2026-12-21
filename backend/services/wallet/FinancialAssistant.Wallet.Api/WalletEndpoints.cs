@@ -20,10 +20,15 @@ internal static partial class WalletEndpoints
     public static async Task<IResult> ListAsync(HttpContext http, PostgresWalletStore store) =>
         Results.Ok(View(await CurrentAsync(http, await store.ReadAsync(Owner(http), http.RequestAborted))));
 
-    // Expense checks the immutable openings against its own locked records, not a stale preview.
-    public static async Task<IResult> OpeningsAsync(HttpContext http, PostgresWalletStore store)
+    public static async Task<IResult> OpeningsAsync(HttpContext http, PostgresWalletStore store) =>
+        FundsView(await store.ReadAsync(Owner(http), http.RequestAborted));
+
+    // Expense subtracts its locked purchases. Never call Expense from this route.
+    public static async Task<IResult> FundedAsync(HttpContext http, PostgresWalletStore store) =>
+        FundsView(await FundedAsync(http, await store.ReadAsync(Owner(http), http.RequestAborted)));
+
+    private static IResult FundsView(PersonalWallets wallets)
     {
-        var wallets = await store.ReadAsync(Owner(http), http.RequestAborted);
         return Results.Ok(new
         {
             items = wallets.Items.Select(wallet => new
@@ -38,8 +43,18 @@ internal static partial class WalletEndpoints
 
     private static async Task<PersonalWallets> CurrentAsync(HttpContext http, PersonalWallets openings)
     {
+        // Read purchases first: a newly committed purchase may already rely on a concurrent credit.
+        var purchases = await TotalsAsync(http, "http://127.0.0.1:8082/purchases/v1/totals");
+        return PurchaseBalances.Apply(await FundedAsync(http, openings), purchases);
+    }
+
+    private static async Task<PersonalWallets> FundedAsync(HttpContext http, PersonalWallets openings) =>
+        PurchaseBalances.AddIncome(openings, await TotalsAsync(http, "http://127.0.0.1:8083/incomes/v1/totals"));
+
+    private static async Task<PurchaseTotal[]> TotalsAsync(HttpContext http, string endpoint)
+    {
         using var client = http.RequestServices.GetRequiredService<IHttpClientFactory>().CreateClient("private");
-        using var request = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:8082/purchases/v1/totals");
+        using var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
         request.Headers.Authorization = (AuthenticationHeaderValue)http.Items[typeof(AuthenticationHeaderValue)]!;
         using var response = await client.SendAsync(request, http.RequestAborted);
         if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
@@ -49,7 +64,7 @@ internal static partial class WalletEndpoints
 
         response.EnsureSuccessStatusCode();
         var totals = await response.Content.ReadFromJsonAsync<PurchaseTotal[]>(http.RequestAborted);
-        return PurchaseBalances.Apply(openings, totals ?? throw new StorageUnavailableException());
+        return totals ?? throw new StorageUnavailableException();
     }
 
     public static async Task<IResult> PreviewAsync(HttpContext http, ExpensePreview body, PostgresWalletStore store)

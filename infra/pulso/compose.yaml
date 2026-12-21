@@ -8,13 +8,13 @@ services:
       POSTGRES_DB: pulso
       POSTGRES_PASSWORD_FILE: /run/secrets/bootstrap
       POSTGRES_INITDB_ARGS: --auth-local=scram-sha-256 --auth-host=scram-sha-256
-    secrets: [bootstrap, runtime, migration, wallet_runtime, wallet_migration, expense_runtime, expense_migration]
+    secrets: [bootstrap, runtime, migration, wallet_runtime, wallet_migration, expense_runtime, expense_migration, income_runtime, income_migration]
     volumes:
       - data:/var/lib/postgresql/data
       - ./init.sql:/docker-entrypoint-initdb.d/10-pulso.sql:ro
     networks:
       private:
-        aliases: [identity-api, wallet-api, expense-api]
+        aliases: [identity-api, wallet-api, expense-api, income-api]
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "pulso"]
       interval: 2s
@@ -131,6 +131,39 @@ services:
       timeout: 5s
       retries: 25
 
+  income-migrate:
+    image: ${COMPOSE_PROJECT_NAME}-income
+    pull_policy: never
+    network_mode: service:database
+    depends_on:
+      database:
+        condition: service_healthy
+    command: ["--Pulso:Migrate=true"]
+    secrets: [income_migration, income_index, income_encryption]
+
+  incomes:
+    image: ${COMPOSE_PROJECT_NAME}-income
+    build:
+      context: ../..
+      dockerfile: infra/pulso/Dockerfile
+      target: income
+    environment:
+      ASPNETCORE_HTTP_PORTS: "8083"
+    network_mode: service:database
+    depends_on:
+      database:
+        condition: service_healthy
+      income-migrate:
+        condition: service_completed_successfully
+      wallets:
+        condition: service_healthy
+    secrets: [income_runtime, income_index, income_encryption]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8083/health/ready"]
+      interval: 3s
+      timeout: 5s
+      retries: 25
+
   gateway:
     build:
       context: ../..
@@ -143,6 +176,8 @@ services:
       wallets:
         condition: service_healthy
       purchases:
+        condition: service_healthy
+      incomes:
         condition: service_healthy
     secrets: [signing]
     healthcheck:
@@ -182,6 +217,14 @@ secrets:
     file: ${PULSO_KEYS:?set PULSO_KEYS}/expense_index
   expense_encryption:
     file: ${PULSO_KEYS:?set PULSO_KEYS}/expense_encryption
+  income_runtime:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/income_runtime
+  income_migration:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/income_migration
+  income_index:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/income_index
+  income_encryption:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/income_encryption
   wallet_runtime:
     file: ${PULSO_KEYS:?set PULSO_KEYS}/wallet_runtime
   wallet_migration:

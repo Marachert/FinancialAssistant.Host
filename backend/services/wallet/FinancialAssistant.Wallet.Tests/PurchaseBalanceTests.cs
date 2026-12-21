@@ -29,6 +29,24 @@ public sealed class PurchaseBalanceTests
     }
 
     [Fact]
+    public void IncomePaysOffDebtBeforeAddingSpendableCashWithoutMutatingOpenings()
+    {
+        var openings = new PersonalWallets("owner");
+        var card = Guid.NewGuid();
+        var cash = Guid.NewGuid();
+        openings.Add(new PersonalWallet(card, "owner", "Card", WalletKind.CreditCard, "UAH", -35.01m, 50m));
+        openings.Add(new PersonalWallet(cash, "owner", "Cash", WalletKind.Cash, "UAH", 0m));
+        var salary = new PurchaseTotal(card, "UAH", "40.00");
+        var funded = PurchaseBalances.AddIncome(openings, [salary, new(cash, "UAH", "10.00")]);
+        var book = PurchaseBalances.Apply(funded, [new(cash, "UAH", "10.00")]);
+        Assert.Equal(-35.01m, openings.Resolve().Balance);
+        Assert.Equal(4.99m, book.Resolve().Balance);
+        Assert.Equal(new WalletTotals("UAH", 4.99m, 0m), Assert.Single(book.Totals()));
+        Assert.Throws<StorageUnavailableException>(() => PurchaseBalances.AddIncome(openings, [salary, salary]));
+        Assert.Throws<StorageUnavailableException>(() => PurchaseBalances.AddIncome(openings, [salary with { Currency = "USD" }]));
+    }
+
+    [Fact]
     public void InconsistentTotalsCannotSilentlyRestoreAnOpeningBalance()
     {
         var openings = new PersonalWallets("owner");

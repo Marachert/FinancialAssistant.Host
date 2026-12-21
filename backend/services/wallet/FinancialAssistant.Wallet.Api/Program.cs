@@ -103,6 +103,7 @@ wallets.AddEndpointFilter(async (context, next) =>
 
 wallets.MapGet("", WalletEndpoints.ListAsync);
 wallets.MapGet("/openings", WalletEndpoints.OpeningsAsync);
+wallets.MapGet("/funded", WalletEndpoints.FundedAsync);
 wallets.MapPost("", WalletEndpoints.CreateAsync);
 wallets.MapPost("/default", WalletEndpoints.SetDefaultAsync);
 wallets.MapPost("/expense-preview", WalletEndpoints.PreviewAsync);
