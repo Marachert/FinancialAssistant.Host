@@ -60,15 +60,13 @@ internal static class PulsoPurchases
                 {
                     count = records.Count,
                     items = records.OrderByDescending(item => item.ConfirmedAtUtc).Take(50).Select(Receipt),
-                    totals = records.GroupBy(item => new { item.WalletId, item.Currency })
-                        .Select(group => new
-                        {
-                            group.Key.WalletId,
-                            group.Key.Currency,
-                            amount = Money(group.Sum(item => item.Amount))
-                        })
+                    totals = Totals(records)
                 });
             }));
+        // Loopback consumer only: Wallet needs totals, not transaction details.
+        purchases.MapGet("/totals", (HttpContext http, WalletPurchaseService service) =>
+            ExecuteAsync(http, async (client, bearer, token) =>
+                Results.Ok(Totals(await service.ListAsync(client, bearer, token)))));
         purchases.MapPost("", (HttpContext http, WalletPurchaseService service, WalletPurchase purchase) =>
             ExecuteAsync(http, async (client, bearer, token) =>
             {
@@ -77,6 +75,15 @@ internal static class PulsoPurchases
             }));
         await app.RunAsync();
     }
+
+    private static object Totals(IReadOnlyList<ExpenseRecord> records) =>
+        records.GroupBy(item => new { item.WalletId, item.Currency })
+            .Select(group => new
+            {
+                group.Key.WalletId,
+                group.Key.Currency,
+                amount = Money(group.Sum(item => item.Amount))
+            });
 
     private static string Money(decimal amount) => amount.ToString("F2", CultureInfo.InvariantCulture);
 
@@ -109,6 +116,7 @@ internal static class PulsoPurchases
         }
         catch (UnauthorizedAccessException) { return Results.Unauthorized(); }
         catch (PurchaseWalletUnavailableException) { return Results.NotFound(); }
+        catch (PurchaseBalanceException) { return Results.UnprocessableEntity(); }
         catch (ArgumentException) { return Results.BadRequest(); }
         catch (FinancialConfirmationConflictException) { return Results.Conflict(); }
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException

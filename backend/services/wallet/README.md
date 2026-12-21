@@ -21,6 +21,15 @@ sums the magnitude of negative balances, and net balance is their difference.
 This is the sum of signed wallet balances, not period cash flow, an allowance,
 or total net worth. Never deduct the same card debt again.
 
+Stored balances are openings. List, create, select and preview use openings
+minus all active confirmed purchases for each wallet and currency. Never write
+a projection back as an opening. Private lookups use session-verified
+/wallets/v1/openings and /purchases/v1/totals, not exposed by the edge.
+Unavailable totals fail closed. Expense rechecks remaining cash or debit
+under the owner lock and returns 422 for a shortfall. Existing confirmation
+IDs are reconciled first. Credit limits inform previews, not payment
+authorization; recording a past expense is not a bank transaction.
+
 ## Private Pulso HTTPS API
 
 All operations require a bearer session. Identity /auth/v1/me supplies

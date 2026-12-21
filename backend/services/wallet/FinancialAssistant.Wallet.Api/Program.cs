@@ -38,7 +38,8 @@ builder.Services.AddFinancialAssistantHealthChecks()
     .AddCheck<OwnedStorageHealthCheck>("wallet_storage", tags: ["ready"]);
 builder.Services.AddSingleton(provider =>
     new OwnedStorageHealthCheck(provider.GetRequiredService<OwnedPostgresStore>(), lifecycleDeliveryPending: false));
-builder.Services.AddHttpClient("identity", client => client.Timeout = TimeSpan.FromSeconds(5))
+builder.Services.AddHttpClient("private", client => client.Timeout = TimeSpan.FromSeconds(5))
+    .RemoveAllLoggers()
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
     {
         AllowAutoRedirect = false,
@@ -65,7 +66,7 @@ wallets.AddEndpointFilter(async (context, next) =>
     // The gateway checks the signature. Identity also verifies the session has not been revoked.
     try
     {
-        using var client = http.RequestServices.GetRequiredService<IHttpClientFactory>().CreateClient("identity");
+        using var client = http.RequestServices.GetRequiredService<IHttpClientFactory>().CreateClient("private");
         using var request = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:8080/auth/v1/me");
         request.Headers.Authorization = bearer;
         using var response = await client.SendAsync(request, http.RequestAborted);
@@ -82,7 +83,12 @@ wallets.AddEndpointFilter(async (context, next) =>
         }
 
         http.Items[typeof(SessionOwner)] = identity;
+        http.Items[typeof(AuthenticationHeaderValue)] = bearer;
         return await next(context);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Unauthorized();
     }
     catch (StorageConflictException)
     {
@@ -96,6 +102,7 @@ wallets.AddEndpointFilter(async (context, next) =>
 });
 
 wallets.MapGet("", WalletEndpoints.ListAsync);
+wallets.MapGet("/openings", WalletEndpoints.OpeningsAsync);
 wallets.MapPost("", WalletEndpoints.CreateAsync);
 wallets.MapPost("/default", WalletEndpoints.SetDefaultAsync);
 wallets.MapPost("/expense-preview", WalletEndpoints.PreviewAsync);

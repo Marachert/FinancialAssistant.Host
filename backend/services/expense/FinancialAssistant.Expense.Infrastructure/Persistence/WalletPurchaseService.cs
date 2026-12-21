@@ -13,12 +13,13 @@ namespace FinancialAssistant.Expense.Infrastructure.Persistence;
 
 public sealed record PurchaseResult(ExpenseRecord Record, bool Created);
 public sealed class PurchaseWalletUnavailableException() : Exception("Wallet unavailable.");
+public sealed class PurchaseBalanceException() : Exception("Insufficient wallet balance.");
 
 public sealed partial class WalletPurchaseService(ExpensePersistenceContext context, TimeProvider clock)
 {
     private const string Receipts = "wallet_purchases";
     private sealed record Identity(string UserId);
-    private sealed record Wallet(Guid Id, string Currency);
+    internal sealed record Wallet(Guid Id, string Currency, string Kind, string Balance);
     private sealed record WalletList(Wallet[] Items);
 
     [GeneratedRegex(@"\A[0-9]{1,12}(?:\.[0-9]{1,2})?\z")]
@@ -27,7 +28,7 @@ public sealed partial class WalletPurchaseService(ExpensePersistenceContext cont
     public async Task<PurchaseResult> ConfirmAsync(HttpClient client, AuthenticationHeaderValue access,
         WalletPurchase purchase, CancellationToken cancellationToken)
     {
-        var owner = await VerifyWalletAsync(client, access, purchase, cancellationToken);
+        var (owner, opening) = await VerifyWalletAsync(client, access, purchase, cancellationToken);
         var key = purchase.ConfirmationId.ToString("N");
         var store = new PostgresExpenseRecordStore(context);
         // The owner lock serializes retries, corrections and the outbox write in one transaction.
@@ -42,6 +43,9 @@ public sealed partial class WalletPurchaseService(ExpensePersistenceContext cont
             }
 
             var item = Prepare(owner, purchase, clock.GetUtcNow());
+            // Re-read posted expenses under the same owner lock as the insert. Replays need no new funds.
+            var active = await store.ListAsync(owner, DateOnly.MinValue, DateOnly.MaxValue, false, token);
+            EnsureBalance(opening, active, item.Amount);
             if (!await store.CreateAsync(item, token) ||
                 !await records.InsertAsync(Receipts, owner, key, ExpenseRecordSnapshot.Encode(item)))
             {
@@ -94,17 +98,37 @@ public sealed partial class WalletPurchaseService(ExpensePersistenceContext cont
         return records.Where(record => record.WalletId.HasValue).ToArray();
     }
 
-    internal static async Task<string> VerifyWalletAsync(HttpClient client, AuthenticationHeaderValue access,
+    internal static void EnsureBalance(Wallet opening, IReadOnlyList<ExpenseRecord> active, decimal amount)
+    {
+        if (opening.Kind is not ("cash" or "debit" or "credit") ||
+            !decimal.TryParse(opening.Balance, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out var balance) || balance is < -999_999_999_999.99m or > 999_999_999_999.99m ||
+            balance.ToString("F2", CultureInfo.InvariantCulture) != opening.Balance)
+        {
+            throw new StorageUnavailableException();
+        }
+
+        foreach (var record in active.Where(record => record.WalletId == opening.Id))
+        {
+            if (record.Currency != opening.Currency) { throw new StorageUnavailableException(); }
+            balance -= record.Amount;
+        }
+
+        // A credit limit is advisory for recorded expenses, not a source of funds.
+        if (balance - amount < (opening.Kind == "credit" ? -999_999_999_999.99m : 0m))
+        {
+            throw new PurchaseBalanceException();
+        }
+    }
+
+    internal static async Task<(string Owner, Wallet Opening)> VerifyWalletAsync(HttpClient client, AuthenticationHeaderValue access,
         WalletPurchase purchase, CancellationToken token)
     {
         var owner = await OwnerAsync(client, access, token);
-        var wallets = await GetAsync<WalletList>(client, access, "http://127.0.0.1:8081/wallets/v1", token);
-        if (wallets.Items is null || !wallets.Items.Any(w => w.Id == purchase.WalletId && w.Currency == purchase.Currency))
-        {
-            throw new PurchaseWalletUnavailableException();
-        }
-
-        return owner;
+        var wallets = await GetAsync<WalletList>(client, access, "http://127.0.0.1:8081/wallets/v1/openings", token);
+        var opening = wallets.Items?.FirstOrDefault(w => w.Id == purchase.WalletId && w.Currency == purchase.Currency)
+            ?? throw new PurchaseWalletUnavailableException();
+        return (owner, opening);
     }
 
     private static async Task<string> OwnerAsync(HttpClient client, AuthenticationHeaderValue access, CancellationToken token)

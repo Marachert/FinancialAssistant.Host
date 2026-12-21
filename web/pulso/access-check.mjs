@@ -2,6 +2,7 @@
 // supplies location and resolves relative URLs for the very same client module.
 import { authenticate } from './src/access.ts';
 import { randomUUID } from 'node:crypto';
+import { setTimeout as wait } from 'node:timers/promises';
 
 const origin = new URL('https://localhost:8443');
 globalThis.location = origin;
@@ -131,6 +132,9 @@ if (returned.defaultWalletId !== card.id || returned.items.length !== 2 || retur
 }
 console.log('Pulso: wallet API amounts, default, duplicates, isolation, revocation and re-entry verified.');
 
+// Identity limits session reads per source address. The synthetic clients share
+// loopback with the restart suite. Start the next batch in a fresh 60s window.
+await wait(61_000);
 const debit = { id: randomUUID(), name: 'Debit', kind: 'debit', currency: 'UAH', balance: '10.09' };
 const euro = { ...cash, id: randomUUID(), currency: 'EUR', balance: '15.20' };
 if (await first.session.wallets() !== 'expired') throw new Error('Revoked wallet session');
@@ -146,9 +150,34 @@ if (mixed.totals?.length !== 2 || mixed.totals.find(group => group.currency === 
   throw new Error('PWA wallet currency reconciliation failed');
 }
 const selected = await back.session.wallets({ id: debit.id });
-if (selected.defaultWalletId !== debit.id || (await back.session.wallets()).defaultWalletId !== debit.id ||
-    (await second.session.wallets()).items?.length !== 0) throw new Error('PWA wallet selection or privacy failed');
+if (selected.defaultWalletId !== debit.id) throw new Error('PWA wallet selection failed');
+if ((await back.session.wallets()).defaultWalletId !== debit.id) throw new Error('PWA selection readback failed');
+if ((await second.session.wallets()).items?.length !== 0) throw new Error('PWA wallet isolation failed');
 console.log('Pulso: PWA wallets, credit, currencies, duplicate recovery and default selection verified.');
+// Two clients see the same available debit balance. Only one can spend it.
+const orders = [randomUUID(), randomUUID()].map(confirmationId => ({
+  confirmationId, walletId: debit.id, amount: debit.balance, currency: debit.currency,
+  categoryId: 'expense.food', date: new Date().toISOString().slice(0, 10)
+}));
+const submit = async order => {
+  const headers = new Headers(back.headers);
+  headers.set('Content-Type', 'application/json');
+  const response = await send(new URL('/purchases/v1', origin), {
+    method: 'POST', body: JSON.stringify(order), headers, redirect: 'error', signal: AbortSignal.timeout(12000)
+  });
+  return response.status;
+};
+const outcomes = await Promise.all(orders.map(submit));
+if (!outcomes.includes(201) || !outcomes.includes(422) || await submit(orders[outcomes.indexOf(201)]) !== 200) {
+  throw new Error('Concurrent debit purchase or exhausted-balance retry failed');
+}
+const posted = await back.session.wallets();
+if (posted.items?.find(item => item.id === debit.id)?.balance !== '0.00' ||
+    posted.totals.find(group => group.currency === 'UAH')?.netBalance !== '124.91' ||
+    posted.totals.find(group => group.currency === 'EUR')?.netBalance !== '15.20') {
+  throw new Error('Concurrent debit balance or currency isolation failed');
+}
+console.log('Pulso: concurrent debit confirmations and retry at zero balance verified.');
 await leave(second);
 if (await back.session.verify()) throw new Error('Returning account did not remain isolated');
 await leave(back);

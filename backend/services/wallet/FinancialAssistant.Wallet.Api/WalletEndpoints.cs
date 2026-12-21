@@ -1,5 +1,8 @@
 using System.Globalization;
+using System.Net;
+using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
+using FinancialAssistant.Shared.Persistence;
 using FinancialAssistant.Wallet.Domain;
 using FinancialAssistant.Wallet.Infrastructure;
 
@@ -15,11 +18,43 @@ internal static partial class WalletEndpoints
     private static string Owner(HttpContext http) => ((SessionOwner)http.Items[typeof(SessionOwner)]!).UserId;
 
     public static async Task<IResult> ListAsync(HttpContext http, PostgresWalletStore store) =>
-        Results.Ok(View(await store.ReadAsync(Owner(http), http.RequestAborted)));
+        Results.Ok(View(await CurrentAsync(http, await store.ReadAsync(Owner(http), http.RequestAborted))));
+
+    // Expense checks the immutable openings against its own locked records, not a stale preview.
+    public static async Task<IResult> OpeningsAsync(HttpContext http, PostgresWalletStore store)
+    {
+        var wallets = await store.ReadAsync(Owner(http), http.RequestAborted);
+        return Results.Ok(new
+        {
+            items = wallets.Items.Select(wallet => new
+            {
+                wallet.Id,
+                wallet.Currency,
+                kind = Kind(wallet.Kind),
+                balance = Money(wallet.Balance)
+            })
+        });
+    }
+
+    private static async Task<PersonalWallets> CurrentAsync(HttpContext http, PersonalWallets openings)
+    {
+        using var client = http.RequestServices.GetRequiredService<IHttpClientFactory>().CreateClient("private");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:8082/purchases/v1/totals");
+        request.Headers.Authorization = (AuthenticationHeaderValue)http.Items[typeof(AuthenticationHeaderValue)]!;
+        using var response = await client.SendAsync(request, http.RequestAborted);
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            throw new UnauthorizedAccessException();
+        }
+
+        response.EnsureSuccessStatusCode();
+        var totals = await response.Content.ReadFromJsonAsync<PurchaseTotal[]>(http.RequestAborted);
+        return PurchaseBalances.Apply(openings, totals ?? throw new StorageUnavailableException());
+    }
 
     public static async Task<IResult> PreviewAsync(HttpContext http, ExpensePreview body, PostgresWalletStore store)
     {
-        var wallets = await store.ReadAsync(Owner(http), http.RequestAborted);
+        var wallets = await CurrentAsync(http, await store.ReadAsync(Owner(http), http.RequestAborted));
         try
         {
             var wallet = wallets.Resolve(body.WalletId);
@@ -61,7 +96,7 @@ internal static partial class WalletEndpoints
             var wallet = new PersonalWallet(body.Id, owner, body.Name, kind, body.Currency,
                 Amount(body.Balance), body.CreditLimit is null ? null : Amount(body.CreditLimit));
             var result = await store.AddAsync(owner, wallet, http.RequestAborted);
-            return Results.Json(View(result), statusCode: 201);
+            return Results.Json(View(await CurrentAsync(http, result)), statusCode: 201);
         }
         catch (ArgumentException error) when (error.ParamName == "wallet")
         {
@@ -77,7 +112,8 @@ internal static partial class WalletEndpoints
     {
         try
         {
-            return Results.Ok(View(await store.SetDefaultAsync(Owner(http), body.Id, http.RequestAborted)));
+            var result = await store.SetDefaultAsync(Owner(http), body.Id, http.RequestAborted);
+            return Results.Ok(View(await CurrentAsync(http, result)));
         }
         catch (InvalidOperationException)
         {
@@ -95,6 +131,14 @@ internal static partial class WalletEndpoints
 
     private static string Money(decimal value) => value.ToString("F2", CultureInfo.InvariantCulture);
 
+    private static string Kind(WalletKind kind) => kind switch
+    {
+        WalletKind.Cash => "cash",
+        WalletKind.DebitCard => "debit",
+        WalletKind.CreditCard => "credit",
+        _ => throw new InvalidOperationException()
+    };
+
     private static object View(PersonalWallets wallets) => new
     {
         wallets.DefaultWalletId,
@@ -102,13 +146,7 @@ internal static partial class WalletEndpoints
         {
             wallet.Id,
             wallet.Name,
-            kind = wallet.Kind switch
-            {
-                WalletKind.Cash => "cash",
-                WalletKind.DebitCard => "debit",
-                WalletKind.CreditCard => "credit",
-                _ => throw new InvalidOperationException()
-            },
+            kind = Kind(wallet.Kind),
             wallet.Currency,
             balance = Money(wallet.Balance),
             creditLimit = wallet.CreditLimit is decimal limit ? Money(limit) : null,
