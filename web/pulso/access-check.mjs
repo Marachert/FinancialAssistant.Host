@@ -71,6 +71,10 @@ if (await first.session.verify() || await second.session.verify()) throw new Err
 const cash = { id: randomUUID(), name: 'Cash', kind: 'cash', currency: 'UAH', balance: '150.01' };
 const card = { id: randomUUID(), name: 'Card', kind: 'credit', currency: 'UAH', balance: '-25.10', creditLimit: '300' };
 await walletRequest(null, 401);
+await walletRequest(null, 401, { action: 'connect' }, '/monobank');
+const bank = await walletRequest(first, 200, { action: 'connect' }, '/monobank');
+if (bank.state !== 'disabled' || bank.approvalUrl) throw new Error('Test stack must not contact a bank');
+await walletRequest(first, 400, { action: 'connect', ownerId: 'other' }, '/monobank');
 await walletRequest(first, 400, { ...cash, ownerId: second.identity.userId });
 await walletRequest(first, 400, { ...cash, balance: '0.001' });
 const opened = await walletRequest(first, 201, cash);

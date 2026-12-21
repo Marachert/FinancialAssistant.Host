@@ -35,7 +35,8 @@ public static class PulsoGateway
                     Methods = ["GET", "POST"]
                 },
                 WalletRoute("wallets", "/wallets/v1", ["GET", "POST"]),
-                WalletRoute("wallet-default", "/wallets/v1/default", ["POST"])
+                WalletRoute("wallet-default", "/wallets/v1/default", ["POST"]),
+                WalletRoute("wallet-monobank", "/wallets/v1/monobank", ["POST"])
             ]
         }));
         services.AddSingleton(Options.Create(new GatewayDestinationMapOptions

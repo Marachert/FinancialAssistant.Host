@@ -25,6 +25,15 @@ builder.Services.AddSingleton(provider => new OwnedPostgresStore(
     new OwnedPostgresOptions(new StorageIdentity("wallet"), "pulso", 5432, PulsoSecrets.Read("wallet_runtime")),
     provider.GetRequiredService<RecordProtection>()));
 builder.Services.AddSingleton<PostgresWalletStore>();
+builder.Services.AddSingleton<MonobankLink>();
+builder.Services.AddHttpClient("monobank", client => client.MaxResponseContentBufferSize = 2_000_000)
+    .RemoveAllLoggers()
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false,
+        UseProxy = false
+    });
 builder.Services.AddFinancialAssistantHealthChecks()
     .AddCheck<OwnedStorageHealthCheck>("wallet_storage", tags: ["ready"]);
 builder.Services.AddSingleton(provider =>
@@ -89,4 +98,5 @@ wallets.AddEndpointFilter(async (context, next) =>
 wallets.MapGet("", WalletEndpoints.ListAsync);
 wallets.MapPost("", WalletEndpoints.CreateAsync);
 wallets.MapPost("/default", WalletEndpoints.SetDefaultAsync);
+wallets.MapPost("/monobank", BankEndpoints.MonobankAsync);
 app.Run();

@@ -21,7 +21,7 @@ public sealed class PulsoGatewayTests
             security.Value.PublicEndpoints.Select(endpoint => endpoint.Path));
         Assert.All(security.Value.PublicEndpoints, endpoint => Assert.Equal("POST", endpoint.Method));
         var routes = new GatewayRouteCatalog(provider.GetRequiredService<IOptions<GatewayRouteMapOptions>>());
-        Assert.Equal(3, routes.Routes.Count);
+        Assert.Equal(4, routes.Routes.Count);
         var auth = Assert.Single(routes.Routes, route => route.RouteKey == "auth");
         Assert.Equal("auth", auth.RouteKey);
         Assert.Equal(GatewayAccessPolicies.Authenticated, auth.AccessPolicy);
@@ -34,7 +34,9 @@ public sealed class PulsoGatewayTests
         var select = Assert.Single(routes.Routes, route => route.PublicPattern == "/wallets/v1/default");
         Assert.Equal(new[] { "GET", "POST" }, list.Methods);
         Assert.Equal(new[] { "POST" }, select.Methods);
-        foreach (var route in new[] { list, select })
+        var bank = Assert.Single(routes.Routes, route => route.PublicPattern == "/wallets/v1/monobank");
+        Assert.Equal(new[] { "POST" }, bank.Methods);
+        foreach (var route in new[] { list, select, bank })
         {
             Assert.Equal(GatewayAccessPolicies.Authenticated, route.AccessPolicy);
             Assert.True(string.IsNullOrEmpty(route.CatchAllPattern));

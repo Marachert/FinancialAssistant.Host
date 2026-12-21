@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Camera, HandCoins, Mic, PiggyBank, Sparkles, X } from 'lucide-react';
+import { Bell, HandCoins, PiggyBank, Sparkles, X } from 'lucide-react';
+import { Composer } from './composer';
 import { Account } from './account';
 import { paintPulse } from './pulse.js';
 import './app.css';
@@ -100,7 +101,7 @@ function Demo({ locale }: { locale: keyof typeof copy }) {
       <button onClick={() => show('score')}><span>{t.score}</span><b>782 <small>/ 1000</small></b></button>
     </div>
     <button className="tip" onClick={() => show('alerts')}><Sparkles />{t.tip}</button>
-    <div className="composer" aria-disabled="true"><Camera /><span>{t.prompt}</span><Mic /></div>
+    <Composer locale={locale} />
     <dialog ref={dialog} aria-labelledby="heading">
       <header><h2 id="heading">{t[panel]}</h2><button aria-label={t.close} onClick={() => dialog.current?.close()}><X /></button></header>
       <p>{panel === 'alerts' ? t.tip : t.details[panel]}</p>

@@ -30,7 +30,25 @@ i.on { width:15px; background:#4affd3 }
 .tip { padding:16px 3px; border-top:1px solid #ffffff20; text-align:left; justify-content:start; line-height:1.45; gap:12px }
 .composer { min-height:54px; color:#b1bbc6; font-size:15px; gap:15px }
 .composer svg:first-child { color:#e4eef9 }
-.composer svg:last-child { margin-left:auto; color:#061310; background:#56e6cc; padding:9px; width:38px; height:38px; border-radius:50% }
+.composer button svg:last-child { color:#061310; background:#56e6cc; padding:9px; width:38px; height:38px; border-radius:50% }
+.bank { min-width:0 }
+.bank .composer { padding-right:7px; gap:10px }
+.composer input { flex:1; min-width:0; font:inherit; font-size:16px; color:white; background:none; border:0; outline:0 }
+.composer:focus-within { border-color:#54ffda }
+.composer input::placeholder { color:#afbecb }
+.composer button:disabled { opacity:.45 }
+.bank-link { color:#92eddf; font-size:13px }
+.bank dialog { max-height:80svh; overflow:auto; overflow-wrap:anywhere }
+.bank dialog a { min-height:46px; display:flex; align-items:center; justify-content:center; gap:10px;
+  background:#56e6cc; color:#06231e; font-weight:600; border-radius:8px; text-decoration:none }
+.bank a svg { color:inherit }
+.bank section { margin-top:20px; border-top:1px solid #ffffff20; padding-top:14px }
+.bank b { font-size:21px; margin-top:5px; white-space:normal }
+.bank p { font-size:14px; line-height:1.5; margin:10px 0 16px }
+.bank dialog button { font-size:14px }
+.movement { display:flex; justify-content:space-between; gap:14px; margin:12px 0; font-size:14px }
+.movement small { display:block; margin-top:4px }
+.movement span:last-child { color:#ffbf69; text-align:right; flex-shrink:0; max-width:50% }
 dialog { background:#16212d; color:white; width:min(90%,390px); border:1px solid #ffffff28; border-radius:8px; padding:16px }
 dialog::backdrop { background:#02070dc9 }
 dialog button { color:#54ffda }

@@ -45,7 +45,10 @@ Start with email sign-in, private wallets, a reviewed expense, restart and
 readback. Then complete the [acceptance checklist](../agent/POC_PROGRESS.md).
 Use opt-in, quiet coaching adapted to experience. Personalization has defaults;
 memory must be inspectable, editable and erasable. Users can decline reminders.
-Plan shared wallets, bank connections, Google, Apple and phone sign-in, complex
+Start bank connections with monobank through the same composer. Use provider
+consent in the bank app, never personal tokens in conversation. Keep bank
+previews separate from confirmed financial records.
+Plan shared wallets, other banks, Google, Apple and phone sign-in, complex
 documents and richer personalization separately. Paid providers stay off.
 
 The [native mobile flows](mobile-poc-ux.md) and [UI kit](mobile-ui-kit.md)
