@@ -44,6 +44,37 @@ public sealed class PersonalWalletTests
         Assert.Equal((decimal?)unused, card.UnusedCredit);
     }
 
+    [Theory]
+    [InlineData(WalletKind.Cash, 100, 100, null, "own", 0)]
+    [InlineData(WalletKind.DebitCard, 20, 25, null, "insufficient", 0)]
+    [InlineData(WalletKind.CreditCard, 25, 20, null, "own", 0)]
+    [InlineData(WalletKind.CreditCard, 25, 35, 10, "credit", 10)]
+    [InlineData(WalletKind.CreditCard, -25, 5, 29, "overLimit", 5)]
+    [InlineData(WalletKind.CreditCard, -25, 5, null, "unknownLimit", 5)]
+    public void PreviewSeparatesNewDebtAndLeavesBalancesUntouched(WalletKind kind, int balance, int amount,
+        int? limit, string state, int additional)
+    {
+        var wallet = Create(kind, balance, limit);
+        var preview = wallet.PreviewExpense(amount, "UAH");
+        Assert.Equal(new ExpenseProjection(balance - amount, additional, state), preview);
+        Assert.Equal(balance, wallet.Balance);
+    }
+
+    [Fact]
+    public void PreviewPreservesCentsAndRejectsInvalidAmountsAndUnpricedCurrencies()
+    {
+        var wallet = Create(WalletKind.CreditCard, 0.10m, 0.02m);
+        Assert.Equal(new ExpenseProjection(-0.01m, 0.01m, "credit"), wallet.PreviewExpense(0.11m, "UAH"));
+        Assert.Throws<ArgumentException>(() => wallet.PreviewExpense(1m, "EUR"));
+        foreach (var amount in new[] { 0m, -1m, 0.001m, decimal.MaxValue })
+        {
+            Assert.Throws<ArgumentException>(() => wallet.PreviewExpense(amount, "UAH"));
+        }
+
+        var maxDebt = Create(WalletKind.CreditCard, -999_999_999_999.99m);
+        Assert.Throws<ArgumentException>(() => maxDebt.PreviewExpense(0.01m, "UAH"));
+    }
+
     [Fact]
     public void MissingLimitIsNotAZeroLimit()
     {

@@ -37,6 +37,15 @@ separately per currency. A lost response can be retried with the same draft
 ID. After leaving the screen, refresh the list before recreating an uncertain
 entry. Drafts are not persisted. Bank previews do not create wallets.
 
+## Expense preview
+
+After sign-in and wallet setup try "Кава 85 грн", "Таксі 120" or
+"Expense Train 15 EUR". The local parser recognizes a short list of
+purchase terms or an explicit "Витрата"/"Expense" prefix. Only wallet ID,
+amount and currency go to the preview API. The default wallet supplies a
+missing currency. Edit the amount or select another same-currency wallet
+to recalculate. Closing discards the preview. No expense recording yet.
+
 ## monobank preview
 
 Enter "Підключити monobank" or "Connect monobank" in the composer.

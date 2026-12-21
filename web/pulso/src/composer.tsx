@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowUp, ExternalLink, Landmark, RefreshCw, Unlink, X } from 'lucide-react';
 import type { BankAction, BankMapping, BankPreview, Session, WalletBook } from './access';
-import { bankIntent, walletIntent } from './intent.js';
+import { bankIntent, expenseIntent, walletIntent } from './intent.js';
 
 const labels = {
   uk: {
-    command: 'Підключити monobank', wallet: 'Готівка 1200 грн', send: 'Надіслати', close: 'Закрити', check: 'Перевірити',
+    command: 'Підключити monobank', wallet: 'Готівка 1200 грн', expense: 'Кава 85 грн',
+    send: 'Надіслати', close: 'Закрити', check: 'Перевірити',
     consent: 'Особисті рахунки, залишки та виписки. Лише перегляд, без платежів.',
     open: 'Відкрити monobank', refresh: 'Оновити', forget: 'Від’єднати від Pulso',
     disconnected: 'Зв’язок видалено з Pulso. Дозвіл у банку відкликається окремо.',
@@ -21,7 +22,8 @@ const labels = {
     unknown: 'Команду не розпізнано. Спробуйте «Підключити monobank».'
   },
   en: {
-    command: 'Connect monobank', wallet: 'Cash 1200 UAH', send: 'Send', close: 'Close', check: 'Check status',
+    command: 'Connect monobank', wallet: 'Cash 1200 UAH', expense: 'Coffee 85 UAH',
+    send: 'Send', close: 'Close', check: 'Check status',
     consent: 'Personal accounts, balances and statements. Read only, no payments.',
     open: 'Open monobank', refresh: 'Refresh', forget: 'Disconnect from Pulso',
     disconnected: 'Removed from Pulso. Revoke access separately in the bank app.',
@@ -38,7 +40,8 @@ const labels = {
   }
 };
 
-export function Composer({ locale, session, onWallet, wallets }: {
+export function Composer({ locale, session, onWallet, wallets, onExpense }: {
+  onExpense?: (draft: NonNullable<ReturnType<typeof expenseIntent>>) => void;
   wallets?: WalletBook['items'];
   locale: keyof typeof labels;
   session?: Session;
@@ -131,6 +134,12 @@ export function Composer({ locale, session, onWallet, wallets }: {
       onWallet(draft);
       return;
     }
+    const expense = expenseIntent(text);
+    if (expense && onExpense) {
+      setNotice(null);
+      onExpense(expense);
+      return;
+    }
     if (!bank) {
       setNotice('unknown');
       return;
@@ -149,7 +158,8 @@ export function Composer({ locale, session, onWallet, wallets }: {
     </button>}
     <form className="composer" onSubmit={submit} autoComplete="off">
       <Landmark aria-hidden="true" />
-      <input ref={input} aria-label="Pulso" maxLength={100} placeholder={busy ? t.loading : onWallet ? t.wallet : t.command} />
+      <input ref={input} aria-label="Pulso" maxLength={100}
+        placeholder={busy ? t.loading : onExpense ? t.expense : onWallet ? t.wallet : t.command} />
       <button disabled={busy} aria-label={t.send} title={t.send}><ArrowUp /></button>
     </form>
     <dialog ref={modal} aria-labelledby="bank-title" onClose={() => setChoice(null)}>

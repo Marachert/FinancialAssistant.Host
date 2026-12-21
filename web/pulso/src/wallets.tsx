@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Banknote, Check, CreditCard, LogOut, Plus, RefreshCw, Star, Wallet, X } from 'lucide-react';
 import type { Session, WalletBook, WalletDraft, WalletResult } from './access';
 import { Composer } from './composer';
+import { Purchase, type ExpenseDraft } from './purchase';
 import { decimalInput } from './intent.js';
 
 const labels = {
@@ -108,6 +109,7 @@ export function Wallets({ locale, session, logout, onExpired }: {
 }) {
   const t = labels[locale];
   const [book, setBook] = useState<WalletBook | null>(null);
+  const [expense, setExpense] = useState<ExpenseDraft | null>(null);
   const [draft, setDraft] = useState<WalletDraft | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(true);
@@ -178,7 +180,9 @@ export function Wallets({ locale, session, logout, onExpired }: {
           if (failure === 'uncertain') void update();
         }} />}
     </section>
+    {expense && book && <Purchase locale={locale} session={session} book={book} draft={expense}
+      close={() => setExpense(null)} onExpired={onExpired} />}
     <Composer locale={locale} session={session} wallets={ready ? book?.items : undefined}
-      onWallet={ready ? open : undefined} />
+      onWallet={ready ? open : undefined} onExpense={ready && book?.items.length ? setExpense : undefined} />
   </>;
 }

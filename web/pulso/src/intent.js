@@ -19,3 +19,11 @@ export function walletIntent(value) {
   const currency = !match[3] || ['грн', '₴'].includes(match[3]) ? 'UAH' : match[3].toUpperCase();
   return balance ? { kind, balance, currency } : null;
 }
+
+export function expenseIntent(value) {
+  const match = /^(?:(?:витрата|expense) +([\p{L}][\p{L} '’.-]{0,47})|(кава|coffee|таксі|taxi|обід|lunch|продукти|groceries)) +(\d{1,12}(?:[.,]\d{1,2})?) *(грн|₴|uah|usd|eur|gbp)?$/iu.exec(value.trim());
+  if (!match || !/[1-9]/.test(match[3])) return null;
+  const unit = match[4]?.toUpperCase();
+  return { name: (match[1] ?? match[2]).trim(), amount: match[3].replace(',', '.'),
+    currency: unit === 'ГРН' || unit === '₴' ? 'UAH' : unit ?? null };
+}

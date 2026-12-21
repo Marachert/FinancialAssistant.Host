@@ -98,5 +98,6 @@ wallets.AddEndpointFilter(async (context, next) =>
 wallets.MapGet("", WalletEndpoints.ListAsync);
 wallets.MapPost("", WalletEndpoints.CreateAsync);
 wallets.MapPost("/default", WalletEndpoints.SetDefaultAsync);
+wallets.MapPost("/expense-preview", WalletEndpoints.PreviewAsync);
 wallets.MapPost("/monobank", BankEndpoints.MonobankAsync);
 app.Run();

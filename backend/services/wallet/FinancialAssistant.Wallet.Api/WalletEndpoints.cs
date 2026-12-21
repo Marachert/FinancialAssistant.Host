@@ -8,6 +8,7 @@ namespace FinancialAssistant.Wallet.Api;
 internal sealed record SessionOwner(string UserId);
 internal sealed record NewWallet(Guid Id, string Name, string Kind, string Currency, string Balance, string? CreditLimit);
 internal sealed record SelectWallet(Guid Id);
+internal sealed record ExpensePreview(Guid? WalletId, string Amount, string Currency);
 
 internal static partial class WalletEndpoints
 {
@@ -15,6 +16,35 @@ internal static partial class WalletEndpoints
 
     public static async Task<IResult> ListAsync(HttpContext http, PostgresWalletStore store) =>
         Results.Ok(View(await store.ReadAsync(Owner(http), http.RequestAborted)));
+
+    public static async Task<IResult> PreviewAsync(HttpContext http, ExpensePreview body, PostgresWalletStore store)
+    {
+        var wallets = await store.ReadAsync(Owner(http), http.RequestAborted);
+        try
+        {
+            var wallet = wallets.Resolve(body.WalletId);
+            var amount = Amount(body.Amount);
+            var projection = wallet.PreviewExpense(amount, body.Currency);
+            return Results.Ok(new
+            {
+                walletId = wallet.Id,
+                wallet.Currency,
+                amount = Money(amount),
+                balanceBefore = Money(wallet.Balance),
+                balanceAfter = Money(projection.BalanceAfter),
+                additionalDebt = Money(projection.AdditionalDebt),
+                projection.State
+            });
+        }
+        catch (InvalidOperationException)
+        {
+            return Results.NotFound();
+        }
+        catch (ArgumentException)
+        {
+            return Results.BadRequest();
+        }
+    }
 
     public static async Task<IResult> CreateAsync(HttpContext http, NewWallet body, PostgresWalletStore store)
     {

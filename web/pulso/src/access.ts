@@ -24,7 +24,12 @@ export type WalletBook = {
   totals: { currency: string; ownFunds: string; creditDebt: string; netBalance: string }[];
 };
 export type WalletResult = WalletBook | 'invalid' | 'expired' | 'unavailable' | 'uncertain';
+export type Projection = {
+  walletId: string; currency: string; amount: string; balanceBefore: string; balanceAfter: string;
+  additionalDebt: string; state: 'own' | 'insufficient' | 'credit' | 'unknownLimit' | 'overLimit';
+};
 export type Session = {
+  previewExpense: (walletId: string, amount: string, currency: string) => Promise<Projection | 'unavailable' | 'expired'>;
   wallets: (change?: WalletDraft | { id: string }) => Promise<WalletResult>;
   bank: (action: BankAction | BankMapping) => Promise<BankPreview>;
   expires: number;
@@ -34,7 +39,8 @@ export type Session = {
 
 const routes = {
   register: '/auth/v1/register', 'sign-in': '/auth/v1/sign-in', me: '/auth/v1/me', logout: '/auth/v1/logout',
-  monobank: '/wallets/v1/monobank', wallets: '/wallets/v1', primary: '/wallets/v1/default'
+  monobank: '/wallets/v1/monobank', wallets: '/wallets/v1', primary: '/wallets/v1/default',
+  preview: '/wallets/v1/expense-preview'
 };
 
 async function request(path: keyof typeof routes, body?: object, access?: string) {
@@ -88,6 +94,15 @@ export async function authenticate(operation: Operation, email: string, password
     if (problem) return problem;
     return {
       expires, verify,
+      previewExpense: async (walletId, amount, currency) => {
+        try {
+          const reply = await request('preview', { walletId, amount, currency }, data.accessToken);
+          if (reply.status === 401 || expires <= Date.now()) return 'expired';
+          if (reply.status === 200 && reply.data?.walletId === walletId && reply.data.currency === currency &&
+              ['credit', 'own', 'insufficient', 'unknownLimit', 'overLimit'].includes(reply.data.state)) return reply.data;
+        } catch { /* A failed preview never becomes a local estimate. */ }
+        return 'unavailable';
+      },
       wallets: async change => {
         if (expires <= Date.now()) return 'expired';
         const creating = change && 'kind' in change;

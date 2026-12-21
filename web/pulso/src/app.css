@@ -108,6 +108,13 @@ p { line-height:1.6 }
 .wallet-editor .primary { width:100%; margin-top:20px }
 .amount-fields { display:grid; grid-template-columns:minmax(0,1fr) 95px; gap:10px }
 .wallet-editor .switch { gap:4px }
+.purchase { overflow-wrap:anywhere }
+.purchase h3 { margin:10px 0 16px; color:#7ff3dc }
+.purchase [role=status] { min-height:144px; margin:16px 0 8px; line-height:1.5; font-size:14px }
+.purchase p { display:flex; justify-content:space-between; gap:12px; margin:8px 0; color:#c4d1dc }
+.purchase p > * { color:white; text-align:right; font-variant-numeric:tabular-nums }
+.purchase .covered { color:#7ff3dc }
+.purchase .warning { color:#ffd08b }
 .wallet-editor .switch button { min-width:0; font-size:13px; overflow-wrap:anywhere }
 @media(max-width:360px) {
  main { padding-inline:12px }
