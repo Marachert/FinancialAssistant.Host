@@ -50,44 +50,29 @@ public sealed partial class IncomeManagementService : IIncomeManagementService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var normalizedUserId = NormalizeRequired(userId, nameof(userId));
-        var values = ValidateValues(
-            request.Amount,
-            request.Currency,
-            request.CategoryId,
-            request.Merchant,
-            request.Date);
-        var now = timeProvider.GetUtcNow().ToUniversalTime();
-
-        while (true)
+        var record = PrepareManual(userId, request, timeProvider.GetUtcNow());
+        while (!await store.CreateAsync(record, cancellationToken))
         {
-            var incomeId = Guid.NewGuid().ToString("N");
-            var record = new IncomeRecord(
-                incomeId,
-                normalizedUserId,
-                SourceDraftId: null,
-                values.Amount,
-                values.Currency,
-                values.CategoryId,
-                values.Merchant,
-                values.Date,
-                now,
-                IncomeRecordStatuses.Active,
-                Revision: 0,
-                UpdatedAtUtc: null,
-                IncomeRecordOrigins.Manual);
-            if (await store.CreateAsync(record, cancellationToken))
-            {
-                var correlationId = CreateCorrelationId();
-                await eventPublisher.PublishAsync(
-                    FinancialRecordEventTypes.IncomeCreated,
-                    record,
-                    correlationId,
-                    correlationId,
-                    cancellationToken);
-                return ToResponse(record);
-            }
+            record = record with { TransactionId = Guid.NewGuid().ToString("N") };
         }
+
+        var correlationId = CreateCorrelationId();
+        await eventPublisher.PublishAsync(
+            FinancialRecordEventTypes.IncomeCreated,
+            record,
+            correlationId,
+            correlationId,
+            cancellationToken);
+        return ToResponse(record);
+    }
+
+    public static IncomeRecord PrepareManual(string userId, CreateIncomeRequest request, DateTimeOffset confirmedAt)
+    {
+        var owner = NormalizeRequired(userId, nameof(userId));
+        var values = ValidateValues(request.Amount, request.Currency, request.CategoryId, request.Merchant,
+            request.Date, DateOnly.FromDateTime(confirmedAt.UtcDateTime));
+        return new IncomeRecord(Guid.NewGuid().ToString("N"), owner, null, values.Amount, values.Currency,
+            values.CategoryId, values.Merchant, values.Date, confirmedAt.ToUniversalTime(), Origin: IncomeRecordOrigins.Manual);
     }
 
     public async Task<IncomeRecordResponse?> GetAsync(
@@ -277,12 +262,17 @@ public sealed partial class IncomeManagementService : IIncomeManagementService
             : traceId;
     }
 
-    private ValidatedIncomeValues ValidateValues(
+    private ValidatedIncomeValues ValidateValues(decimal amount, string? currency, string? categoryId,
+        string? merchant, DateOnly date) =>
+        ValidateValues(amount, currency, categoryId, merchant, date, DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime));
+
+    private static ValidatedIncomeValues ValidateValues(
         decimal amount,
         string? currency,
         string? categoryId,
         string? merchant,
-        DateOnly date)
+        DateOnly date,
+        DateOnly currentDate)
     {
         if (amount <= 0 || amount > MaximumAmount)
         {
@@ -313,7 +303,6 @@ public sealed partial class IncomeManagementService : IIncomeManagementService
         }
 
         var normalizedMerchant = NormalizeMerchant(merchant);
-        var currentDate = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         if (date == default ||
             date < currentDate.AddYears(-10) ||
             date > currentDate.AddDays(366))
