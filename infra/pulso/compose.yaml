@@ -1,4 +1,4 @@
-# Private account slice. Both database clients share the loopback interface
+# Private account slice. Database clients share the loopback interface
 # of postgres, not its filesystem, user, PID space or bootstrap credentials.
 services:
   database:
@@ -8,13 +8,13 @@ services:
       POSTGRES_DB: pulso
       POSTGRES_PASSWORD_FILE: /run/secrets/bootstrap
       POSTGRES_INITDB_ARGS: --auth-local=scram-sha-256 --auth-host=scram-sha-256
-    secrets: [bootstrap, runtime, migration, wallet_runtime, wallet_migration]
+    secrets: [bootstrap, runtime, migration, wallet_runtime, wallet_migration, expense_runtime, expense_migration]
     volumes:
       - data:/var/lib/postgresql/data
       - ./init.sql:/docker-entrypoint-initdb.d/10-pulso.sql:ro
     networks:
       private:
-        aliases: [identity-api, wallet-api]
+        aliases: [identity-api, wallet-api, expense-api]
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "pulso"]
       interval: 2s
@@ -98,6 +98,39 @@ services:
       timeout: 5s
       retries: 25
 
+  expense-migrate:
+    image: ${COMPOSE_PROJECT_NAME}-expense
+    pull_policy: never
+    network_mode: service:database
+    depends_on:
+      database:
+        condition: service_healthy
+    command: ["--Pulso:Migrate=true"]
+    secrets: [expense_migration, expense_index, expense_encryption]
+
+  purchases:
+    image: ${COMPOSE_PROJECT_NAME}-expense
+    build:
+      context: ../..
+      dockerfile: infra/pulso/Dockerfile
+      target: expense
+    environment:
+      ASPNETCORE_HTTP_PORTS: "8082"
+    network_mode: service:database
+    depends_on:
+      database:
+        condition: service_healthy
+      expense-migrate:
+        condition: service_completed_successfully
+      wallets:
+        condition: service_healthy
+    secrets: [expense_runtime, expense_index, expense_encryption]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8082/health/ready"]
+      interval: 3s
+      timeout: 5s
+      retries: 25
+
   gateway:
     build:
       context: ../..
@@ -108,6 +141,8 @@ services:
       identity:
         condition: service_healthy
       wallets:
+        condition: service_healthy
+      purchases:
         condition: service_healthy
     secrets: [signing]
     healthcheck:
@@ -139,6 +174,14 @@ networks:
     internal: true
 
 secrets:
+  expense_runtime:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/expense_runtime
+  expense_migration:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/expense_migration
+  expense_index:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/expense_index
+  expense_encryption:
+    file: ${PULSO_KEYS:?set PULSO_KEYS}/expense_encryption
   wallet_runtime:
     file: ${PULSO_KEYS:?set PULSO_KEYS}/wallet_runtime
   wallet_migration:

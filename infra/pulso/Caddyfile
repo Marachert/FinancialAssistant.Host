@@ -12,7 +12,7 @@ https://localhost:8443 {
         Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
     }
 
-    @api path /auth/v1/register /auth/v1/sign-in /auth/v1/refresh /auth/v1/me /auth/v1/logout /wallets/v1 /wallets/v1/default /wallets/v1/monobank /wallets/v1/expense-preview
+    @api path /auth/v1/register /auth/v1/sign-in /auth/v1/refresh /auth/v1/me /auth/v1/logout /wallets/v1 /wallets/v1/default /wallets/v1/monobank /wallets/v1/expense-preview /purchases/v1
     handle @api {
         reverse_proxy gateway:8080 {
             header_down Cache-Control "no-store"

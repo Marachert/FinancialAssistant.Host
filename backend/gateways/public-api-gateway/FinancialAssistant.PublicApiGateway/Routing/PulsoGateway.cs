@@ -37,7 +37,17 @@ public static class PulsoGateway
                 WalletRoute("wallets", "/wallets/v1", ["GET", "POST"]),
                 WalletRoute("wallet-default", "/wallets/v1/default", ["POST"]),
                 WalletRoute("wallet-expense-preview", "/wallets/v1/expense-preview", ["POST"]),
-                WalletRoute("wallet-monobank", "/wallets/v1/monobank", ["POST"])
+                WalletRoute("wallet-monobank", "/wallets/v1/monobank", ["POST"]),
+                new()
+                {
+                    RouteKey = "purchases",
+                    PublicPattern = "/purchases/v1",
+                    ServiceOwner = "Expense Service",
+                    InternalDestination = "expense-service",
+                    AccessPolicy = GatewayAccessPolicies.Authenticated,
+                    Status = GatewayRouteStatuses.Active,
+                    Methods = ["GET", "POST"]
+                }
             ]
         }));
         services.AddSingleton(Options.Create(new GatewayDestinationMapOptions
@@ -45,7 +55,8 @@ public static class PulsoGateway
             Destinations =
             [
                 new() { DestinationKey = "auth-service", BaseAddress = "http://identity-api:8080", Enabled = true },
-                new() { DestinationKey = "wallet-service", BaseAddress = "http://wallet-api:8081", Enabled = true }
+                new() { DestinationKey = "wallet-service", BaseAddress = "http://wallet-api:8081", Enabled = true },
+                new() { DestinationKey = "expense-service", BaseAddress = "http://expense-api:8082", Enabled = true }
             ]
         }));
     }

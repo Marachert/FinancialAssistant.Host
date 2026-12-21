@@ -11,6 +11,7 @@ $previous = $env:PULSO_KEYS
 $keys = [IO.Directory]::CreateTempSubdirectory('pulso-').FullName
 $names = 'bootstrap','runtime','migration','signing','lookup','refresh','provider','events','index','encryption'
 $names += 'wallet_runtime','wallet_migration','wallet_index','wallet_encryption','wallet_fixture'
+$names += 'expense_runtime','expense_migration','expense_index','expense_encryption'
 $ca = Join-Path $keys 'root.crt'
 # A wildcard in a native argument list can expand to filenames on Unix.
 $curlOptions = @('-q','--ipv4','--noproxy','localhost','--globoff','--silent','--max-time','12','--cacert',$ca)
@@ -48,7 +49,10 @@ function Start-Accounts {
 function Get-Response([string]$Origin, [string]$Path, [int]$Expected, [string]$Body, [string]$Bearer) {
     # Credentials go through stdin, not process arguments or logs.
     $options = $curlOptions + @('--write-out','\nPULSO_STATUS:%{http_code}', "$Origin$Path")
-    if ($Body) {
+    if ($Body -and $Bearer) {
+        # Only synthetic wallet/purchase payloads. Never pass credentials in process arguments.
+        $result = "Authorization: Bearer $Bearer" | curl @options --header '@-' --header 'Content-Type: application/json' --data-raw $Body
+    } elseif ($Body) {
         $result = $Body | curl @options --header 'Content-Type: application/json' --data-binary '@-'
     } elseif ($Bearer) {
         $result = "Authorization: Bearer $Bearer" | curl @options --header '@-'
@@ -84,7 +88,7 @@ try {
         [IO.File]::SetUnixFileMode($file, [IO.UnixFileMode]'UserRead,GroupRead,OtherRead')
     }
     Invoke-Stack config --quiet
-    Invoke-Stack build identity gateway edge wallet-migrate wallets
+    Invoke-Stack build identity gateway edge wallet-migrate wallets purchases
     $started = $true
     $base = Start-Accounts
     Invoke-Stack run --rm --no-deps -T wallet-check seed
@@ -100,6 +104,24 @@ try {
         throw 'Registration did not issue a session.'
     }
 
+    $origin = $base -replace '/auth/v1$', ''
+    $path = '/purchases/v1'
+    Get-Response $origin $path 401 | Out-Null
+    $wallet = @{ id = [guid]::NewGuid(); name = 'Test'; kind = 'cash'; currency = 'UAH'; balance = '100.00' }
+    Get-Response $origin '/wallets/v1' 201 ($wallet | ConvertTo-Json -Compress) $registered.accessToken | Out-Null
+    $purchase = @{
+        confirmationId = [guid]::NewGuid(); walletId = $wallet.id; currency = 'UAH'; amount = '12.30'
+        categoryId = 'expense.food'; merchant = 'Test'; date = [DateTime]::UtcNow.ToString('yyyy-MM-dd')
+    }
+    $payload = $purchase | ConvertTo-Json -Compress
+    Get-Response $origin $path 401 $payload | Out-Null
+    Get-Response $origin $path 400 (($purchase + @{ownerId = 'other'}) | ConvertTo-Json -Compress) $registered.accessToken | Out-Null
+    $created = Get-Response $origin $path 201 $payload $registered.accessToken | ConvertFrom-Json
+    if (!$created.transactionId -or $created.walletId -ne $wallet.id.ToString() -or $created.amount -cne '12.30' -or
+        $created.currency -cne 'UAH' -or $created.userId -or $created.status -cne 'active') {
+        throw 'Purchase receipt invalid.'
+    }
+
     # Remove all containers and recreate them against the original data volume.
     Invoke-Stack down
     $base = Start-Accounts
@@ -111,6 +133,25 @@ try {
         throw 'Account/session continuity check failed.'
     }
     Write-Host 'Pulso: anonymous denial, registration, container recreation, session and new sign-in verified.'
+
+    $origin = $base -replace '/auth/v1$', ''
+    $retry = Get-Response $origin $path 200 $payload $again.accessToken | ConvertFrom-Json
+    $purchase.amount = '12.31'
+    Get-Response $origin $path 409 ($purchase | ConvertTo-Json -Compress) $again.accessToken | Out-Null
+    $history = Get-Response $origin $path 200 '' $again.accessToken | ConvertFrom-Json
+    if ($retry.transactionId -cne $created.transactionId -or $history.count -ne 1 -or $history.items.Length -ne 1 -or
+        $history.items[0].transactionId -cne $created.transactionId -or $history.totals.Length -ne 1 -or
+        $history.totals[0].walletId -ne $wallet.id.ToString() -or $history.totals[0].currency -cne 'UAH' -or
+        $history.totals[0].amount -cne '12.30') {
+        throw 'Purchase replay or wallet total invalid.'
+    }
+    $other = Invoke-Account 'register' 201 ($body.Replace("$project@example.test", "$project-other@example.test"))
+    Get-Response $origin $path 404 $payload $other.accessToken | Out-Null
+    $empty = Get-Response $origin $path 200 '' $other.accessToken | ConvertFrom-Json
+    if ($empty.count -ne 0 -or $empty.items.Length -ne 0 -or $empty.totals.Length -ne 0) {
+        throw 'Purchase isolation failed.'
+    }
+    Write-Host 'Pulso: purchase confirmation, restart replay, conflict, wallet total and isolation verified.'
 
     # Run the PWA account client against the same edge without publishing another port.
     $edge = Invoke-Stack ps -q edge

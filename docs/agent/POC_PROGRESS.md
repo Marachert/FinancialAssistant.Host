@@ -55,6 +55,11 @@ FIN-9014 (2026-12-21): [PR349](https://github.com/Marachert/FinancialAssistant.H
 Wallet attribution survived record corrections and lifecycle tests. No end-to-end
 expense posting yet: 3/10 (30%), +0 percentage points.
 
+FIN-9015 (2026-12-21): [PR350](https://github.com/Marachert/FinancialAssistant.Host/pull/350) verified merged.
+[2209 tests](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50847181703/job/156934379565)
+passed. Expense checks ownership and rejects changed retries. Private API and
+PWA confirmation still pending: 3/10 (30%), +0 percentage points.
+
 ## Linux and mobile web acceptance
 
 **3/10 verified scenarios (30%). First-user testing: Not Ready.** This measures
