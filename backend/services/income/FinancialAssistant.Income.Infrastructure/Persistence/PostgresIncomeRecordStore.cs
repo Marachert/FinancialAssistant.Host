@@ -86,6 +86,7 @@ public sealed class PostgresIncomeRecordStore(IncomePersistenceContext context) 
             if (existing is null) { return new IncomeRecordMutationResult(null, false); }
             var current = IncomeRecordSnapshot.Decode(existing, userId, transactionId);
             if (current.Revision != expectedRevision) { return new IncomeRecordMutationResult(current, false); }
+            current.ValidateWalletReplacement(replacement);
             if (current.Origin != replacement.Origin || current.SourceDraftId != replacement.SourceDraftId
                 || current.ConfirmedAtUtc != replacement.ConfirmedAtUtc || replacement.UpdatedAtUtc < current.UpdatedAtUtc)
             { throw new ArgumentException("Financial origin and source metadata are immutable."); }

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace FinancialAssistant.Income.Contracts;
 
 public static class IncomeApiRoutes
@@ -43,7 +45,11 @@ public sealed record IncomeRecordResponse(
     DateOnly Date,
     DateTimeOffset ConfirmedAtUtc,
     DateTimeOffset? UpdatedAtUtc,
-    long Revision);
+    long Revision)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? WalletId { get; init; }
+}
 
 public sealed record IncomeTotalResponse(string Currency, decimal Amount);
 

@@ -25,4 +25,15 @@ public sealed record IncomeRecord(
     string Status = IncomeRecordStatuses.Active,
     long Revision = 0,
     DateTimeOffset? UpdatedAtUtc = null,
-    string Origin = IncomeRecordOrigins.ConfirmedTransaction);
+    string Origin = IncomeRecordOrigins.ConfirmedTransaction)
+{
+    public Guid? WalletId { get; init; }
+
+    public void ValidateWalletReplacement(IncomeRecord replacement)
+    {
+        if (replacement.WalletId != WalletId || (WalletId.HasValue && replacement.Currency != Currency))
+        {
+            throw new ArgumentException("Wallet identity and its currency cannot be changed.", nameof(replacement));
+        }
+    }
+}
