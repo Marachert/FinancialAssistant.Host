@@ -124,10 +124,16 @@ Never infer completion from the order or an old Windows checkpoint.
   `2026-12-21T17:19:59Z`, head `004dbe621820a737d35e0b113dd41ea8d8153123`.
   Five green checks, [2212 tests and Linux PWA receipt recovery](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50855146674/job/156962040881),
   exact-head review clear. Edge synthetic UI: cancel, edit, reopen, retry and readback.
-- FIN-9019 (In Progress, codex/fin-9019-capture-acceptance, after FIN-9018):
-  Exercise the shipped PWA in a browser against the disposable Linux stack.
-  Discard and edit a draft, drop a real confirmation response after commit,
-  restart Expense and retry in the same tab. Verify one posted purchase and balance.
+- FIN-9019 Verified Merged: [PR354](https://github.com/Marachert/FinancialAssistant.Host/pull/354)
+  actual `d0b91aae3d9c41f8b95fd728c4a9d9d18d1ab286`, GitHub merged_at
+  `2026-12-21T20:37:39Z`, head `76fb73525634412a766fe5d95c2dbcc2b4869710`.
+  Five green checks, [2212 tests and Linux browser capture](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50892582143/job/157092352965),
+  exact-head review clear. Capture verified, Money remains open.
+- FIN-9020 (In Progress, codex/fin-9020-income-wallet, after FIN-9019):
+  Preserve wallet and currency on income corrections, archive and restore.
+  Verify legacy records stay unattributed and test owner isolation.
+- Next: verify wallet ownership and idempotent income confirmation, then
+  integrate Linux, reconcile signed balances and enable reviewed PWA income.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing

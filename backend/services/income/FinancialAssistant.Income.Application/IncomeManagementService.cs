@@ -153,6 +153,11 @@ public sealed partial class IncomeManagementService : IIncomeManagementService
                     throw new IncomeRecordNotEditableException(current.Status);
                 }
 
+                if (current.WalletId.HasValue && current.Currency != values.Currency)
+                {
+                    throw new ArgumentException("The income currency must match the wallet.", nameof(request));
+                }
+
                 return current with
                 {
                     Amount = values.Amount,
@@ -384,7 +389,8 @@ public sealed partial class IncomeManagementService : IIncomeManagementService
             record.Date,
             record.ConfirmedAtUtc,
             record.UpdatedAtUtc,
-            record.Revision);
+            record.Revision)
+        { WalletId = record.WalletId };
 
     [GeneratedRegex(@"^income\.[a-z0-9]+(?:-[a-z0-9]+)*$", RegexOptions.CultureInvariant)]
     private static partial Regex IncomeCategoryPattern();

@@ -76,9 +76,16 @@ retried a lost receipt with one debit. Edge with synthetic routes at 360/390 uk
 and 1280 en verified cancel, edit, reopen and retry. A single real browser run
 across a server restart is pending: 3/10 (30%), +0 percentage points.
 
+FIN-9019 (2026-12-21): [PR354](https://github.com/Marachert/FinancialAssistant.Host/pull/354) verified merged.
+[Linux Chrome](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50892582143/job/157092352965)
+discarded a draft, edited and confirmed a purchase, lost the receipt, then
+retried in the same tab after Expense restarted. One transaction, original
+receipt and correct remaining balance: 4/10 (40%), +10 percentage points.
+Physical phone installation and first-user acceptance remain pending.
+
 ## Linux and mobile web acceptance
 
-**3/10 verified scenarios (30%). First-user testing: Not Ready.** This measures
+**4/10 verified scenarios (40%). First-user testing: Not Ready.** This measures
 evidence on the new target, not code reuse, effort remaining or a delivery date.
 Count one checked row per end-to-end scenario, only after independent merge
 verification and the specified runtime evidence. Each row contributes 10 points.
@@ -90,7 +97,7 @@ PR, mock, or the same scenario twice.
 - [ ] PWA: install and reopen from Android and iPhone home screens in Ukrainian and English.
 - [x] Access: register, return securely, sign out; another account cannot read the first.
 - [x] Wallets: reconcile cash, debit and credit, without counting borrowed funds twice.
-- [ ] Capture: edit, discard or confirm a text draft; retry after restart without duplication.
+- [x] Capture: edit, discard or confirm a text draft; retry after restart without duplication.
 - [ ] Money: reconcile income, expense, transfer, loan, repayment and optional savings goals.
 - [ ] Assistant: review voice and photo drafts, ask follow-ups and see a reconciled chart.
 - [ ] Guidance: explain the daily allowance, discipline-led score and an optional reminder.

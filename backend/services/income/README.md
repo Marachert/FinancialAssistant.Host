@@ -53,6 +53,12 @@ Invalid requests return `400 invalid_income_request` before storage changes. Inc
 
 Manual creation stores an active authoritative record. Updates preserve owner, record identity, origin, source-draft reference, and confirmation timestamp while advancing the revision.
 
+For attributed income the owner response includes walletId. The encrypted
+snapshot retains the original wallet and currency on correction, archive
+and restore. Older records without a wallet are never assigned to today's
+default. Public create and update requests cannot supply walletId.
+Pulso wallet ownership verification and income posting are still pending.
+
 Archive and restore are idempotent reversible transitions:
 
 - archived records remain auditable and cannot be updated;
