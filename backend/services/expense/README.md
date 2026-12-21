@@ -57,7 +57,13 @@ For attributed expenses the owner response includes walletId. The encrypted
 snapshot keeps the same wallet and currency across revisions, including
 archive and restore. Legacy records have no walletId and are never assigned
 to the current default. Public create/update requests do not set walletId.
-Wallet ownership validation and the Pulso confirmation route are still pending.
+The internal Pulso wallet purchase command verifies one bearer session with
+Identity and Wallet, including exact wallet ID and currency. Clients supply a
+nonempty confirmation UUID per accepted purchase and keep it on retry.
+The expense, original receipt and outbox entry share one owner transaction.
+An identical normalized retry returns the current record (including corrections
+or archive); conflicting terms cannot reuse the same key. The command does not
+change wallet storage. Private HTTP wiring and Linux restart checks are pending.
 
 Archive and restore are idempotent reversible transitions:
 

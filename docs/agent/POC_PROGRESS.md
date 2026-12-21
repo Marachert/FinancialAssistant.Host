@@ -51,6 +51,10 @@ FIN-9013 (2026-12-21): [PR348](https://github.com/Marachert/FinancialAssistant.H
 Expense projection verified without mutation on Linux. Capture confirmation,
 retry and durable readback pending: 3/10 (30%), +0 percentage points.
 
+FIN-9014 (2026-12-21): [PR349](https://github.com/Marachert/FinancialAssistant.Host/pull/349) verified merged.
+Wallet attribution survived record corrections and lifecycle tests. No end-to-end
+expense posting yet: 3/10 (30%), +0 percentage points.
+
 ## Linux and mobile web acceptance
 
 **3/10 verified scenarios (30%). First-user testing: Not Ready.** This measures

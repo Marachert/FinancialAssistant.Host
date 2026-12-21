@@ -99,12 +99,16 @@ Never infer completion from the order or an old Windows checkpoint.
   `2026-12-21T09:17:18Z`, head `d06f1b1a3c9d9965fc546cf14112a299e346d298`.
   Five green checks, [2203 tests and Linux expense preview](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50767252660/job/156660928520),
   review clear. Edge verified signed preview, late responses and cancellation.
-- FIN-9014 (In Progress, codex/fin-9014-expense-wallet-record, after FIN-9013):
-  Retain an optional wallet ID in authoritative Expense snapshots and owner
-  readback. Preserve older records and immutable attribution through lifecycle
-  changes. Do not accept unverified wallet IDs from public write requests.
-- Then add verified wallet ownership, idempotent expense confirmation and
-  restart-safe readback through the Expense service;
+- FIN-9014 Verified Merged: [PR349](https://github.com/Marachert/FinancialAssistant.Host/pull/349)
+  actual `86104818e2e0d3df5ba7d5f2a03ccfb532791821`, GitHub merged_at
+  `2026-12-21T09:31:20Z`, head `cfbfb2eb9ede417bdd4266d984d7ddefc197a435`.
+  All five checks green after formatting fix, [2206 tests including 23 Expense](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50769622206/job/156668800131),
+  exact-head re-review clear. Wallet attribution retained, no public write.
+- FIN-9015 (In Progress, codex/fin-9015-expense-confirmation, after FIN-9014):
+  Verify wallet ownership and implement
+  idempotent purchase confirmation through Expense. Check retries against
+  the original request, including after corrections, without duplicate writes.
+- Then wire the private Linux runtime and PWA and verify restart-safe readback;
   follow the remaining user scenarios in POC_PROGRESS.md. First-user testing
   requires owner acceptance, not just a running process.
 
