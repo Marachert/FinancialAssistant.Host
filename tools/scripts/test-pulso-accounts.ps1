@@ -22,6 +22,13 @@ function Invoke-Stack {
     if ($LASTEXITCODE -ne 0) { throw 'Pulso Compose operation failed.' }
 }
 
+function Stop-Capture([string]$Message) {
+    if ($Message -cmatch '^failed:(launch|registration|wallet|discard|edit|receipt|restart|replay|readback)$') {
+        throw "Browser capture failed at stage: $($Matches[1])."
+    }
+    throw 'Browser capture failed without a stage.'
+}
+
 function Test-Capture([string]$Origin, [string]$Web) {
     $container = Invoke-Stack ps -q purchases
     if ($container -notmatch '^[a-f0-9]{12,64}$') { throw 'Expected a running Expense container.' }
@@ -40,7 +47,7 @@ function Test-Capture([string]$Origin, [string]$Web) {
         # Never forward browser diagnostics containing test credentials.
         $drain = $child.StandardError.BaseStream.CopyToAsync([IO.Stream]::Null)
         $message = $child.StandardOutput.ReadLineAsync().WaitAsync([TimeSpan]::FromSeconds(60)).GetAwaiter().GetResult()
-        if ($message -cne 'restart') { throw 'Browser did not reach the lost receipt state.' }
+        if ($message -cne 'restart') { Stop-Capture $message }
         if ((Invoke-Stack ps -q purchases) -cne $container) { throw 'Expense container changed.' }
         $before = docker inspect --format '{{.State.StartedAt}}' $container
         if ($LASTEXITCODE -ne 0 -or !$before) { throw 'Expense state unavailable.' }
@@ -55,7 +62,8 @@ function Test-Capture([string]$Origin, [string]$Web) {
         } while ($true)
         $child.StandardInput.WriteLine('ready')
         $child.StandardInput.Close()
-        if (!$child.WaitForExit(40000) -or $child.ExitCode -ne 0) { throw 'Browser retry or readback failed.' }
+        if (!$child.WaitForExit(40000)) { throw 'Browser retry timed out.' }
+        if ($child.ExitCode -ne 0) { Stop-Capture ($child.StandardOutput.ReadLine()) }
         Write-Host 'Pulso: browser discard, edit, restart and identical confirmation retry verified.'
     }
     finally {

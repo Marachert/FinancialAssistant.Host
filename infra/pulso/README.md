@@ -17,7 +17,8 @@ this test for actual accounts. Run only on an approved no-cost host.
 The final Playwright check opens the built PWA at mobile width. Its Node
 transport forwards same-origin requests to the real loopback edge with the
 temporary CA. It creates a separate synthetic account and cash wallet,
-discards one draft, edits another and drops only the first successful
+holds the background bank preview response while creating the wallet and
+discarding a draft, edits another draft and drops only the first successful
 confirmation response. PowerShell restarts only this project's purchases
 container, verifies a new start time and waits for health. The same tab
 must recover the original receipt, one history entry and the expected balance.

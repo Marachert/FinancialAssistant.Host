@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline/promises';
 import { chromium } from 'playwright-core';
 
+let stage = 'launch';
+
 // The host owns Docker. The browser never gets container IDs or a Docker socket.
 async function restart() {
   const input = createInterface({ input: process.stdin, output: process.stdout, terminal: false });
@@ -22,6 +24,8 @@ async function run() {
     channel: process.platform === 'win32' ? 'msedge' : 'chrome',
     chromiumSandbox: true
   });
+  let releasePreview;
+  const previewGate = new Promise(resolve => { releasePreview = resolve; });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'uk-UA' });
     page.setDefaultTimeout(12000);
@@ -30,20 +34,27 @@ async function run() {
     await page.route('**/*', async route => {
       if (new URL(route.request().url()).origin !== origin) return route.abort();
       const response = await route.fetch({ maxRedirects: 0, timeout: 10000 });
+      // Keep the real bank response pending until local drafts have been exercised.
+      if (route.request().url() === origin + '/wallets/v1/monobank') await previewGate;
       await route.fulfill({ response });
     });
+    stage = 'registration';
     await page.goto(origin);
     await page.locator('.account .switch button').last().click();
     await page.fill('#email', randomUUID() + '@example.test');
     await page.fill('#password', randomUUID() + 'Ab3!');
-    await page.click('.account form button[type=submit]');
-    await verifyCapture(page, restart);
+    await Promise.all([
+      page.waitForRequest(origin + '/wallets/v1/monobank'),
+      page.click('.account form button[type=submit]')
+    ]);
+    await verifyCapture(page, restart, releasePreview);
   } finally {
+    releasePreview();
     await browser.close();
   }
 }
 
-export async function verifyCapture(page, restartExpense) {
+async function verifyCapture(page, restartExpense, releasePreview) {
   const origin = new URL(page.url());
   if (origin.protocol !== 'https:' || origin.hostname !== 'localhost' || typeof restartExpense !== 'function') {
     throw new Error('Disposable local HTTPS stack required');
@@ -53,7 +64,11 @@ export async function verifyCapture(page, restartExpense) {
     await input.fill(text);
     await input.press('Enter');
   };
+  stage = 'wallet';
   await page.locator('.empty-wallet').waitFor();
+  const input = page.locator('.composer input');
+  await input.fill('Підключити monobank');
+  await page.locator('.composer button:disabled').waitFor();
   await compose('Готівка 100 грн');
   await page.locator('.wallet-editor input[maxlength="64"]').fill('Test');
   await page.locator('.wallet-editor button[type=submit]').click();
@@ -71,11 +86,14 @@ export async function verifyCapture(page, restartExpense) {
   };
   page.on('request', count);
   try {
+    stage = 'discard';
     await open();
     await dialog.locator('header button').click();
     await dialog.waitFor({ state: 'detached' });
     if (writes !== 0) throw new Error('Discarded draft was posted');
 
+    releasePreview();
+    stage = 'edit';
     await open();
     await dialog.locator('[inputmode=decimal]').fill('12,30');
     await dialog.locator('.primary:enabled').waitFor();
@@ -87,6 +105,7 @@ export async function verifyCapture(page, restartExpense) {
       if (committed.status() === 201) receipt = await committed.json();
       await route.abort();
     }, { times: 1 });
+    stage = 'receipt';
     await dialog.locator('.primary').click();
     // The fieldset also disables during submission. Wait for the retry state, not just the click.
     await dialog.locator('fieldset:disabled ~ .primary:enabled').waitFor();
@@ -94,7 +113,9 @@ export async function verifyCapture(page, restartExpense) {
       throw new Error('Edited purchase was not confirmed before restart');
     }
 
+    stage = 'restart';
     await restartExpense();
+    stage = 'replay';
     const [response] = await Promise.all([
       page.waitForResponse(reply => reply.url() === endpoint && reply.request().method() === 'POST'),
       dialog.locator('.primary:enabled').click()
@@ -103,6 +124,7 @@ export async function verifyCapture(page, restartExpense) {
         (await response.json()).transactionId !== receipt.transactionId || writes !== 2) {
       throw new Error('Retry did not recover the original receipt');
     }
+    stage = 'readback';
     await page.locator('.wallets p[role=status]').waitFor();
     await page.locator('.wallet-value').filter({ hasText: /87[.,]70/ }).waitFor();
     const history = await page.request.get(endpoint, {
@@ -120,4 +142,7 @@ export async function verifyCapture(page, restartExpense) {
 }
 
 // Do not print Playwright request diagnostics: they may contain session headers.
-run().catch(() => { process.exitCode = 1; });
+run().catch(() => {
+  console.log('failed:' + stage);
+  process.exitCode = 1;
+});

@@ -129,9 +129,14 @@ Never infer completion from the order or an old Windows checkpoint.
   `2026-12-21T20:37:39Z`, head `76fb73525634412a766fe5d95c2dbcc2b4869710`.
   Five green checks, [2212 tests and Linux browser capture](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50892582143/job/157092352965),
   exact-head review clear. Capture verified, Money remains open.
-- FIN-9020 (In Progress, codex/fin-9020-income-wallet, after FIN-9019):
-  Preserve wallet and currency on income corrections, archive and restore.
-  Verify legacy records stay unattributed and test owner isolation.
+- FIN-9020 Verified Merged: [PR355](https://github.com/Marachert/FinancialAssistant.Host/pull/355)
+  actual `fd2360462dce10ec1c5c675188f665d5652c0388`, GitHub merged_at
+  `2026-12-21T20:55:51Z`, head `b2f2575dcb50c0d4649874b2fecc1f3868422413`.
+  Five green checks, [2215 tests and Linux browser retry](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50894386608/job/157103421520),
+  exact-head review clear. First run stopped before restart; rerun passed.
+- FIN-9021 (In Progress, codex/fin-9021-composer-readiness, after FIN-9020):
+  Allow local drafts while the initial bank preview is pending. Verify slow
+  preview and capture ordering in the browser and report safe failure stages.
 - Next: verify wallet ownership and idempotent income confirmation, then
   integrate Linux, reconcile signed balances and enable reviewed PWA income.
 - Before multi-user exposure, qualify session throughput: private loopback
