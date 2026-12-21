@@ -53,6 +53,12 @@ Invalid requests return `400 invalid_expense_request` before storage changes. Ex
 
 Manual creation stores an active authoritative record. Updates preserve owner, record identity, origin, source-draft reference, and confirmation timestamp while advancing the revision.
 
+For attributed expenses the owner response includes walletId. The encrypted
+snapshot keeps the same wallet and currency across revisions, including
+archive and restore. Legacy records have no walletId and are never assigned
+to the current default. Public create/update requests do not set walletId.
+Wallet ownership validation and the Pulso confirmation route are still pending.
+
 Archive and restore are idempotent reversible transitions:
 
 - archived records remain auditable and cannot be updated;

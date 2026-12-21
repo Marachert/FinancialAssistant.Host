@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace FinancialAssistant.Expense.Contracts;
 
 public static class ExpenseApiRoutes
@@ -43,7 +45,11 @@ public sealed record ExpenseRecordResponse(
     DateOnly Date,
     DateTimeOffset ConfirmedAtUtc,
     DateTimeOffset? UpdatedAtUtc,
-    long Revision);
+    long Revision)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? WalletId { get; init; }
+}
 
 public sealed record ExpenseTotalResponse(string Currency, decimal Amount);
 

@@ -47,6 +47,10 @@ FIN-9012 (2026-12-21): [PR347](https://github.com/Marachert/FinancialAssistant.H
 Synthetic bank mapping survived restart, partial results and reordered accounts.
 No posting, live provider or additional acceptance credit: 3/10 (30%), +0 percentage points.
 
+FIN-9013 (2026-12-21): [PR348](https://github.com/Marachert/FinancialAssistant.Host/pull/348) verified merged.
+Expense projection verified without mutation on Linux. Capture confirmation,
+retry and durable readback pending: 3/10 (30%), +0 percentage points.
+
 ## Linux and mobile web acceptance
 
 **3/10 verified scenarios (30%). First-user testing: Not Ready.** This measures

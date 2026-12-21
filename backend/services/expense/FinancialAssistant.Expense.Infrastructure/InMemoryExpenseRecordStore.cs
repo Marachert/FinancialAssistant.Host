@@ -16,6 +16,7 @@ public sealed class InMemoryExpenseRecordStore : IExpenseRecordStore
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (record.WalletId == Guid.Empty) { throw new ArgumentException("Invalid wallet ID.", nameof(record)); }
         return Task.FromResult(records.GetOrAdd(record.TransactionId, record));
     }
 
@@ -24,6 +25,7 @@ public sealed class InMemoryExpenseRecordStore : IExpenseRecordStore
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (record.WalletId == Guid.Empty) { throw new ArgumentException("Invalid wallet ID.", nameof(record)); }
         return Task.FromResult(records.TryAdd(record.TransactionId, record));
     }
 
@@ -91,6 +93,7 @@ public sealed class InMemoryExpenseRecordStore : IExpenseRecordStore
             return Task.FromResult(new ExpenseRecordMutationResult(current, Replaced: false));
         }
 
+        current.ValidateWalletReplacement(replacement);
         var replaced = records.TryUpdate(transactionId, replacement, current);
         if (replaced)
         {

@@ -19,7 +19,8 @@ internal static partial class ExpenseRecordSnapshot
         ValidateIdentifier(record.TransactionId);
         ValidateIdentifier(record.UserId);
         if (record.SourceDraftId is not null) { ValidateIdentifier(record.SourceDraftId); }
-        if (record.Amount <= 0 || record.Amount > 999_999_999_999.99m || decimal.Round(record.Amount, 2) != record.Amount
+        if (record.WalletId == Guid.Empty
+            || record.Amount <= 0 || record.Amount > 999_999_999_999.99m || decimal.Round(record.Amount, 2) != record.Amount
             || record.Currency is not ("USD" or "EUR" or "GBP" or "UAH") || record.CategoryId is null
             || !CategoryPattern().IsMatch(record.CategoryId) || record.CategoryId.Length > 100
             || record.Merchant is not null && (record.Merchant.Length > 120 || record.Merchant != record.Merchant.Trim())
@@ -39,7 +40,7 @@ internal static partial class ExpenseRecordSnapshot
         Validate(record);
         return OwnedRecordCodec.Encode(1, new State(record.TransactionId, record.UserId, record.SourceDraftId,
             record.Amount, record.Currency, record.CategoryId, record.Merchant, record.Date, record.ConfirmedAtUtc,
-            record.Status, record.Revision, record.UpdatedAtUtc, record.Origin));
+            record.Status, record.Revision, record.UpdatedAtUtc, record.Origin, record.WalletId));
     }
 
     public static ExpenseRecord Decode(DurableRecord durable, string owner, string? id = null, bool immutable = false)
@@ -49,7 +50,8 @@ internal static partial class ExpenseRecordSnapshot
             var state = OwnedRecordCodec.Decode<State>(1, durable);
             var record = new ExpenseRecord(state.TransactionId, state.UserId, state.SourceDraftId, state.Amount,
                 state.Currency, state.CategoryId, state.Merchant, state.Date, state.ConfirmedAtUtc, state.Status,
-                state.Revision, state.UpdatedAtUtc, state.Origin);
+                state.Revision, state.UpdatedAtUtc, state.Origin)
+            { WalletId = state.WalletId };
             Validate(record);
             if (record.UserId != owner || id is not null && record.TransactionId != id
                 || record.Revision != durable.Revision || immutable && record.Revision != 0)
@@ -68,5 +70,6 @@ internal static partial class ExpenseRecordSnapshot
         [property: JsonRequired] string? Merchant, [property: JsonRequired] DateOnly Date,
         [property: JsonRequired] DateTimeOffset ConfirmedAtUtc, [property: JsonRequired] string Status,
         [property: JsonRequired] long Revision, [property: JsonRequired] DateTimeOffset? UpdatedAtUtc,
-        [property: JsonRequired] string Origin);
+        [property: JsonRequired] string Origin,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? WalletId = null);
 }

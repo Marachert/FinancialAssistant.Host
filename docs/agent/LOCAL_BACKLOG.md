@@ -94,12 +94,17 @@ Never infer completion from the order or an old Windows checkpoint.
   All five checks green, [2196 tests and Linux synthetic mapping restart](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50764992518/job/156653408734).
   Reserved-card review fixed and resolved, re-review clear. Edge verified
   partial preview, cancellation, link and unlink. No live bank activation.
-- FIN-9013 (In Progress, codex/fin-9013-expense-preview, after FIN-9012):
-  First expense: preview a text amount against the default or selected wallet
-  in the PWA. Calculate signed balance and incremental credit on the server.
-  Verify currency, ownership and non-mutation. No posting or credit approval.
-- Then add authoritative wallet attribution, idempotent expense confirmation
-  and restart-safe readback through the Expense service;
+- FIN-9013 Verified Merged: [PR348](https://github.com/Marachert/FinancialAssistant.Host/pull/348)
+  actual `06027a80349fb03183688144830a4d0be7cb8e63`, GitHub merged_at
+  `2026-12-21T09:17:18Z`, head `d06f1b1a3c9d9965fc546cf14112a299e346d298`.
+  Five green checks, [2203 tests and Linux expense preview](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50767252660/job/156660928520),
+  review clear. Edge verified signed preview, late responses and cancellation.
+- FIN-9014 (In Progress, codex/fin-9014-expense-wallet-record, after FIN-9013):
+  Retain an optional wallet ID in authoritative Expense snapshots and owner
+  readback. Preserve older records and immutable attribution through lifecycle
+  changes. Do not accept unverified wallet IDs from public write requests.
+- Then add verified wallet ownership, idempotent expense confirmation and
+  restart-safe readback through the Expense service;
   follow the remaining user scenarios in POC_PROGRESS.md. First-user testing
   requires owner acceptance, not just a running process.
 

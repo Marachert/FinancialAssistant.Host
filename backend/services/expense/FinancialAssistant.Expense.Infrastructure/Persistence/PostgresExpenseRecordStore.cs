@@ -86,6 +86,7 @@ public sealed class PostgresExpenseRecordStore(ExpensePersistenceContext context
             if (existing is null) { return new ExpenseRecordMutationResult(null, false); }
             var current = ExpenseRecordSnapshot.Decode(existing, userId, transactionId);
             if (current.Revision != expectedRevision) { return new ExpenseRecordMutationResult(current, false); }
+            current.ValidateWalletReplacement(replacement);
             if (current.Origin != replacement.Origin || current.SourceDraftId != replacement.SourceDraftId
                 || current.ConfirmedAtUtc != replacement.ConfirmedAtUtc || replacement.UpdatedAtUtc < current.UpdatedAtUtc)
             { throw new ArgumentException("Financial origin and source metadata are immutable."); }
