@@ -1,7 +1,5 @@
 using System.Globalization;
-using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using FinancialAssistant.Expense.Application;
 using FinancialAssistant.Expense.Contracts;
@@ -18,9 +16,6 @@ public sealed class PurchaseBalanceException() : Exception("Insufficient wallet 
 public sealed partial class WalletPurchaseService(ExpensePersistenceContext context, TimeProvider clock)
 {
     private const string Receipts = "wallet_purchases";
-    private sealed record Identity(string UserId);
-    internal sealed record Wallet(Guid Id, string Currency, string Kind, string Balance);
-    private sealed record WalletList(Wallet[] Items);
 
     [GeneratedRegex(@"\A[0-9]{1,12}(?:\.[0-9]{1,2})?\z")]
     private static partial Regex Money();
@@ -92,22 +87,15 @@ public sealed partial class WalletPurchaseService(ExpensePersistenceContext cont
     public async Task<IReadOnlyList<ExpenseRecord>> ListAsync(HttpClient client, AuthenticationHeaderValue access,
         CancellationToken token)
     {
-        var owner = await OwnerAsync(client, access, token);
+        var owner = await WalletSession.OwnerAsync(client, access, token);
         var records = await new PostgresExpenseRecordStore(context)
             .ListAsync(owner, DateOnly.MinValue, DateOnly.MaxValue, false, token);
         return records.Where(record => record.WalletId.HasValue).ToArray();
     }
 
-    internal static void EnsureBalance(Wallet opening, IReadOnlyList<ExpenseRecord> active, decimal amount)
+    internal static void EnsureBalance(WalletOpening opening, IReadOnlyList<ExpenseRecord> active, decimal amount)
     {
-        if (opening.Kind is not ("cash" or "debit" or "credit") ||
-            !decimal.TryParse(opening.Balance, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
-                CultureInfo.InvariantCulture, out var balance) || balance is < -999_999_999_999.99m or > 999_999_999_999.99m ||
-            balance.ToString("F2", CultureInfo.InvariantCulture) != opening.Balance)
-        {
-            throw new StorageUnavailableException();
-        }
-
+        var balance = opening.ReadBalance();
         foreach (var record in active.Where(record => record.WalletId == opening.Id))
         {
             if (record.Currency != opening.Currency) { throw new StorageUnavailableException(); }
@@ -121,43 +109,10 @@ public sealed partial class WalletPurchaseService(ExpensePersistenceContext cont
         }
     }
 
-    internal static async Task<(string Owner, Wallet Opening)> VerifyWalletAsync(HttpClient client, AuthenticationHeaderValue access,
+    internal static async Task<(string Owner, WalletOpening Opening)> VerifyWalletAsync(HttpClient client, AuthenticationHeaderValue access,
         WalletPurchase purchase, CancellationToken token)
     {
-        var owner = await OwnerAsync(client, access, token);
-        var wallets = await GetAsync<WalletList>(client, access, "http://127.0.0.1:8081/wallets/v1/openings", token);
-        var opening = wallets.Items?.FirstOrDefault(w => w.Id == purchase.WalletId && w.Currency == purchase.Currency)
-            ?? throw new PurchaseWalletUnavailableException();
-        return (owner, opening);
-    }
-
-    private static async Task<string> OwnerAsync(HttpClient client, AuthenticationHeaderValue access, CancellationToken token)
-    {
-        if (!string.Equals(access.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(access.Parameter))
-        {
-            throw new UnauthorizedAccessException();
-        }
-
-        var identity = await GetAsync<Identity>(client, access, "http://127.0.0.1:8080/auth/v1/me", token);
-        if (string.IsNullOrWhiteSpace(identity.UserId) || identity.UserId != identity.UserId.Trim())
-        {
-            throw new UnauthorizedAccessException();
-        }
-
-        return identity.UserId;
-    }
-
-    private static async Task<T> GetAsync<T>(HttpClient client, AuthenticationHeaderValue access, string path, CancellationToken token)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Get, path);
-        request.Headers.Authorization = access;
-        using var response = await client.SendAsync(request, token);
-        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-        {
-            throw new UnauthorizedAccessException();
-        }
-
-        response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<T>(token) ?? throw new StorageUnavailableException();
+        var (owner, opening) = await WalletSession.FindAsync(client, access, purchase.WalletId, purchase.Currency, token);
+        return (owner, opening ?? throw new PurchaseWalletUnavailableException());
     }
 }

@@ -69,7 +69,7 @@ public sealed class WalletPurchaseTests
         var order = Order();
         var initial = WalletPurchaseService.Prepare("owner", order, At);
         var other = initial with { WalletId = Guid.NewGuid() };
-        var wallet = new WalletPurchaseService.Wallet(order.WalletId, "UAH", "cash", "100.00");
+        var wallet = new WalletOpening(order.WalletId, "UAH", "cash", "100.00");
         WalletPurchaseService.EnsureBalance(wallet, [initial, other], 14.50m);
         foreach (var kind in new[] { "cash", "debit" })
         {

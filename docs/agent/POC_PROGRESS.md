@@ -88,6 +88,11 @@ FIN-9020 (2026-12-21): [PR355](https://github.com/Marachert/FinancialAssistant.H
 passed. Income attribution survives revisions; posting still pending.
 4/10 (40%), +0 percentage points.
 
+FIN-9021 (2026-12-21): [PR356](https://github.com/Marachert/FinancialAssistant.Host/pull/356) verified merged.
+[Linux Chrome](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50897634532/job/157109675984)
+confirmed local capture with a delayed bank preview and receipt recovery.
+4/10 (40%), +0 percentage points. Money remains open.
+
 ## Linux and mobile web acceptance
 
 **4/10 verified scenarios (40%). First-user testing: Not Ready.** This measures
