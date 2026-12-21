@@ -10,6 +10,7 @@ $project = 'pulso' + [guid]::NewGuid().ToString('N')
 $previous = $env:PULSO_KEYS
 $keys = [IO.Directory]::CreateTempSubdirectory('pulso-').FullName
 $names = 'bootstrap','runtime','migration','signing','lookup','refresh','provider','events','index','encryption'
+$names += 'wallet_runtime','wallet_migration','wallet_index','wallet_encryption','wallet_fixture'
 $ca = Join-Path $keys 'root.crt'
 # A wildcard in a native argument list can expand to filenames on Unix.
 $curlOptions = @('-q','--ipv4','--noproxy','localhost','--globoff','--silent','--max-time','12','--cacert',$ca)
@@ -83,9 +84,10 @@ try {
         [IO.File]::SetUnixFileMode($file, [IO.UnixFileMode]'UserRead,GroupRead,OtherRead')
     }
     Invoke-Stack config --quiet
-    Invoke-Stack build identity gateway edge
+    Invoke-Stack build identity gateway edge wallet-migrate
     $started = $true
     $base = Start-Accounts
+    Invoke-Stack run --rm --no-deps -T wallet-check seed
     $body = @{
         email = "$project@example.test"
         password = [guid]::NewGuid().ToString('N') + 'A!3'
@@ -101,6 +103,7 @@ try {
     # Remove all containers and recreate them against the original data volume.
     Invoke-Stack down
     $base = Start-Accounts
+    Invoke-Stack run --rm --no-deps -T wallet-check verify
     $current = Invoke-Account 'me' 200 '' $registered.accessToken
     $again = Invoke-Account 'sign-in' 200 $body
     if ($current.userId -cne $registered.user.userId -or $current.sessionId -cne $registered.user.sessionId -or

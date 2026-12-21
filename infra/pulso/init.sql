@@ -2,6 +2,8 @@
 \set ON_ERROR_STOP on
 \set runtime_password `cat /run/secrets/runtime`
 \set migration_password `cat /run/secrets/migration`
+\set wallet_runtime_password `cat /run/secrets/wallet_runtime`
+\set wallet_migration_password `cat /run/secrets/wallet_migration`
 BEGIN;
 REVOKE ALL ON DATABASE pulso FROM PUBLIC;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
@@ -11,4 +13,10 @@ GRANT CONNECT ON DATABASE pulso TO fa_identity, fa_identity_migration;
 CREATE SCHEMA fa_identity AUTHORIZATION fa_identity_migration;
 REVOKE ALL ON SCHEMA fa_identity FROM PUBLIC;
 GRANT USAGE ON SCHEMA fa_identity TO fa_identity;
+CREATE ROLE fa_wallet LOGIN PASSWORD :'wallet_runtime_password';
+CREATE ROLE fa_wallet_migration LOGIN PASSWORD :'wallet_migration_password';
+GRANT CONNECT ON DATABASE pulso TO fa_wallet, fa_wallet_migration;
+CREATE SCHEMA fa_wallet AUTHORIZATION fa_wallet_migration;
+REVOKE ALL ON SCHEMA fa_wallet FROM PUBLIC;
+GRANT USAGE ON SCHEMA fa_wallet TO fa_wallet;
 COMMIT;

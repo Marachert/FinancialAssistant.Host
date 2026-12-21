@@ -54,11 +54,18 @@ Never infer completion from the order or an old Windows checkpoint.
   [Linux proof](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50663784589/job/156332235169)
   confirmed caller-only identity, independent revocation and same-owner return.
   Access complete for the current identity API. Recheck isolation for wallet data.
-- FIN-9007 (In Progress, codex/fin-9007-pulso-wallets, after FIN-9006):
-  Wallets, part 1. Model personal cash, debit and credit balances in the
-  backend. Test default selection, owner isolation, precision, currency groups
-  and reconciliation without counting unused credit or subtracting debt twice.
-- Then add durable owner-scoped wallet storage and API, PWA setup, live
+- FIN-9007 Verified Merged: [PR342](https://github.com/Marachert/FinancialAssistant.Host/pull/342)
+  actual `035551d6d031efb63c652c317061ae3dc0d9057c`, GitHub merged_at
+  `2026-12-20T18:47:29Z`, head `3b50b19803d77cc29687accd5e7e54dc77a9f97d`.
+  Five checks passed, CI 2185/28, review clear, no threads. Local scoped
+  Release build, 12 wallet tests, format, privacy and links passed. Full local
+  format exited zero with unrelated MSBuild warnings in recommendations.
+  Wallet domain only, no runtime acceptance.
+- FIN-9008 (In Progress, codex/fin-9008-wallet-storage, after FIN-9007):
+  Wallets, part 2. Encrypt and persist personal wallets and default selection
+  using service-owned PostgreSQL. Verify isolation, concurrent changes and
+  readback across restart on the private Linux stack.
+- Then add the authenticated wallet API, PWA setup, live
   cross-account and restart checks, then the first confirmed expense;
   follow the remaining user scenarios in POC_PROGRESS.md. First-user testing
   requires owner acceptance, not just a running process.

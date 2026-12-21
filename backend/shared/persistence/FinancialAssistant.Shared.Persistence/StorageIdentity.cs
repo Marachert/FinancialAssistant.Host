@@ -6,8 +6,8 @@ public sealed class StorageIdentity
 {
     public StorageIdentity(string serviceId)
     {
-        // Summary owns a module schema without becoming an SCM host or borrowing Analytics' role.
-        if (serviceId != "financial-summary") { NativeServiceCatalog.Get(serviceId); }
+        // These modules own schemas without being Windows Service hosts.
+        if (serviceId is not ("financial-summary" or "wallet")) { NativeServiceCatalog.Get(serviceId); }
         if (serviceId is "gateway" or "mcp")
         {
             throw new ArgumentException("This service has no business database.", nameof(serviceId));

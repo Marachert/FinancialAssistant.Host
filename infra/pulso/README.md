@@ -12,6 +12,12 @@ denial, registration, complete container recreation, the original session and
 new sign-in. It removes the test volume and temporary keys on exit. Never use
 this test for actual accounts. Run only on an approved no-cost host.
 
+The wallet migration uses its own schema, role and keys. Only the verification
+profile receives the random wallet fixture ID. It checks concurrent additions,
+owner isolation, signed balances and default choice before and after restart.
+Use a fresh disposable volume: init.sql does not upgrade existing volumes.
+Never remove an existing data volume to apply this bootstrap.
+
 PostgreSQL listens only on loopback within its network namespace. The separate
 Identity and one-shot migration containers share that namespace to reuse the
 existing local-only persistence adapter without exposing the database. Only
