@@ -33,15 +33,29 @@ public static class PulsoGateway
                     AccessPolicy = GatewayAccessPolicies.Authenticated,
                     Status = GatewayRouteStatuses.Active,
                     Methods = ["GET", "POST"]
-                }
+                },
+                WalletRoute("wallets", "/wallets/v1", ["GET", "POST"]),
+                WalletRoute("wallet-default", "/wallets/v1/default", ["POST"])
             ]
         }));
         services.AddSingleton(Options.Create(new GatewayDestinationMapOptions
         {
             Destinations =
             [
-                new() { DestinationKey = "auth-service", BaseAddress = "http://identity-api:8080", Enabled = true }
+                new() { DestinationKey = "auth-service", BaseAddress = "http://identity-api:8080", Enabled = true },
+                new() { DestinationKey = "wallet-service", BaseAddress = "http://wallet-api:8081", Enabled = true }
             ]
         }));
     }
+
+    private static GatewayRouteDefinition WalletRoute(string key, string path, string[] methods) => new()
+    {
+        RouteKey = key,
+        PublicPattern = path,
+        ServiceOwner = "Wallet Service",
+        InternalDestination = "wallet-service",
+        AccessPolicy = GatewayAccessPolicies.Authenticated,
+        Status = GatewayRouteStatuses.Active,
+        Methods = methods
+    };
 }

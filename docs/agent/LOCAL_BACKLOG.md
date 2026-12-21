@@ -61,12 +61,19 @@ Never infer completion from the order or an old Windows checkpoint.
   Release build, 12 wallet tests, format, privacy and links passed. Full local
   format exited zero with unrelated MSBuild warnings in recommendations.
   Wallet domain only, no runtime acceptance.
-- FIN-9008 (In Progress, codex/fin-9008-wallet-storage, after FIN-9007):
-  Wallets, part 2. Encrypt and persist personal wallets and default selection
-  using service-owned PostgreSQL. Verify isolation, concurrent changes and
-  readback across restart on the private Linux stack.
-- Then add the authenticated wallet API, PWA setup, live
-  cross-account and restart checks, then the first confirmed expense;
+- FIN-9008 Verified Merged: [PR343](https://github.com/Marachert/FinancialAssistant.Host/pull/343)
+  actual `77a17e3114aa59ca1dcd64d3bc4de8740b51c886`, GitHub merged_at
+  `2026-12-21T00:17:17Z`, head `5b8d7a6c961436b5f2ce4eb653482ed1e62c1c54`.
+  Five checks passed, 2187/28. Runtime grant finding fixed and resolved
+  after green CI; no second bot verdict. Local 349 repository and 14 wallet
+  tests, scoped build/format and privacy passed. [Linux proof](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50699091463/job/156443565538):
+  concurrent adds, defaults, owner separation and encrypted restart readback.
+- FIN-9009 (In Progress, codex/fin-9009-wallet-api, after FIN-9008):
+  Wallets, part 3. Add authenticated HTTPS create/list/default endpoints,
+  verify caller ownership, exact amounts, rejected duplicates, revocation
+  and user isolation with synthetic accounts on the private Linux stack.
+- Then add PWA wallet setup, live cross-account and restart checks, then
+  the first confirmed expense;
   follow the remaining user scenarios in POC_PROGRESS.md. First-user testing
   requires owner acceptance, not just a running process.
 

@@ -43,6 +43,19 @@ async function leave({ session, headers }) {
   if (await session.verify() !== 'expired') throw new Error('Session restored after logout');
 }
 
+async function walletRequest(account, status, body, path = '') {
+  const headers = new Headers(account?.headers);
+  if (body) headers.set('Content-Type', 'application/json');
+  const response = await send(new URL('/wallets/v1' + path, origin), {
+    method: body ? 'POST' : 'GET', body: JSON.stringify(body), headers,
+    redirect: 'error', signal: AbortSignal.timeout(12000)
+  });
+  if (response.status !== status || !response.headers.get('cache-control')?.includes('no-store')) {
+    throw new Error('Unexpected wallet response: expected ' + status + ', received ' + response.status);
+  }
+  if (response.ok) return response.json();
+}
+
 const owner = account();
 const first = await enter('register', owner);
 const second = await enter('register', account());
@@ -55,13 +68,40 @@ if (scoped.userId !== second.identity.userId || scoped.sessionId !== second.iden
   throw new Error('Current identity was not scoped to the caller');
 }
 if (await first.session.verify() || await second.session.verify()) throw new Error('Concurrent return failed');
+const cash = { id: randomUUID(), name: 'Cash', kind: 'cash', currency: 'UAH', balance: '150.01' };
+const card = { id: randomUUID(), name: 'Card', kind: 'credit', currency: 'UAH', balance: '-25.10', creditLimit: '300' };
+await walletRequest(null, 401);
+await walletRequest(first, 400, { ...cash, ownerId: second.identity.userId });
+await walletRequest(first, 400, { ...cash, balance: '0.001' });
+const opened = await walletRequest(first, 201, cash);
+if (opened.defaultWalletId !== cash.id || opened.items.length !== 1) throw new Error('Initial wallet missing');
+await walletRequest(first, 409, cash);
+await walletRequest(first, 201, card);
+const chosen = await walletRequest(first, 200, { id: card.id }, '/default');
+const totals = chosen.totals[0];
+if (chosen.defaultWalletId !== card.id || chosen.items.length !== 2 || chosen.totals.length !== 1 ||
+    totals.currency !== 'UAH' || totals.ownFunds !== '150.01' || totals.creditDebt !== '25.10' ||
+    totals.netBalance !== '124.91' || chosen.items.find(item => item.id === card.id)?.unusedCredit !== '274.90' ||
+    JSON.stringify(chosen).includes(first.identity.userId)) throw new Error('Wallet reconciliation failed');
+const isolated = await walletRequest(second, 200, undefined, '?ownerId=' + encodeURIComponent(first.identity.userId));
+if (isolated.items.length || isolated.totals.length || isolated.defaultWalletId !== null) {
+  throw new Error('Wallet owner isolation failed');
+}
+await walletRequest(second, 404, { id: card.id }, '/default');
 await leave(first);
+await walletRequest(first, 401);
+await walletRequest(first, 401, { id: cash.id }, '/default');
 if (await second.session.verify()) throw new Error('Logout affected a different account');
 const back = await enter('sign-in', owner);
 if (back.identity.userId !== first.identity.userId || back.identity.sessionId === first.identity.sessionId) {
   throw new Error('Re-entry must preserve the owner but issue a separate session');
 }
 await current(first.headers, 401);
+const returned = await walletRequest(back, 200);
+if (returned.defaultWalletId !== card.id || returned.items.length !== 2 || returned.totals[0].netBalance !== '124.91') {
+  throw new Error('Wallet readback failed');
+}
+console.log('Pulso: wallet API amounts, default, duplicates, isolation, revocation and re-entry verified.');
 await leave(second);
 if (await back.session.verify()) throw new Error('Returning account did not remain isolated');
 await leave(back);

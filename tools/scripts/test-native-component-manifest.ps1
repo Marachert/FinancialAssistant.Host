@@ -70,7 +70,11 @@ $expected = @(foreach ($folder in @('backend/services','backend/gateways')) {
         if ($xml.Project.Sdk -eq 'Microsoft.NET.Sdk.Web') { [IO.Path]::GetRelativePath($root, $_.FullName).Replace('\','/') }
     }
 })
-if (@(Compare-Object $expected @($projects)).Count -ne 0) { throw 'Manifest does not cover exactly the production web hosts.' }
+# Account for every web host while keeping Pulso-only services out of the Windows installer.
+$linuxOnly = @('backend/services/wallet/FinancialAssistant.Wallet.Api/FinancialAssistant.Wallet.Api.csproj')
+if (@(Compare-Object $expected (@($projects) + $linuxOnly)).Count -ne 0) {
+    throw 'Manifest does not cover exactly the Windows web hosts.'
+}
 foreach ($package in $manifest.packages) {
     if ($package.qualification -notin @('metadata-only','blocked') -or $package.architecture -cne 'x64') { throw 'Invalid package qualification.' }
     if ($package.version -notmatch '^\d+(\.\d+){1,3}$') { throw 'Unpinned package version.' }
@@ -105,6 +109,7 @@ Assert-RequiredEntries $manifest.blockers 'code' @('PACKAGE-QUALIFICATION','SEAR
     schemaValid = $true
     releaseReady = $false
     hosts = $manifest.hosts.Count
+    linuxOnlyHosts = $linuxOnly
     packages = $manifest.packages.Count
     assets = $manifest.assets.Count
     targets = $manifest.targets.Count

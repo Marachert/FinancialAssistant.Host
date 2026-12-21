@@ -24,7 +24,7 @@ public sealed class HealthReadinessBaselineTests
                     StringComparison.OrdinalIgnoreCase))
             .ToArray();
 
-        Assert.Equal(16, programs.Length);
+        Assert.Equal(17, programs.Length);
         foreach (var program in programs)
         {
             var source = File.ReadAllText(program);

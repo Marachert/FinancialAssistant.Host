@@ -84,7 +84,7 @@ try {
         [IO.File]::SetUnixFileMode($file, [IO.UnixFileMode]'UserRead,GroupRead,OtherRead')
     }
     Invoke-Stack config --quiet
-    Invoke-Stack build identity gateway edge wallet-migrate
+    Invoke-Stack build identity gateway edge wallet-migrate wallets
     $started = $true
     $base = Start-Accounts
     Invoke-Stack run --rm --no-deps -T wallet-check seed

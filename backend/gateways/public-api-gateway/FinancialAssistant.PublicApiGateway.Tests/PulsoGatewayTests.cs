@@ -21,12 +21,25 @@ public sealed class PulsoGatewayTests
             security.Value.PublicEndpoints.Select(endpoint => endpoint.Path));
         Assert.All(security.Value.PublicEndpoints, endpoint => Assert.Equal("POST", endpoint.Method));
         var routes = new GatewayRouteCatalog(provider.GetRequiredService<IOptions<GatewayRouteMapOptions>>());
-        var auth = Assert.Single(routes.Routes);
+        Assert.Equal(3, routes.Routes.Count);
+        var auth = Assert.Single(routes.Routes, route => route.RouteKey == "auth");
         Assert.Equal("auth", auth.RouteKey);
         Assert.Equal(GatewayAccessPolicies.Authenticated, auth.AccessPolicy);
         var destinations = new GatewayDestinationCatalog(provider.GetRequiredService<IOptions<GatewayDestinationMapOptions>>());
-        Assert.True(Assert.Single(destinations.Destinations).Enabled);
+        Assert.Equal(2, destinations.Destinations.Count);
+        Assert.All(destinations.Destinations, destination => Assert.True(destination.Enabled));
         Assert.True(destinations.TryGetBaseAddress(auth.InternalDestination, out var address));
         Assert.Equal(new Uri("http://identity-api:8080"), address);
+        var list = Assert.Single(routes.Routes, route => route.PublicPattern == "/wallets/v1");
+        var select = Assert.Single(routes.Routes, route => route.PublicPattern == "/wallets/v1/default");
+        Assert.Equal(new[] { "GET", "POST" }, list.Methods);
+        Assert.Equal(new[] { "POST" }, select.Methods);
+        foreach (var route in new[] { list, select })
+        {
+            Assert.Equal(GatewayAccessPolicies.Authenticated, route.AccessPolicy);
+            Assert.True(string.IsNullOrEmpty(route.CatchAllPattern));
+            Assert.True(destinations.TryGetBaseAddress(route.InternalDestination, out var walletAddress));
+            Assert.Equal(new Uri("http://wallet-api:8081"), walletAddress);
+        }
     }
 }

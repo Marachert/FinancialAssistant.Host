@@ -15,6 +15,8 @@ public sealed class NativeComponentManifestTests
         Assert.True(report["schemaValid"]!.GetValue<bool>());
         Assert.False(report["releaseReady"]!.GetValue<bool>());
         Assert.Equal(15, report["hosts"]!.GetValue<int>());
+        Assert.Equal("backend/services/wallet/FinancialAssistant.Wallet.Api/FinancialAssistant.Wallet.Api.csproj",
+            Assert.Single(report["linuxOnlyHosts"]!.AsArray())!.GetValue<string>());
         Assert.Equal(12, report["packages"]!.GetValue<int>());
         Assert.Equal(3, report["assets"]!.GetValue<int>());
         Assert.Equal(3, report["targets"]!.GetValue<int>());
@@ -27,6 +29,7 @@ public sealed class NativeComponentManifestTests
     [InlineData("retain-data")]
     [InlineData("duplicate-port")]
     [InlineData("missing-host")]
+    [InlineData("linux-host")]
     [InlineData("unknown-dependency")]
     [InlineData("dependency-cycle")]
     [InlineData("missing-hash")]
@@ -47,6 +50,7 @@ public sealed class NativeComponentManifestTests
             case "retain-data": manifest["policy"]!["uninstallRetainsData"] = false; break;
             case "duplicate-port": hosts[1]!["port"] = hosts[0]!["port"]!.DeepClone(); break;
             case "missing-host": hosts.RemoveAt(hosts.Count - 1); break;
+            case "linux-host": hosts[0]!["project"] = "backend/services/wallet/FinancialAssistant.Wallet.Api/FinancialAssistant.Wallet.Api.csproj"; break;
             case "unknown-dependency": hosts[0]!["dependsOn"]!.AsArray().Add("missing"); break;
             case "dependency-cycle": hosts[1]!["dependsOn"]!.AsArray().Add("gateway"); break;
             case "missing-hash": packages[0]!["hash"] = null; break;

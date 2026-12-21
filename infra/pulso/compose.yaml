@@ -14,7 +14,7 @@ services:
       - ./init.sql:/docker-entrypoint-initdb.d/10-pulso.sql:ro
     networks:
       private:
-        aliases: [identity-api]
+        aliases: [identity-api, wallet-api]
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "pulso"]
       interval: 2s
@@ -76,6 +76,28 @@ services:
       timeout: 5s
       retries: 25
 
+  wallets:
+    build:
+      context: ../..
+      dockerfile: infra/pulso/Dockerfile
+      target: wallet-api
+    environment:
+      ASPNETCORE_HTTP_PORTS: "8081"
+    network_mode: service:database
+    depends_on:
+      database:
+        condition: service_healthy
+      identity:
+        condition: service_healthy
+      wallet-migrate:
+        condition: service_completed_successfully
+    secrets: [wallet_runtime, wallet_index, wallet_encryption]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8081/health/ready"]
+      interval: 3s
+      timeout: 5s
+      retries: 25
+
   gateway:
     build:
       context: ../..
@@ -84,6 +106,8 @@ services:
     networks: [private]
     depends_on:
       identity:
+        condition: service_healthy
+      wallets:
         condition: service_healthy
     secrets: [signing]
     healthcheck:
