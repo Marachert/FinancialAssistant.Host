@@ -50,7 +50,8 @@ internal static partial class ExpenseRecordSnapshot
             var state = OwnedRecordCodec.Decode<State>(1, durable);
             var record = new ExpenseRecord(state.TransactionId, state.UserId, state.SourceDraftId, state.Amount,
                 state.Currency, state.CategoryId, state.Merchant, state.Date, state.ConfirmedAtUtc, state.Status,
-                state.Revision, state.UpdatedAtUtc, state.Origin) { WalletId = state.WalletId };
+                state.Revision, state.UpdatedAtUtc, state.Origin)
+            { WalletId = state.WalletId };
             Validate(record);
             if (record.UserId != owner || id is not null && record.TransactionId != id
                 || record.Revision != durable.Revision || immutable && record.Revision != 0)

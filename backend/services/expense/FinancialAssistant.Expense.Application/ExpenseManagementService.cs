@@ -389,7 +389,8 @@ public sealed partial class ExpenseManagementService : IExpenseManagementService
             record.Date,
             record.ConfirmedAtUtc,
             record.UpdatedAtUtc,
-            record.Revision) { WalletId = record.WalletId };
+            record.Revision)
+        { WalletId = record.WalletId };
 
     [GeneratedRegex(@"^expense\.[a-z0-9]+(?:-[a-z0-9]+)*$", RegexOptions.CultureInvariant)]
     private static partial Regex ExpenseCategoryPattern();
