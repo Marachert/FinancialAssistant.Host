@@ -11,6 +11,9 @@ FROM build AS wallet-build
 COPY backend/services/wallet/ backend/services/wallet/
 RUN dotnet publish backend/services/wallet/FinancialAssistant.Wallet.Persistence.Integration -c Release -o /out/wallet -p:UseAppHost=false
 
+FROM wallet-build AS wallet-api-build
+RUN dotnet publish backend/services/wallet/FinancialAssistant.Wallet.Api -c Release -o /out/wallet-api -p:UseAppHost=false
+
 FROM mcr.microsoft.com/dotnet/aspnet:8.0-bookworm-slim AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 ENV ASPNETCORE_HTTP_PORTS=8080 DOTNET_EnableDiagnostics=0
@@ -20,6 +23,10 @@ USER app
 FROM runtime AS wallet
 COPY --from=wallet-build /out/wallet .
 ENTRYPOINT ["dotnet", "FinancialAssistant.Wallet.Persistence.Integration.dll"]
+
+FROM runtime AS wallet-api
+COPY --from=wallet-api-build /out/wallet-api .
+ENTRYPOINT ["dotnet", "FinancialAssistant.Wallet.Api.dll", "--environment", "Pulso"]
 
 FROM runtime AS identity
 COPY --from=build /out/identity .

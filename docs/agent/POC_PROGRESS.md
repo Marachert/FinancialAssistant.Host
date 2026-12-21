@@ -26,6 +26,10 @@ Identity only; wallet permissions and real-device installation remain unverified
 FIN-9007 (2026-12-20): [PR342](https://github.com/Marachert/FinancialAssistant.Host/pull/342) verified merged.
 Twelve domain tests passed. No wallet runtime acceptance: 2/10, +0 percentage points.
 
+FIN-9008 (2026-12-21): [PR343](https://github.com/Marachert/FinancialAssistant.Host/pull/343) verified merged.
+Private PostgreSQL wallet storage passed restart checks. API and PWA still
+pending: 2/10, +0 percentage points.
+
 ## Linux and mobile web acceptance
 
 **2/10 verified scenarios (20%). First-user testing: Not Ready.** This measures

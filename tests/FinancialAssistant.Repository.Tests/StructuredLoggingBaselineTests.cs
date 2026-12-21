@@ -21,7 +21,7 @@ public sealed class StructuredLoggingBaselineTests
                     StringComparison.OrdinalIgnoreCase))
             .ToArray();
 
-        Assert.Equal(15, programs.Length);
+        Assert.Equal(16, programs.Length);
 
         foreach (var program in programs)
         {

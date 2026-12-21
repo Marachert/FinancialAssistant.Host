@@ -304,6 +304,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinancialAssistant.Wallet.I
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinancialAssistant.Wallet.Persistence.Integration", "backend\services\wallet\FinancialAssistant.Wallet.Persistence.Integration\FinancialAssistant.Wallet.Persistence.Integration.csproj", "{407803CA-5CA2-45F0-9E93-FC006629FE49}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinancialAssistant.Wallet.Api", "backend\services\wallet\FinancialAssistant.Wallet.Api\FinancialAssistant.Wallet.Api.csproj", "{3FD63BFF-C89D-4C9D-8287-9A22D2291FA1}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -838,6 +840,10 @@ Global
 		{407803CA-5CA2-45F0-9E93-FC006629FE49}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{407803CA-5CA2-45F0-9E93-FC006629FE49}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{407803CA-5CA2-45F0-9E93-FC006629FE49}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3FD63BFF-C89D-4C9D-8287-9A22D2291FA1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3FD63BFF-C89D-4C9D-8287-9A22D2291FA1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3FD63BFF-C89D-4C9D-8287-9A22D2291FA1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3FD63BFF-C89D-4C9D-8287-9A22D2291FA1}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{7AC3F48D-624D-4E99-8B8A-4D491602CEE2} = {FB7E6B6E-BA1A-4D09-96DE-E4179EB6DA47}
@@ -915,5 +921,6 @@ Global
 		{0B55C007-73A8-40FE-A47A-5505C19C2046} = {C12F5037-8210-4D15-BDCF-EAA80F9DEB34}
 		{39C15CEB-D545-43E5-8501-9CC8EAA733F3} = {C12F5037-8210-4D15-BDCF-EAA80F9DEB34}
 		{407803CA-5CA2-45F0-9E93-FC006629FE49} = {C12F5037-8210-4D15-BDCF-EAA80F9DEB34}
+		{3FD63BFF-C89D-4C9D-8287-9A22D2291FA1} = {C12F5037-8210-4D15-BDCF-EAA80F9DEB34}
 	EndGlobalSection
 EndGlobal

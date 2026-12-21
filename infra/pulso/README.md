@@ -19,18 +19,19 @@ Use a fresh disposable volume: init.sql does not upgrade existing volumes.
 Never remove an existing data volume to apply this bootstrap.
 
 PostgreSQL listens only on loopback within its network namespace. The separate
-Identity and one-shot migration containers share that namespace to reuse the
-existing local-only persistence adapter without exposing the database. Only
-Identity HTTP is reachable by the gateway on the private network (identity-api).
+Identity, wallet and one-shot migration containers share that namespace to
+reuse the local persistence adapter without exposing the database. The gateway
+uses identity-api:8080 and wallet-api:8081 only on the private network.
 Bootstrap creates distinct roles; migrations run as schema owner. Runtime has
 no migration or bootstrap credentials. Keep the generated keys private and
 stable across restarts. Lost keys are not regenerated against existing storage.
 
-Only the auth route group is active. Pulso requires explicit secrets and a
+Only auth and wallet routes are active. Pulso requires explicit secrets and a
 validated schema before Identity serves traffic. Its /health/accounts probe
 tests storage; full service readiness still reports pending broker transport.
 Caddy serves the Ukrainian/English PWA and proxies only the five email
-account endpoints. There are no direct gateway, database or Identity host ports.
+account endpoints and the two [wallet paths](../../backend/services/wallet/README.md).
+No internal service publishes a direct host port.
 The test checks the shell, assets, route isolation and full restart flow via
 HTTPS. A disposable local CA is trusted only by the test clients; Caddy
 does not install trust on the host. This is not publicly trusted TLS or device
@@ -38,6 +39,7 @@ acceptance. A disposable read-only Node 22 container shares the edge network
 namespace and mounts the public test root and two client test files.
 It verifies the PWA account module against the gateway, including logout and
 rejection of revoked access, two independent accounts and return as the same
-owner with a fresh session. This proves identity isolation, not yet private
-wallet or transaction isolation. Qualify a supported .NET runtime, protected
+owner with a fresh session. The wallet API checks cover decimal totals,
+duplicate rejection, default selection, cross-account isolation, revocation
+and re-entry. Qualify a supported .NET runtime, protected
 production keys, backups and public TLS before exposure.

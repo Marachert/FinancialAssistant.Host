@@ -3,7 +3,7 @@
 The private Linux stack uses a single versioned, encrypted record per owner
 in fa_wallet with separate runtime and migration roles. Changes acquire an
 owner lock and use revision checks. Limit: 100 wallets, 100 characters per
-name. No HTTP endpoint, shared ownership or PWA wiring yet.
+name. Shared ownership and PWA wiring are not included.
 Use the verified account ID, never a user-supplied owner. Load only that
 owner's wallets; the domain guard does not replace authorization in storage.
 The first wallet is the initial default. Restore the saved default explicitly
@@ -20,3 +20,22 @@ For each currency separately, own funds sum positive balances, credit debt
 sums the magnitude of negative balances, and net balance is their difference.
 This is the sum of signed wallet balances, not period cash flow, an allowance,
 or total net worth. Never deduct the same card debt again.
+
+## Private Pulso HTTPS API
+
+All three operations require a bearer session. Identity /auth/v1/me supplies
+the owner at request time; client owner fields are not accepted. The gateway
+checks the access token, and the wallet service checks active session state.
+
+- GET /wallets/v1 returns 200 with defaultWalletId (null if empty), items
+  and totals by currency. No conversion, owner identifiers or session data.
+- POST /wallets/v1 accepts id (new UUID), name, kind (cash, debit or credit),
+  currency, balance and optional creditLimit. Money uses decimal strings,
+  e.g. "-25.10", never a floating-point JSON number. Success returns 201
+  with the updated list. On a retry keep the same UUID; on 409 read back
+  and reconcile. A duplicate never replaces an existing wallet.
+- POST /wallets/v1/default accepts only id and returns 200 with the updated
+  list. An unknown or foreign wallet returns 404.
+
+Invalid input returns 400. Missing or revoked access returns 401. Temporary
+dependency failures return 503. Use only synthetic accounts on the private stack.
