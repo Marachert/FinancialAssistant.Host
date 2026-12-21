@@ -40,7 +40,8 @@ confirmation after container recreation and checks another session cannot write
 to a foreign wallet or read its purchases. Expense has separate migration and
 runtime roles and keys. This checks persistence, not outbox delivery. Wallet
 balances and previews use active purchase totals. The restart check also
-covers cash shortfall and a signed credit balance. PWA confirmation is pending.
+covers cash shortfall and a signed credit balance. The PWA client test drops
+a receipt after commit and retries the same confirmation before reading back.
 No internal service publishes a direct host port. The wallet API is Linux-only:
 the Windows inventory validator accounts for it separately and rejects it in
 the installer manifest.

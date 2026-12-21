@@ -114,10 +114,16 @@ Never infer completion from the order or an old Windows checkpoint.
   `2026-12-21T16:48:32Z`, head `c26d4b2c7c2d0650f45651caf1ca4c506b5b9c84`.
   Five green checks, [2209 tests and Linux purchase replay](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50849197888/job/156941423375),
   exact-head review clear. Confirmed persistence, conflict and owner isolation.
-- FIN-9017 (In Progress, codex/fin-9017-wallet-purchases, after FIN-9016):
-  Reconcile signed wallet balances and projections with confirmed purchases.
-  Protect cash and debit from overdrafts, including concurrent confirmations.
-- Then wire PWA confirmation and retry;
+- FIN-9017 Verified Merged: [PR352](https://github.com/Marachert/FinancialAssistant.Host/pull/352)
+  actual `15ba2d387d7c43316a5dec3cc7c100823b3788b1`, GitHub merged_at
+  `2026-12-21T17:05:16Z`, head `7dca916ba1b496d11dfc379a51ef46826131890f`.
+  Five green checks, [2212 tests and Linux concurrent purchases](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50852399127/job/156952625155),
+  exact-head re-review clear after pacing the synthetic suite.
+- FIN-9018 (In Progress, codex/fin-9018-pwa-purchase, after FIN-9017):
+  Edit, discard, confirm and retry a text purchase from the PWA, then reload balances.
+- Before multi-user exposure, qualify session throughput: private loopback
+  calls currently share the Identity per-address rate window. Preserve abuse controls.
+- Then verify the capture scenario end to end and
   follow the remaining user scenarios in POC_PROGRESS.md. First-user testing
   requires owner acceptance, not just a running process.
 

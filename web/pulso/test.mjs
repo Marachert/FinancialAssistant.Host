@@ -115,6 +115,30 @@ test('access requires HTTPS, verified identity and matching session; errors are 
     assert.equal(await returning.previewExpense(card.id, '10', 'UAH'), 'unavailable');
     assert.equal(calls.at(-1).path, '/wallets/v1/expense-preview');
     assert.deepEqual(JSON.parse(calls.at(-1).options.body), { walletId: card.id, amount: '10', currency: 'UAH' });
+    const order = { confirmationId: crypto.randomUUID(), walletId: card.id, currency: 'UAH', amount: '10.00',
+      merchant: 'Coffee', date: '2026-11-25', categoryId: 'expense.food' };
+    const receipt = { ...order, transactionId: crypto.randomUUID(), status: 'active' };
+    assert.equal(await returning.confirmPurchase(order), 'uncertain');
+    const uncertain = returning.pendingPurchase();
+    assert.ok(Object.isFrozen(uncertain));
+    const before = calls.length;
+    assert.equal(await returning.confirmPurchase({ ...order, amount: '11.00' }), 'uncertain');
+    assert.equal(calls.length, before);
+    responses.push(Response.json(receipt));
+    assert.equal(await returning.confirmPurchase(uncertain), 'saved');
+    assert.equal(returning.pendingPurchase(), null);
+    assert.equal(calls.at(-1).path, '/purchases/v1');
+    assert.equal(calls.at(-1).options.body, calls.at(-2).options.body);
+    assert.equal(calls.at(-1).options.headers.get('Authorization'), me.options.headers.get('Authorization'));
+    for (const [status, expected] of [[400, 'invalid'], [422, 'shortfall'], [409, 'conflict']]) {
+      responses.push(new Response(null, { status }));
+      assert.equal(await returning.confirmPurchase(order), expected);
+      assert.equal(returning.pendingPurchase(), null);
+    }
+    responses.push(Response.json({ ...receipt, walletId: 'other' }, { status: 201 }));
+    assert.equal(await returning.confirmPurchase(order), 'uncertain');
+    responses.push(Response.json(receipt, { status: 201 }));
+    assert.equal(await returning.confirmPurchase(returning.pendingPurchase()), 'saved');
     const book = { items: [card], totals: [], defaultWalletId: card.id };
     assert.equal(await returning.wallets(card), 'uncertain');
     responses.push(new Response(null, { status: 409 }), Response.json(book));

@@ -15,7 +15,7 @@ const labels = {
     loading: 'Зачекайте…', retry: 'Повторити', refresh: 'Оновити',
     invalid: 'Перевірте назву й суми. До двох цифр після коми. Мінус лише для кредитної картки.',
     uncertain: 'Не вдалося підтвердити збереження. Повторіть запит або оновіть список.',
-    unavailable: 'Не вдалося завантажити гаманці.'
+    saved: 'Витрату збережено.', pending: 'Перевірити витрату', unavailable: 'Не вдалося завантажити гаманці.'
   },
   en: {
     title: 'Wallets', logout: 'Sign out', add: 'Add wallet', first: 'Your first wallet will be the default.',
@@ -26,7 +26,7 @@ const labels = {
     loading: 'Please wait…', retry: 'Retry', refresh: 'Refresh',
     invalid: 'Check the name and amounts. Use up to two decimal places. Only credit cards can be negative.',
     uncertain: 'Save not confirmed. Retry the request or refresh the list.',
-    unavailable: 'Could not load wallets.'
+    saved: 'Expense saved.', pending: 'Check expense', unavailable: 'Could not load wallets.'
   }
 };
 
@@ -110,6 +110,8 @@ export function Wallets({ locale, session, logout, onExpired }: {
   const t = labels[locale];
   const [book, setBook] = useState<WalletBook | null>(null);
   const [expense, setExpense] = useState<ExpenseDraft | null>(null);
+  const [saved, setSaved] = useState(false);
+  const pending = session.pendingPurchase();
   const [draft, setDraft] = useState<WalletDraft | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(true);
@@ -137,6 +139,7 @@ export function Wallets({ locale, session, logout, onExpired }: {
   }, [session]);
 
   function open(initial: Proposal = { kind: 'cash', currency: 'UAH', balance: '' }) {
+    setSaved(false);
     setDraft({ ...initial, id: crypto.randomUUID(), name: '' });
   }
 
@@ -147,6 +150,10 @@ export function Wallets({ locale, session, logout, onExpired }: {
         <button title={t.refresh} aria-label={t.refresh} disabled={busy} onClick={() => update()}><RefreshCw /></button>
         <button onClick={logout} aria-label={t.logout} title={t.logout}><LogOut /></button>
       </header>
+      {saved && <p role="status">{t.saved}</p>}
+      {pending && !expense && <button disabled={!book} onClick={() =>
+        setExpense({ name: pending.merchant, currency: pending.currency, amount: pending.amount })}>
+        <RefreshCw />{t.pending}</button>}
       {!draft && busy && <small role="status">{t.loading}</small>}
       {!draft && failure && <div role="alert">{t[failure]}
         <button onClick={() => update()} disabled={busy}><RefreshCw />{t.refresh}</button></div>}
@@ -181,8 +188,10 @@ export function Wallets({ locale, session, logout, onExpired }: {
         }} />}
     </section>
     {expense && book && <Purchase locale={locale} session={session} book={book} draft={expense}
-      close={() => setExpense(null)} onExpired={onExpired} />}
+      close={() => { setExpense(null); if (session.pendingPurchase()) void update(); }}
+      onSaved={() => { setExpense(null); setSaved(true); setBook(null); void update(); }} onExpired={onExpired} />}
     <Composer locale={locale} session={session} wallets={ready ? book?.items : undefined}
-      onWallet={ready ? open : undefined} onExpense={ready && book?.items.length ? setExpense : undefined} />
+      onWallet={ready ? open : undefined} onExpense={ready && book?.items.length && !pending
+        ? draft => { setSaved(false); setExpense(draft); } : undefined} />
   </>;
 }
