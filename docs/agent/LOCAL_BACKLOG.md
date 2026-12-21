@@ -68,11 +68,17 @@ Never infer completion from the order or an old Windows checkpoint.
   after green CI; no second bot verdict. Local 349 repository and 14 wallet
   tests, scoped build/format and privacy passed. [Linux proof](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50699091463/job/156443565538):
   concurrent adds, defaults, owner separation and encrypted restart readback.
-- FIN-9009 (In Progress, codex/fin-9009-wallet-api, after FIN-9008):
-  Wallets, part 3. Add authenticated HTTPS create/list/default endpoints,
-  verify caller ownership, exact amounts, rejected duplicates, revocation
-  and user isolation with synthetic accounts on the private Linux stack.
-- Then add PWA wallet setup, live cross-account and restart checks, then
+- FIN-9009 Verified Merged: [PR344](https://github.com/Marachert/FinancialAssistant.Host/pull/344)
+  actual `091ac671ec8b0eb1bc5385e3f9593f6953922800`, GitHub merged_at
+  `2026-12-21T00:34:03Z`, head `de0ef93c42b0ced8617da6c194d49048350d4278`.
+  Five green checks, 2188/28, review clear. Local 350 repository and 81 gateway
+  tests, privacy, API build/format and links passed. [Linux API proof](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50701063305/job/156449822392)
+  verified decimal totals, creation, default, isolation, revocation and re-entry.
+- FIN-9010 (In Progress, codex/fin-9010-monobank, after FIN-9009):
+  Owner priority: single-composer monobank provider consent, automatic read-only
+  account and recent statement preview, disconnect. Synthetic checks only.
+  No personal tokens, live bank calls, enrollment, spending or automatic posting.
+- Then add PWA wallet setup, confirmed bank mapping, cross-account and restart checks, then
   the first confirmed expense;
   follow the remaining user scenarios in POC_PROGRESS.md. First-user testing
   requires owner acceptance, not just a running process.

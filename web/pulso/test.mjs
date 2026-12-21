@@ -4,6 +4,16 @@ import test from 'node:test';
 import { PNG } from 'pngjs';
 import { transform } from 'esbuild';
 import { webcrypto } from 'node:crypto';
+import { bankIntent } from './src/intent.js';
+
+test('bank commands must match in full, never receipts, credentials or payment instructions', () => {
+  for (const value of ['Підключити monobank', 'Під’єднати моно', ' Connect MonoBank! ', 'Подключить монобанк']) {
+    assert.equal(bankIntent(value), 'monobank');
+  }
+  for (const value of ['payment mono 10', 'mono 100', 'monobank: private', 'не підключи mono', 'mono\\nextra', '']) {
+    assert.equal(bankIntent(value), null);
+  }
+});
 
 const output = file => readFile(new URL('./dist/' + file, import.meta.url));
 

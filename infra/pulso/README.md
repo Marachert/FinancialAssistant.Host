@@ -30,7 +30,8 @@ Only auth and wallet routes are active. Pulso requires explicit secrets and a
 validated schema before Identity serves traffic. Its /health/accounts probe
 tests storage; full service readiness still reports pending broker transport.
 Caddy serves the Ukrainian/English PWA and proxies only the five email
-account endpoints and the two [wallet paths](../../backend/services/wallet/README.md).
+account endpoints, two [wallet paths](../../backend/services/wallet/README.md)
+and the authenticated [monobank command](../../web/pulso/README.md).
 No internal service publishes a direct host port. The wallet API is Linux-only:
 the Windows inventory validator accounts for it separately and rejects it in
 the installer manifest.

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Eye, EyeOff, LogOut, Play, Wallet } from 'lucide-react';
 import { authenticate, type Operation, type Problem, type Session } from './access';
+import { Composer } from './composer';
 
 const labels = {
   uk: {
@@ -102,12 +103,15 @@ export function Account({ locale, openDemo }: { locale: keyof typeof labels; ope
   }
 
   if (session && checking) return <section className="account connected" role="status">{t.pending}</section>;
-  if (session) return <section className="account connected">
-    <Wallet aria-hidden="true" />
-    <h1>{t.ready}</h1>
-    <p>{t.wallets}</p>
-    <button onClick={logout}><LogOut />{t.logout}</button>
-  </section>;
+  if (session) return <>
+    <section className="account connected">
+      <Wallet aria-hidden="true" />
+      <h1>{t.ready}</h1>
+      <p>{t.wallets}</p>
+      <button onClick={logout}><LogOut />{t.logout}</button>
+    </section>
+    <Composer locale={locale} session={session} />
+  </>;
 
   return <section className="account">
     <img src="./icon-180.png" width="76" height="76" alt="" />

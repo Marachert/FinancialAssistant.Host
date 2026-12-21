@@ -22,3 +22,28 @@ responses. The installation metadata is not evidence
 of installation on a real device. Validate standalone launch, relaunch,
 locales, touch targets and reduced motion on both Android and iPhone before
 claiming PWA acceptance.
+
+## monobank preview
+
+Enter "Підключити monobank" or "Connect monobank" in the composer.
+Demo mode is synthetic. The signed-in PWA sends only an action to
+POST /wallets/v1/monobank. The disabled response is expected on the test
+stack. No personal token entry. Never paste credentials into Pulso.
+
+Provider setup is an owner task, not part of the disposable test. After
+[bank approval](https://api.monobank.ua/docs/corporate.html), a separate
+protected deployment needs HTTPS, restricted outbound access from the wallet
+runtime to api.monobank.ua:443 (the private test network has no such route),
+read-only /run/secrets/monobank_id and /run/secrets/monobank_private mounts
+for the provider key ID and secp256k1 PEM, and Pulso__Monobank__Enabled=true
+on wallets only. Do not enable on the fixture or expose its database.
+Live consent, costs, revocation and device return require owner qualification.
+
+Only scope s is requested. Confirm in the bank app and return to Pulso.
+A verified session refreshes the read-only preview on foreground or manual
+refresh. Up to five accounts (UAH, USD, EUR, GBP) and five latest posted
+entries per account from the last seven days are shown; this is not an
+exhaustive statement or background sync. The displayed bank balance and
+limit are distinct, never summed or posted into the budget. No bank response
+is persisted except the owner-scoped encrypted consent reference. Disconnect
+removes that reference from Pulso; revoke bank access separately in monobank.

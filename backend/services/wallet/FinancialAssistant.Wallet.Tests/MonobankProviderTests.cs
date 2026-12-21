@@ -1,0 +1,89 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using FinancialAssistant.Wallet.Infrastructure;
+using Xunit;
+
+namespace FinancialAssistant.Wallet.Tests;
+
+public sealed class MonobankProviderTests
+{
+    [Fact]
+    public async Task SignedConsentAndReadOnlyPreviewAreLimitedToPersonalAccounts()
+    {
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var client = new HttpClient(new Stub(request =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            Assert.Equal("api.monobank.ua", request.RequestUri.Host);
+            Assert.False(request.Headers.Contains("X-Token"));
+            var post = request.Method == HttpMethod.Post;
+            var scope = request.Headers.GetValues(post ? "X-Permissions" : "X-Request-Id").Single();
+            Assert.Equal(post ? "s" : "synthetic", scope);
+            var input = request.Headers.GetValues("X-Time").Single() + scope + path;
+            Assert.True(signer.VerifyData(Encoding.UTF8.GetBytes(input),
+                Convert.FromBase64String(request.Headers.GetValues("X-Sign").Single()),
+                HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence));
+            if (post)
+            {
+                Assert.Equal("/personal/auth/request", path);
+                return Json(new { tokenRequestId = "synthetic", acceptUrl = "https://mbnk.app/auth/synthetic" });
+            }
+
+            if (path == "/personal/client-info")
+            {
+                return Json(new
+                {
+                    accounts = new[]
+                    {
+                        new { id = "internal", currencyCode = 980, balance = -12345, creditLimit = 50000 },
+                        new { id = "other", currencyCode = 999, balance = 0, creditLimit = 0 }
+                    },
+                    name = "private-field"
+                });
+            }
+
+            Assert.StartsWith("/personal/statement/internal/", path);
+            return Json(new[]
+            {
+                new { time = 2, description = "Pending", amount = -200, hold = true },
+                new { time = 1, description = "Cafe", amount = -815, hold = false }
+            });
+        }));
+        var provider = new MonobankProvider(client, "test", signer, TimeProvider.System);
+        var id = await provider.RequestConsentAsync(default);
+        var view = await provider.PreviewAsync(id, default);
+        Assert.True(view.Partial);
+        var account = Assert.Single(view.Accounts!);
+        Assert.Equal("-123.45", account.Balance);
+        Assert.Equal("500.00", account.CreditLimit);
+        Assert.Equal("-8.15", Assert.Single(account.Entries).Amount);
+        Assert.DoesNotContain("private-field", JsonSerializer.Serialize(view));
+        Assert.DoesNotContain("internal", JsonSerializer.Serialize(view));
+    }
+
+    [Fact]
+    public async Task RejectsForeignApprovalUrlsAndNeverRequestsStatementsBeforeApproval()
+    {
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var client = new HttpClient(new Stub(request => request.Method == HttpMethod.Post
+            ? Json(new { tokenRequestId = "test", acceptUrl = "https://other.invalid/auth/test" })
+            : new HttpResponseMessage(HttpStatusCode.Unauthorized)));
+        var provider = new MonobankProvider(client, "test", signer, TimeProvider.System);
+        await Assert.ThrowsAsync<InvalidDataException>(() => provider.RequestConsentAsync(default));
+        var result = await provider.PreviewAsync("test", default);
+        Assert.Null(result.Accounts);
+        Assert.Equal("approval", result.State);
+        Assert.Equal("https://mbnk.app/auth/test", result.ApprovalUrl);
+    }
+
+    private static HttpResponseMessage Json(object value) => new() { Content = JsonContent.Create(value) };
+
+    private sealed class Stub(Func<HttpRequestMessage, HttpResponseMessage> send) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(send(request));
+    }
+}

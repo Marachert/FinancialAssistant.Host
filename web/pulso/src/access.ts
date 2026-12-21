@@ -1,12 +1,21 @@
 export type Operation = 'register' | 'sign-in';
 export type Problem = 'invalid' | 'conflict' | 'limited' | 'unavailable' | 'expired' | 'localOnly';
+export type BankAction = 'connect' | 'preview' | 'forget';
+export type BankPreview = {
+  state: 'idle' | 'disabled' | 'approval' | 'ready' | 'expired' | 'failed';
+  approvalUrl?: string;
+  partial?: boolean;
+  accounts?: { currency: string; balance: string; creditLimit: string;
+    entries: { time: number; description: string; amount: string }[] }[];
+};
 export type Session = {
+  bank: (action: BankAction) => Promise<BankPreview>;
   expires: number;
   verify: () => Promise<'expired' | 'unavailable' | null>;
   logout: () => Promise<boolean>;
 };
 
-async function request(path: Operation | 'me' | 'logout', body?: object, access?: string) {
+async function request(path: Operation | 'me' | 'logout' | 'monobank', body?: object, access?: string) {
   if (location.protocol !== 'https:') throw new Error('HTTPS required');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
@@ -14,7 +23,7 @@ async function request(path: Operation | 'me' | 'logout', body?: object, access?
     const headers = new Headers();
     if (body) headers.set('Content-Type', 'application/json');
     if (access) headers.set('Authorization', 'Bearer ' + access);
-    const response = await fetch('/auth/v1/' + path, {
+    const response = await fetch(path === 'monobank' ? '/wallets/v1/monobank' : '/auth/v1/' + path, {
       method: body ? 'POST' : 'GET', headers, body: JSON.stringify(body),
       redirect: 'error', credentials: 'omit', mode: 'same-origin', cache: 'no-store',
       signal: controller.signal
@@ -57,6 +66,13 @@ export async function authenticate(operation: Operation, email: string, password
     if (problem) return problem;
     return {
       expires, verify,
+      bank: async action => {
+        try {
+          const reply = await request('monobank', { action }, data.accessToken);
+          if (reply.status === 200 && reply.data?.state) return reply.data;
+        } catch { /* No raw server responses in the UI. */ }
+        return { state: 'failed' };
+      },
       logout: async () => {
         try {
           const response = await request('logout', { client, refreshToken: data.refreshToken }, data.accessToken);
