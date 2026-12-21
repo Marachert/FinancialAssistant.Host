@@ -79,6 +79,32 @@ public sealed class MonobankProviderTests
         Assert.Equal("https://mbnk.app/auth/test", result.ApprovalUrl);
     }
 
+    [Theory]
+    [InlineData("X-Request-Id unauthorized", false, "approval")]
+    [InlineData("X-Request-Id rejected", false, "expired")]
+    [InlineData("X-Request-Id expired", false, "expired")]
+    [InlineData("X-Request-Id access period expired", false, "expired")]
+    [InlineData("X-Request-Id rejected", true, "expired")]
+    public async Task OnlyPendingConsentCanReuseTheApprovalLink(string errorDescription, bool duringStatement, string state)
+    {
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var client = new HttpClient(new Stub(request =>
+        {
+            if (duringStatement && request.RequestUri!.AbsolutePath == "/personal/client-info")
+            {
+                return Json(new { accounts = new[] { new { id = "test", currencyCode = 980, balance = 100, creditLimit = 0 } } });
+            }
+
+            Assert.StartsWith(duringStatement ? "/personal/statement/" : "/personal/client-info", request.RequestUri!.AbsolutePath);
+            return new HttpResponseMessage(HttpStatusCode.Unauthorized) { Content = JsonContent.Create(new { errorDescription }) };
+        }));
+        var provider = new MonobankProvider(client, "test", signer, TimeProvider.System);
+        var result = await provider.PreviewAsync("test", default);
+        Assert.Equal(state, result.State);
+        Assert.Null(result.Accounts);
+        Assert.Equal(state == "approval" ? "https://mbnk.app/auth/test" : null, result.ApprovalUrl);
+    }
+
     private static HttpResponseMessage Json(object value) => new() { Content = JsonContent.Create(value) };
 
     private sealed class Stub(Func<HttpRequestMessage, HttpResponseMessage> send) : HttpMessageHandler

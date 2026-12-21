@@ -16,6 +16,7 @@ public sealed record BankEntry(long Time, string Description, string Amount);
 public sealed partial class MonobankProvider(HttpClient client, string keyId, ECDsa signer, TimeProvider clock)
 {
     private sealed record Authorization(string TokenRequestId, string AcceptUrl);
+    private sealed record AccessError(string ErrorDescription);
     private sealed record Profile(Account[] Accounts);
     private sealed record Account(string Id, int CurrencyCode, [property: JsonRequired] long Balance,
         [property: JsonRequired] long CreditLimit);
@@ -53,7 +54,7 @@ public sealed partial class MonobankProvider(HttpClient client, string keyId, EC
         using var response = await SendAsync("/personal/client-info", id, token);
         if (response.StatusCode == HttpStatusCode.Unauthorized)
         {
-            return new BankPreview("approval", url);
+            return await ConsentStateAsync(response, url, token);
         }
 
         if (response.StatusCode == HttpStatusCode.NotFound)
@@ -89,6 +90,11 @@ public sealed partial class MonobankProvider(HttpClient client, string keyId, EC
 
             var path = FormattableString.Invariant($"/personal/statement/{account.Id}/{now - 604800}/{now}");
             using var statement = await SendAsync(path, id, token);
+            if (statement.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                return await ConsentStateAsync(statement, url, token);
+            }
+
             statement.EnsureSuccessStatusCode();
             var entries = await statement.Content.ReadFromJsonAsync<Entry[]>(token) ?? throw new InvalidDataException();
             var posted = entries.Where(row => row is not null && !row.Hold && row.Time > 0)
@@ -99,6 +105,19 @@ public sealed partial class MonobankProvider(HttpClient client, string keyId, EC
         }
 
         return new BankPreview("ready", Accounts: output, Partial: partial);
+    }
+
+    private static async Task<BankPreview> ConsentStateAsync(HttpResponseMessage response, string url, CancellationToken token)
+    {
+        var error = response.Content.Headers.ContentLength == 0
+            ? null : await response.Content.ReadFromJsonAsync<AccessError>(token);
+        return error?.ErrorDescription switch
+        {
+            "X-Request-Id rejected" or "X-Request-Id expired" or "X-Request-Id access period expired"
+                => new BankPreview("expired"),
+            "X-Request-Id unauthorized" or null => new BankPreview("approval", url),
+            _ => throw new InvalidDataException()
+        };
     }
 
     private static string Money(long minor) => (minor / 100m).ToString("F2", CultureInfo.InvariantCulture);
