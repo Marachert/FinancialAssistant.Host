@@ -58,7 +58,9 @@ for the same funds. Both depend on the same PostgreSQL database for the shared
 transaction lock, without sharing business tables. The restart check also
 covers spending the exact available amount, cash shortfall and a signed credit
 balance. Test batches wait for fresh 60-second Identity windows because they
-share one loopback address. The PWA client test drops
+share one loopback address. This includes a fresh window after the income
+browser check, before the transfer review, lost receipt and balance checks.
+The PWA client test drops
 a receipt after commit and retries the same confirmation before reading back.
 No internal service publishes a direct host port. The wallet API is Linux-only:
 the Windows inventory validator accounts for it separately and rejects it in

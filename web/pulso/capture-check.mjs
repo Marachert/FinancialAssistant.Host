@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline/promises';
+import { setTimeout as wait } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 
 let stage = 'launch';
@@ -49,6 +50,10 @@ async function run() {
     ]);
     await verifyCapture(page, restart, releasePreview);
     await verifyIncome(page, origin);
+    // The private services share Identity's loopback session window. A single
+    // wallet preview authenticates the wallet plus both underlying totals.
+    await wait(61000);
+    await verifyTransfer(page, origin);
   } finally {
     releasePreview();
     await browser.close();
@@ -196,6 +201,81 @@ async function verifyIncome(page, origin) {
     if (records.count !== 1 || records.items[0]?.transactionId !== receipt.transactionId) {
       throw new Error('Income history did not reconcile');
     }
+  } finally {
+    page.off('request', count);
+  }
+}
+
+async function verifyTransfer(page, origin) {
+  stage = 'transfer';
+  const endpoint = origin + '/wallets/v1/transfers';
+  const compose = async text => {
+    const input = page.locator('.composer input');
+    await input.fill(text);
+    await input.press('Enter');
+  };
+  const dialog = page.locator('dialog.purchase');
+  const submit = dialog.locator('.primary');
+  const selects = dialog.locator('select');
+  const writes = [];
+  const count = request => {
+    if (request.url() === endpoint && request.method() === 'POST') writes.push(request.postData());
+  };
+  page.on('request', count);
+  try {
+    await compose('Переказ 15 грн');
+    await dialog.locator('[role=status]').filter({ hasText: 'Потрібні два гаманці' }).waitFor();
+    if (await submit.isEnabled()) throw new Error('Missing second wallet');
+    await dialog.locator('header button').click();
+    await compose('Кредитка -10,25 грн');
+    await page.locator('.wallet-editor input[maxlength="64"]').fill('Card');
+    await page.locator('.wallet-editor button[type=submit]').click();
+    await page.locator('.wallet-value').filter({ hasText: /-10[.,]25/ }).waitFor();
+    const net = page.locator('.currency-group > b');
+    const before = await net.innerText();
+    stage = 'transfer-shortfall';
+    await compose('Transfer 125 UAH');
+    const sourceId = await selects.first().inputValue();
+    if (!sourceId || await selects.last().inputValue() || await submit.isEnabled()) throw new Error('Wallet defaults');
+    const [destinationId] = await selects.last().selectOption({ index: 1 });
+    await dialog.locator('.warning').filter({ hasText: 'Недостатньо' }).waitFor();
+    if (await submit.isEnabled()) throw new Error('Shortfall accepted');
+    await dialog.locator('header button').click();
+    stage = 'transfer-edit';
+    await compose('Переказ 12 грн');
+    await selects.last().selectOption(destinationId);
+    await dialog.locator('[role=status] strong').filter({ hasText: '95,70' }).waitFor();
+    await dialog.locator('[inputmode=decimal]').fill('15,00');
+    for (const value of ['92,70', '4,75']) {
+      await dialog.locator('[role=status] strong').filter({ hasText: value }).waitFor();
+    }
+    await dialog.locator('p').filter({ hasText: 'Погашення боргу' }).filter({ hasText: '10,25' }).waitFor();
+    if (writes.length || await dialog.evaluate(el => el.scrollWidth > el.clientWidth)) throw new Error('Transfer review');
+    let receipt;
+    await page.route(endpoint, async route => {
+      const committed = await route.fetch({ maxRedirects: 0 });
+      if (committed.status() === 201) receipt = await committed.json();
+      await route.abort();
+    }, { times: 1 });
+    stage = 'transfer-commit';
+    await submit.click();
+    await dialog.locator('fieldset:disabled ~ .primary:enabled').waitFor();
+    if (!receipt?.transactionId || receipt.sourceId !== sourceId || receipt.destinationId !== destinationId ||
+        receipt.amount !== '15.00' || writes.length !== 1) throw new Error('Transfer not committed');
+    await dialog.locator('header button').click();
+    stage = 'transfer-retry';
+    await page.getByRole('button', { name: 'Перевірити переказ' }).click();
+    const [reply] = await Promise.all([
+      page.waitForResponse(r => r.url() === endpoint && r.request().method() === 'POST'),
+      dialog.locator('fieldset:disabled ~ .primary:enabled').click()
+    ]);
+    if (reply.status() !== 200 || writes.length !== 2 || writes[0] !== writes[1] ||
+        (await reply.json()).transactionId !== receipt.transactionId) throw new Error('Transfer retry changed');
+    stage = 'transfer-readback';
+    await page.locator('.wallets p[role=status]').filter({ hasText: 'Переказ записано' }).waitFor();
+    await page.locator('.wallet-row').filter({ hasText: 'Test' }).filter({ hasText: /92[.,]70/ }).waitFor();
+    await page.locator('.wallet-row').filter({ hasText: 'Card' }).filter({ hasText: /4[.,]75/ }).waitFor();
+    if (await net.innerText() !== before) throw new Error('Transfer changed net balance');
   } finally {
     page.off('request', count);
   }

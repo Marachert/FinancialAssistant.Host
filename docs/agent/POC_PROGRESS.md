@@ -113,6 +113,12 @@ FIN-9025 (2026-12-22): [PR360](https://github.com/Marachert/FinancialAssistant.H
 verified both signed balances, isolation and unchanged funds. Transfer posting
 and the PWA are still pending: 4/10 (40%), +0 percentage points.
 
+FIN-9026 (2026-12-22): [PR361](https://github.com/Marachert/FinancialAssistant.Host/pull/361) verified merged.
+[2230 tests and private Linux checks](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50954824308/job/157302825186)
+verified restart replay, isolation and single spend when a purchase races a
+transfer. The PWA transfer flow, loans, repayments and savings remain open.
+4/10 (40%), +0 percentage points.
+
 ## Linux and mobile web acceptance
 
 **4/10 verified scenarios (40%). First-user testing: Not Ready.** This measures

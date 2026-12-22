@@ -35,9 +35,18 @@ export type EntryOrder = Readonly<{
   categoryId: string; merchant: string; date: string;
 }>;
 export type EntryOutcome = 'saved' | 'expired' | 'invalid' | 'shortfall' | 'conflict' | 'uncertain';
+type TransferTerms = Readonly<{ sourceId: string; destinationId: string; amount: string; currency: string }>;
+type Confirmation = EntryOrder | (TransferTerms & Readonly<{ kind: 'transfer'; confirmationId: string }>);
+type Leg = Pick<Projection, 'walletId' | 'balanceBefore' | 'balanceAfter'>;
+export type TransferPreview = {
+  amount: string; currency: string;
+  source: Leg & Pick<Exclude<Projection, { state: 'income' }>, 'additionalDebt' | 'state'>;
+  destination: Leg & { debtRepaid: string };
+};
 export type Session = {
-  pendingEntry: () => EntryOrder | null;
-  confirmEntry: (order: EntryOrder) => Promise<EntryOutcome>;
+  pendingEntry: () => Confirmation | null;
+  previewTransfer: (terms: TransferTerms) => Promise<TransferPreview | 'unavailable' | 'expired'>;
+  confirmEntry: (order: Confirmation) => Promise<EntryOutcome>;
   previewEntry: (kind: EntryKind, walletId: string, amount: string, currency: string) => Promise<Projection | 'unavailable' | 'expired'>;
   wallets: (change?: WalletDraft | { id: string }) => Promise<WalletResult>;
   bank: (action: BankAction | BankMapping) => Promise<BankPreview>;
@@ -50,6 +59,7 @@ const routes = {
   register: '/auth/v1/register', 'sign-in': '/auth/v1/sign-in', me: '/auth/v1/me', logout: '/auth/v1/logout',
   monobank: '/wallets/v1/monobank', wallets: '/wallets/v1', primary: '/wallets/v1/default',
   expensePreview: '/wallets/v1/expense-preview', incomePreview: '/wallets/v1/income-preview',
+  transferPreview: '/wallets/v1/transfer-preview', transfers: '/wallets/v1/transfers',
   purchases: '/purchases/v1', incomes: '/incomes/v1'
 };
 
@@ -75,6 +85,16 @@ async function request(path: keyof typeof routes, body?: object, access?: string
 
 function present(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
+}
+
+function fixedAmount(amount: string) {
+  const [whole, fraction = ''] = amount.split('.');
+  return whole.replace(/^0+(?=\d)/, '') + '.' + fraction.padEnd(2, '0');
+}
+
+function legMatches(leg: Leg | undefined, id: string, debt: unknown) {
+  return leg?.walletId === id && typeof debt === 'string' && /^\d{1,12}\.\d{2}$/.test(debt) &&
+    [leg.balanceBefore, leg.balanceAfter].every(value => typeof value === 'string' && /^-?\d{1,12}\.\d{2}$/.test(value));
 }
 
 export async function authenticate(operation: Operation, email: string, password: string): Promise<Session | Problem> {
@@ -103,7 +123,7 @@ export async function authenticate(operation: Operation, email: string, password
     const problem = await verify();
     if (problem) return problem;
     // Keep an ambiguous write in the verified session, even when backgrounding unmounts the dialog.
-    let pending: EntryOrder | null = null;
+    let pending: Confirmation | null = null;
     let sending = false;
     return {
       expires, verify,
@@ -115,7 +135,8 @@ export async function authenticate(operation: Operation, email: string, password
         sending = true;
         try {
           const { kind, ...body } = pending;
-          const reply = await request(kind === 'income' ? 'incomes' : 'purchases', body, data.accessToken);
+          const path = kind === 'transfer' ? 'transfers' : kind === 'income' ? 'incomes' : 'purchases';
+          const reply = await request(path, body, data.accessToken);
           if (reply.status === 401) return 'expired';
           if ([400, 404, 409, 422].includes(reply.status)) {
             pending = null;
@@ -123,9 +144,12 @@ export async function authenticate(operation: Operation, email: string, password
           }
           const receipt = reply.data;
           if ((reply.status === 200 || reply.status === 201) && present(receipt?.transactionId) &&
-              receipt.walletId === pending.walletId && receipt.currency === pending.currency &&
-              receipt.amount === pending.amount && receipt.status === 'active' &&
-              receipt.categoryId === pending.categoryId && receipt.date === pending.date && receipt.merchant === pending.merchant) {
+              receipt.currency === pending.currency && receipt.amount === pending.amount &&
+              (pending.kind === 'transfer'
+                ? receipt.confirmationId === pending.confirmationId && receipt.sourceId === pending.sourceId &&
+                  receipt.destinationId === pending.destinationId
+                : receipt.walletId === pending.walletId && receipt.status === 'active' &&
+                  receipt.categoryId === pending.categoryId && receipt.date === pending.date && receipt.merchant === pending.merchant)) {
             pending = null;
             return 'saved';
           }
@@ -133,13 +157,25 @@ export async function authenticate(operation: Operation, email: string, password
         finally { sending = false; }
         return 'uncertain';
       },
+      previewTransfer: async terms => {
+        if (expires <= Date.now()) return 'expired';
+        if (!terms.sourceId || !terms.destinationId || terms.sourceId === terms.destinationId) return 'unavailable';
+        try {
+          const { status, data: result } = await request('transferPreview', terms, data.accessToken);
+          if (status === 401 || expires <= Date.now()) return 'expired';
+          if (status === 200 && result?.currency === terms.currency && result.amount === fixedAmount(terms.amount) &&
+              legMatches(result.source, terms.sourceId, result.source?.additionalDebt) &&
+              legMatches(result.destination, terms.destinationId, result.destination?.debtRepaid) &&
+              ['credit', 'own', 'insufficient', 'unknownLimit', 'overLimit'].includes(result.source.state)) return result;
+        } catch { /* Only show complete server projections. */ }
+        return 'unavailable';
+      },
       previewEntry: async (kind, walletId, amount, currency) => {
         try {
           const route = kind === 'income' ? 'incomePreview' : 'expensePreview';
           const reply = await request(route, { walletId, amount, currency }, data.accessToken);
           if (reply.status === 401 || expires <= Date.now()) return 'expired';
-          const [whole, fraction = ''] = amount.split('.');
-          const fixed = whole.replace(/^0+(?=\d)/, '') + '.' + fraction.padEnd(2, '0');
+          const fixed = fixedAmount(amount);
           if (reply.status === 200 && reply.data?.walletId === walletId && reply.data.currency === currency &&
               reply.data.amount === fixed &&
               [reply.data.balanceBefore, reply.data.balanceAfter].every(value =>
