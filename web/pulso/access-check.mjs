@@ -103,7 +103,7 @@ await walletRequest(first, 400, { ...purchase, currency: 'EUR' }, previewPath);
 await walletRequest(first, 400, { ...purchase, amount: '0.001' }, previewPath);
 await walletRequest(first, 400, { ...purchase, ownerId: second.identity.userId }, previewPath);
 const estimate = await walletRequest(first, 200, purchase, previewPath);
-const fromCash = await first.session.previewExpense(cash.id, '150.02', 'UAH');
+const fromCash = await first.session.previewEntry('expense', cash.id, '150.02', 'UAH');
 const afterPreview = await walletRequest(first, 200);
 if (estimate.walletId !== card.id || estimate.balanceBefore !== '-25.10' || estimate.balanceAfter !== '-40.15' ||
     estimate.additionalDebt !== '15.05' || estimate.state !== 'credit' || fromCash.state !== 'insufficient' ||
@@ -179,7 +179,7 @@ if (posted.items?.find(item => item.id === debit.id)?.balance !== '0.00' ||
 }
 console.log('Pulso: concurrent debit confirmations and retry at zero balance verified.');
 // Lose the first receipt after the server commits. Retry with the original client session.
-const order = { ...orders[0], confirmationId: randomUUID(), walletId: cash.id, amount: '4.75', merchant: 'Test' };
+const order = { ...orders[0], kind: 'expense', confirmationId: randomUUID(), walletId: cash.id, amount: '4.75', merchant: 'Test' };
 const normalFetch = globalThis.fetch;
 try {
   globalThis.fetch = async (path, options) => {
@@ -190,13 +190,13 @@ try {
     }
     return response;
   };
-  if (await back.session.confirmPurchase(order) !== 'uncertain') throw new Error('Missing uncertain purchase');
+  if (await back.session.confirmEntry(order) !== 'uncertain') throw new Error('Missing uncertain purchase');
 } finally {
   globalThis.fetch = normalFetch;
 }
-const pending = back.session.pendingPurchase();
-if (pending?.confirmationId !== order.confirmationId || await back.session.confirmPurchase(pending) !== 'saved' ||
-    back.session.pendingPurchase() || (await back.session.wallets()).items?.find(item => item.id === cash.id)?.balance !== '145.26') {
+const pending = back.session.pendingEntry();
+if (pending?.confirmationId !== order.confirmationId || await back.session.confirmEntry(pending) !== 'saved' ||
+    back.session.pendingEntry() || (await back.session.wallets()).items?.find(item => item.id === cash.id)?.balance !== '145.26') {
   throw new Error('PWA lost receipt retry did not reconcile');
 }
 console.log('Pulso: PWA lost receipt retry and single posted balance verified.');

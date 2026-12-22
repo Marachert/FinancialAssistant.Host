@@ -144,10 +144,15 @@ Never infer completion from the order or an old Windows checkpoint.
   `2026-12-21T21:19:06Z`, head `bf16641cec431142039df0899ea9994456160f27`.
   Five green checks, [2219 tests and Linux browser restart](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50900121881/job/157118153359),
   exact-head review clear. Income confirmation logic and shared wallet checks.
-- FIN-9023 (In Progress, codex/fin-9023-linux-income, after FIN-9022):
-  Connect authenticated income on private Linux, verify isolated restart replay,
-  reconcile wallet balances and allow spending confirmed funds.
-- Next: enable reviewed PWA income with explicit confirmation and retry.
+- FIN-9023 Verified Merged: [PR358](https://github.com/Marachert/FinancialAssistant.Host/pull/358)
+  actual `867008dec8d4df004044557b1e3852c5aafd65b3`, GitHub merged_at
+  `2026-12-21T23:51:24Z`, head `844dde1f31a57de4b9cb71242914434ca0efe4a0`.
+  Five green checks, [2220 tests and Linux income replay](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50904231640/job/157132216655),
+  exact-head review clear. Confirmed income survived restart and funded purchases.
+- FIN-9024 (In Progress, codex/fin-9024-pwa-income, after FIN-9023):
+  Review Ukrainian and English income drafts in the composer, preview signed
+  balance and debt reduction on the server, confirm once and verify readback.
+- Next: transfer between owned wallets without counting income or spending.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing

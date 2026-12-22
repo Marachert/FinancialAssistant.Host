@@ -48,6 +48,7 @@ async function run() {
       page.click('.account form button[type=submit]')
     ]);
     await verifyCapture(page, restart, releasePreview);
+    await verifyIncome(page, origin);
   } finally {
     releasePreview();
     await browser.close();
@@ -135,6 +136,65 @@ async function verifyCapture(page, restartExpense, releasePreview) {
     const records = await history.json();
     if (records.count !== 1 || records.items[0]?.transactionId !== receipt.transactionId) {
       throw new Error('Purchase history did not reconcile');
+    }
+  } finally {
+    page.off('request', count);
+  }
+}
+
+async function verifyIncome(page, origin) {
+  stage = 'income';
+  const endpoint = origin + '/incomes/v1';
+  const input = page.locator('.composer input');
+  const dialog = page.locator('dialog.purchase');
+  const open = async () => {
+    await input.fill('Зарплата 20 000 грн');
+    await input.press('Enter');
+    await dialog.locator('.primary:enabled').waitFor();
+    if (await dialog.locator('h2').innerText() !== 'Дохід' ||
+        await dialog.locator('[inputmode=decimal]').inputValue() !== '20000') throw new Error('Wrong income draft');
+  };
+  const writes = [];
+  const count = request => {
+    if (request.url() === endpoint && request.method() === 'POST') writes.push(request.postData());
+  };
+  page.on('request', count);
+  try {
+    await open();
+    await dialog.locator('header button').click();
+    await dialog.waitFor({ state: 'detached' });
+    await open();
+    await dialog.locator('[inputmode=decimal]').fill('20,00');
+    await dialog.locator('[role=status] strong').filter({ hasText: '107,70' }).waitFor();
+    if (writes.length) throw new Error('Unconfirmed income written');
+    let receipt;
+    await page.route(endpoint, async route => {
+      const committed = await route.fetch({ maxRedirects: 0 });
+      if (committed.status() === 201) receipt = await committed.json();
+      await route.abort();
+    }, { times: 1 });
+    await dialog.locator('.primary').click();
+    await dialog.locator('fieldset:disabled ~ .primary:enabled').waitFor();
+    if (!receipt?.transactionId || receipt.categoryId !== 'income.salary' || receipt.amount !== '20.00') {
+      throw new Error('Income not confirmed');
+    }
+    await dialog.locator('header button').click();
+    await page.getByRole('button', { name: 'Перевірити дохід' }).click();
+    const [reply] = await Promise.all([
+      page.waitForResponse(response => response.url() === endpoint && response.request().method() === 'POST'),
+      dialog.locator('fieldset:disabled ~ .primary:enabled').click()
+    ]);
+    if (reply.status() !== 200 || writes.length !== 2 || writes[0] !== writes[1] ||
+        (await reply.json()).transactionId !== receipt.transactionId) throw new Error('Income retry changed');
+    await page.locator('.wallets p[role=status]').filter({ hasText: 'Дохід збережено' }).waitFor();
+    await page.locator('.wallet-value').filter({ hasText: /107[.,]70/ }).waitFor();
+    const history = await page.request.get(endpoint, {
+      headers: { Authorization: await reply.request().headerValue('authorization') }, maxRedirects: 0
+    });
+    if (history.status() !== 200) throw new Error('Income history unavailable');
+    const records = await history.json();
+    if (records.count !== 1 || records.items[0]?.transactionId !== receipt.transactionId) {
+      throw new Error('Income history did not reconcile');
     }
   } finally {
     page.off('request', count);

@@ -20,6 +20,19 @@ export function walletIntent(value) {
   return balance ? { kind, balance, currency } : null;
 }
 
+/** @returns {{ kind: 'income'|'expense', name: string, amount: string, currency: string|null } | null} */
+export function entryIntent(value) {
+  const expense = expenseIntent(value);
+  if (expense) return { kind: 'expense', ...expense };
+  const match = /^(?:(?:дохід|income) +([\p{L}][\p{L} '’.-]{0,47})|(зарплата|salary|бонус|премія|bonus|дохід|income)) +(\d{1,12}|\d{1,3}(?:[ \u00a0\u202f]\d{3}){1,3})([.,]\d{1,2})? *(грн|₴|uah|usd|eur|gbp)?$/iu.exec(value.trim());
+  if (!match) return null;
+  const amount = decimalInput(match[3].replace(/\s/g, '') + (match[4] ?? ''));
+  if (!amount || !/[1-9]/.test(amount)) return null;
+  const unit = match[5]?.toUpperCase();
+  return { kind: 'income', name: (match[1] ?? match[2]).trim(), amount,
+    currency: unit === 'ГРН' || unit === '₴' ? 'UAH' : unit ?? null };
+}
+
 export function expenseIntent(value) {
   const match = /^(?:(?:витрата|expense) +([\p{L}][\p{L} '’.-]{0,47})|(кава|coffee|таксі|taxi|обід|lunch|продукти|groceries)) +(\d{1,12}(?:[.,]\d{1,2})?) *(грн|₴|uah|usd|eur|gbp)?$/iu.exec(value.trim());
   if (!match || !/[1-9]/.test(match[3])) return null;

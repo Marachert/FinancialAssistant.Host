@@ -98,6 +98,11 @@ FIN-9022 (2026-12-21): [PR357](https://github.com/Marachert/FinancialAssistant.H
 passed. Income confirmation logic verified; Linux income and PWA still pending.
 4/10 (40%), +0 percentage points.
 
+FIN-9023 (2026-12-21): [PR358](https://github.com/Marachert/FinancialAssistant.Host/pull/358) verified merged.
+[2220 tests and Linux income replay](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50904231640/job/157132216655)
+passed. A second session recovered one income receipt after restart and the
+owner spent the exact credited balance. Money remains open: 4/10 (40%), +0 percentage points.
+
 ## Linux and mobile web acceptance
 
 **4/10 verified scenarios (40%). First-user testing: Not Ready.** This measures

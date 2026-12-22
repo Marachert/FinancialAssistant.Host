@@ -46,6 +46,10 @@ checks the access token, and the wallet service checks active session state.
   and reconcile. A duplicate never replaces an existing wallet.
 - POST /wallets/v1/default accepts only id and returns 200 with the updated
   list. An unknown or foreign wallet returns 404.
+- POST /wallets/v1/income-preview takes the same walletId, amount and currency
+  as expense preview. It returns state "income", walletId, currency, amount,
+  balanceBefore, balanceAfter and debtRepaid (all monetary values in fixed
+  decimals). It does not store a record or change the default wallet.
 - POST /wallets/v1/expense-preview accepts a positive decimal string amount,
   currency and optional walletId. An omitted ID selects the current default;
   unknown or foreign wallets return 404. Currency must match. Returns fixed

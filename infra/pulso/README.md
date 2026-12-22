@@ -43,8 +43,8 @@ Pulso requires explicit secrets and a
 validated schema before Identity serves traffic. Its /health/accounts probe
 tests storage; full service readiness still reports pending broker transport.
 Caddy serves the Ukrainian/English PWA and proxies only the five email
-account endpoints, three [wallet paths](../../backend/services/wallet/README.md)
-including the expense preview, the authenticated [monobank command](../../web/pulso/README.md)
+account endpoints, four [wallet paths](../../backend/services/wallet/README.md)
+including income and expense previews, the authenticated [monobank command](../../web/pulso/README.md)
 and `/purchases/v1` and `/incomes/v1`. POST requires a confirmation ID to create a record
 (201). An identical retry returns the same transaction (200); a changed amount
 with that ID conflicts (409). GET returns the owner's latest 50 active records

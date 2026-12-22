@@ -106,6 +106,7 @@ wallets.MapGet("/openings", WalletEndpoints.OpeningsAsync);
 wallets.MapGet("/funded", WalletEndpoints.FundedAsync);
 wallets.MapPost("", WalletEndpoints.CreateAsync);
 wallets.MapPost("/default", WalletEndpoints.SetDefaultAsync);
+wallets.MapPost("/income-preview", WalletEndpoints.PreviewIncomeAsync);
 wallets.MapPost("/expense-preview", WalletEndpoints.PreviewAsync);
 wallets.MapPost("/monobank", BankEndpoints.MonobankAsync);
 app.Run();

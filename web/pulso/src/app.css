@@ -116,12 +116,19 @@ p { line-height:1.6 }
 .purchase [role=alert] { color:#ffbf91 }
 .purchase button:disabled { opacity:.55; cursor:default }
 .purchase .primary { margin-top:10px }
-@media(max-width:340px) { .purchase fieldset { grid-template-columns:minmax(0,1fr) } }
+@media(max-width:315px) { .purchase fieldset { grid-template-columns:minmax(0,1fr) } }
 .purchase [role=status] { min-height:128px; margin:12px 0 8px; line-height:1.5; font-size:14px }
 .purchase p { display:flex; justify-content:space-between; gap:12px; margin:8px 0; color:#c4d1dc }
 .purchase p > * { color:white; text-align:right; font-variant-numeric:tabular-nums }
 .purchase .covered { color:#7ff3dc }
 .purchase .warning { color:#ffd08b }
+@media(max-height:700px) {
+  .purchase { max-height:96dvh; padding:12px }
+  .purchase header { margin-bottom:6px }
+  .purchase fieldset { gap:6px }
+  .purchase [role=status] { min-height:0; margin:8px 0 }
+  .purchase p { margin:4px 0 }
+}
 .wallet-editor .switch button { min-width:0; font-size:13px; overflow-wrap:anywhere }
 @media(max-width:360px) {
  main { padding-inline:12px }
