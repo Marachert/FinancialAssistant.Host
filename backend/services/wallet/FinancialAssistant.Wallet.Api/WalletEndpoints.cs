@@ -12,6 +12,7 @@ internal sealed record SessionOwner(string UserId);
 internal sealed record NewWallet(Guid Id, string Name, string Kind, string Currency, string Balance, string? CreditLimit);
 internal sealed record SelectWallet(Guid Id);
 internal sealed record EntryPreview(Guid? WalletId, string Amount, string Currency);
+internal sealed record TransferRequest(Guid SourceId, Guid DestinationId, string Amount, string Currency);
 
 internal static partial class WalletEndpoints
 {
@@ -65,6 +66,48 @@ internal static partial class WalletEndpoints
         response.EnsureSuccessStatusCode();
         var totals = await response.Content.ReadFromJsonAsync<PurchaseTotal[]>(http.RequestAborted);
         return totals ?? throw new StorageUnavailableException();
+    }
+
+    public static async Task<IResult> PreviewTransferAsync(HttpContext http, TransferRequest body, PostgresWalletStore store)
+    {
+        if (body.SourceId == Guid.Empty || body.DestinationId == Guid.Empty || body.SourceId == body.DestinationId)
+        {
+            return Results.BadRequest();
+        }
+
+        var wallets = await CurrentAsync(http, await store.ReadAsync(Owner(http), http.RequestAborted));
+        try
+        {
+            var preview = wallets.PreviewTransfer(body.SourceId, body.DestinationId, Amount(body.Amount), body.Currency);
+            return Results.Ok(new
+            {
+                preview.Currency,
+                amount = Money(preview.Amount),
+                source = new
+                {
+                    walletId = preview.SourceId,
+                    balanceBefore = Money(wallets.Resolve(preview.SourceId).Balance),
+                    balanceAfter = Money(preview.Source.BalanceAfter),
+                    additionalDebt = Money(preview.Source.AdditionalDebt),
+                    preview.Source.State
+                },
+                destination = new
+                {
+                    walletId = preview.DestinationId,
+                    balanceBefore = Money(wallets.Resolve(preview.DestinationId).Balance),
+                    balanceAfter = Money(preview.Destination.BalanceAfter),
+                    debtRepaid = Money(preview.Destination.DebtRepaid)
+                }
+            });
+        }
+        catch (InvalidOperationException)
+        {
+            return Results.NotFound();
+        }
+        catch (ArgumentException)
+        {
+            return Results.BadRequest();
+        }
     }
 
     public static Task<IResult> PreviewAsync(HttpContext http, EntryPreview body, PostgresWalletStore store) =>

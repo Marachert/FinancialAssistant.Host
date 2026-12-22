@@ -46,6 +46,12 @@ checks the access token, and the wallet service checks active session state.
   and reconcile. A duplicate never replaces an existing wallet.
 - POST /wallets/v1/default accepts only id and returns 200 with the updated
   list. An unknown or foreign wallet returns 404.
+- POST /wallets/v1/transfer-preview requires distinct sourceId and destinationId,
+  a positive decimal string amount and a currency shared by both personal wallets.
+  An unknown or foreign wallet returns 404. The response contains amount, currency
+  and both source and destination with walletId, balanceBefore and balanceAfter.
+  The source includes additionalDebt and the expense preview state; the destination
+  includes debtRepaid. No conversion, funds reservation, posting or bank call occurs.
 - POST /wallets/v1/income-preview takes the same walletId, amount and currency
   as expense preview. It returns state "income", walletId, currency, amount,
   balanceBefore, balanceAfter and debtRepaid (all monetary values in fixed
