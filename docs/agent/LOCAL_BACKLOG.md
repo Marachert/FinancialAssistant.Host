@@ -149,10 +149,15 @@ Never infer completion from the order or an old Windows checkpoint.
   `2026-12-21T23:51:24Z`, head `844dde1f31a57de4b9cb71242914434ca0efe4a0`.
   Five green checks, [2220 tests and Linux income replay](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50904231640/job/157132216655),
   exact-head review clear. Confirmed income survived restart and funded purchases.
-- FIN-9024 (In Progress, codex/fin-9024-pwa-income, after FIN-9023):
-  Review Ukrainian and English income drafts in the composer, preview signed
-  balance and debt reduction on the server, confirm once and verify readback.
-- Next: transfer between owned wallets without counting income or spending.
+- FIN-9024 Verified Merged: [PR359](https://github.com/Marachert/FinancialAssistant.Host/pull/359)
+  actual `a6877c1b42dbea873b63f6c21449b99a0489f071`, GitHub merged_at
+  `2026-12-22T00:09:59Z`, head `712e6845507336c347f3cf6588ce06a7ae48861f`.
+  Five green checks, [2225 tests and Linux PWA income](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50930650794/job/157221880491),
+  exact-head review clear. Cancel, edit, retry and single credit verified.
+- FIN-9025 (In Progress, codex/fin-9025-transfer-preview, after FIN-9024):
+  Preview transfers between distinct personal wallets in one currency.
+  Preserve net balance, show both debt changes and prevent implicit conversion.
+- Next: serialize transfers and spending, confirm once, then review in the PWA.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing

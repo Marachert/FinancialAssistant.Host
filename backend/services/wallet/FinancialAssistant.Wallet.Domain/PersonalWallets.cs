@@ -5,6 +5,9 @@ public sealed record WalletTotals(string Currency, decimal OwnFunds, decimal Cre
     public decimal NetBalance => OwnFunds - CreditDebt;
 }
 
+public sealed record TransferPreview(Guid SourceId, Guid DestinationId, decimal Amount, string Currency,
+    ExpenseProjection Source, IncomeProjection Destination);
+
 public sealed class PersonalWallets
 {
     private readonly Dictionary<Guid, PersonalWallet> wallets = new();
@@ -45,6 +48,20 @@ public sealed class PersonalWallets
         }
 
         return wallet;
+    }
+
+    // Project both legs from one owner snapshot. This creates no income or expense records.
+    public TransferPreview PreviewTransfer(Guid sourceId, Guid destinationId, decimal amount, string currency)
+    {
+        if (sourceId == destinationId)
+        {
+            throw new ArgumentException("Transfer wallets must differ.", nameof(destinationId));
+        }
+
+        var source = Resolve(sourceId);
+        var destination = Resolve(destinationId);
+        return new TransferPreview(sourceId, destinationId, amount, currency,
+            source.PreviewExpense(amount, currency), destination.PreviewIncome(amount, currency));
     }
 
     public IReadOnlyList<WalletTotals> Totals() => wallets.Values

@@ -263,6 +263,22 @@ try {
     }
     Write-Host 'Pulso: posted wallet balances, overdraft rejection, preview and credit debt verified.'
 
+    $transferPath = '/wallets/v1/transfer-preview'
+    $transfer = @{ sourceId = $wallet.id; destinationId = $card.id; currency = 'UAH'; amount = '20' }
+    $transferBody = $transfer | ConvertTo-Json -Compress
+    Get-Response $origin $transferPath 401 $transferBody | Out-Null
+    Get-Response $origin $transferPath 404 $transferBody $other.accessToken | Out-Null
+    $quote = Get-Response $origin $transferPath 200 $transferBody $again.accessToken | ConvertFrom-Json
+    if ($quote.source.walletId -ne $wallet.id.ToString() -or $quote.destination.walletId -ne $card.id.ToString() -or
+        $quote.amount -cne '20.00' -or $quote.currency -cne 'UAH' -or $quote.source.state -cne 'own' -or
+        $quote.source.balanceBefore -cne '107.70' -or $quote.source.balanceAfter -cne '87.70' -or
+        $quote.source.additionalDebt -cne '0.00' -or $quote.destination.balanceBefore -cne '-10.25' -or
+        $quote.destination.balanceAfter -cne '9.75' -or $quote.destination.debtRepaid -cne '10.25') {
+        throw 'Transfer projection did not reconcile.'
+    }
+    $transfer.destinationId = $wallet.id
+    Get-Response $origin $transferPath 400 ($transfer | ConvertTo-Json -Compress) $again.accessToken | Out-Null
+
     $purchase.walletId = $wallet.id
     $purchase.confirmationId = [guid]::NewGuid()
     $purchase.amount = '107.70'
@@ -272,6 +288,7 @@ try {
         throw 'Confirmed income did not fund the exact spend.'
     }
     Write-Host 'Pulso: confirmed income spend and final signed balance verified.'
+    Write-Host 'Pulso: isolated transfer preview and unchanged spendable funds verified.'
 
     # Each synthetic batch shares the same loopback session-read window.
     Start-Sleep -Seconds 61

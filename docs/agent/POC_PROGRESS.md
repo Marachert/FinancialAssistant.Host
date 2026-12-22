@@ -103,6 +103,11 @@ FIN-9023 (2026-12-21): [PR358](https://github.com/Marachert/FinancialAssistant.H
 passed. A second session recovered one income receipt after restart and the
 owner spent the exact credited balance. Money remains open: 4/10 (40%), +0 percentage points.
 
+FIN-9024 (2026-12-22): [PR359](https://github.com/Marachert/FinancialAssistant.Host/pull/359) verified merged.
+[2225 tests and Linux browser](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50930650794/job/157221880491)
+verified salary review, cancellation, edited confirmation, lost receipt and
+single credit after retry. Money remains open: 4/10 (40%), +0 percentage points.
+
 ## Linux and mobile web acceptance
 
 **4/10 verified scenarios (40%). First-user testing: Not Ready.** This measures

@@ -164,6 +164,40 @@ public sealed class PersonalWalletTests
         Assert.Throws<ArgumentException>(() => wallet.PreviewIncome(1m, "EUR"));
     }
 
+    [Fact]
+    public void TransferPreviewPreservesNetFundsAndReportsBothDebtChanges()
+    {
+        var wallets = new PersonalWallets(Owner);
+        var card = Create(WalletKind.CreditCard, -10m, 50m);
+        var source = Create(WalletKind.CreditCard, 5m, 100m);
+        wallets.Add(card);
+        wallets.Add(source);
+        var preview = wallets.PreviewTransfer(source.Id, card.Id, 12.25m, "UAH");
+        Assert.Equal(new ExpenseProjection(-7.25m, 7.25m, "credit"), preview.Source);
+        Assert.Equal(new IncomeProjection(2.25m, 10m), preview.Destination);
+        Assert.Equal(Assert.Single(wallets.Totals()).NetBalance,
+            preview.Source.BalanceAfter + preview.Destination.BalanceAfter);
+        Assert.Equal(card, wallets.Resolve());
+        Assert.Equal(source, wallets.Resolve(source.Id));
+    }
+
+    [Fact]
+    public void TransferPreviewChecksBothWalletsAndNeverUsesAnImplicitExchangeRate()
+    {
+        var wallets = new PersonalWallets(Owner);
+        var cash = Create(WalletKind.Cash, 1m);
+        var debit = Create(WalletKind.DebitCard, 0m);
+        var euro = Create(WalletKind.Cash, 0m, currency: "EUR");
+        wallets.Add(cash);
+        wallets.Add(debit);
+        wallets.Add(euro);
+        Assert.Equal("insufficient", wallets.PreviewTransfer(cash.Id, debit.Id, 1.01m, "UAH").Source.State);
+        Assert.Throws<ArgumentException>(() => wallets.PreviewTransfer(cash.Id, cash.Id, 1m, "UAH"));
+        Assert.Throws<ArgumentException>(() => wallets.PreviewTransfer(cash.Id, euro.Id, 1m, "UAH"));
+        Assert.Throws<ArgumentException>(() => wallets.PreviewTransfer(cash.Id, debit.Id, 0.001m, "UAH"));
+        Assert.Throws<InvalidOperationException>(() => wallets.PreviewTransfer(cash.Id, Guid.NewGuid(), 1m, "UAH"));
+    }
+
     private static PersonalWallet Create(WalletKind kind, decimal balance, decimal? limit = null, string currency = "UAH") =>
         new(Guid.NewGuid(), Owner, "Test wallet", kind, currency, balance, limit);
 }
