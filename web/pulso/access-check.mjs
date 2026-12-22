@@ -200,6 +200,27 @@ if (pending?.confirmationId !== order.confirmationId || await back.session.confi
   throw new Error('PWA lost receipt retry did not reconcile');
 }
 console.log('Pulso: PWA lost receipt retry and single posted balance verified.');
+// The same final cash balance cannot fund both a transfer and a purchase.
+const move = { sourceId: cash.id, destinationId: debit.id, amount: '145.26', currency: 'UAH', confirmationId: randomUUID() };
+const transfer = async () => {
+  const headers = new Headers(back.headers);
+  headers.set('Content-Type', 'application/json');
+  return (await send(new URL('/wallets/v1/transfers', origin), {
+    method: 'POST', body: JSON.stringify(move), headers, redirect: 'error', signal: AbortSignal.timeout(12000)
+  })).status;
+};
+const spend = { ...orders[0], confirmationId: randomUUID(), walletId: cash.id, amount: move.amount };
+const [moveStatus, purchaseStatus] = await Promise.all([transfer(), submit(spend)]);
+if (!((moveStatus === 201 && purchaseStatus === 422 && await transfer() === 200) ||
+    (moveStatus === 422 && purchaseStatus === 201 && await submit(spend) === 200))) {
+  throw new Error('Transfer and purchase did not serialize');
+}
+const settled = await back.session.wallets();
+if (settled.items?.find(item => item.id === cash.id)?.balance !== '0.00' ||
+    settled.items?.find(item => item.id === debit.id)?.balance !== (moveStatus === 201 ? move.amount : '0.00')) {
+  throw new Error('Concurrent purchase and transfer balances failed');
+}
+console.log('Pulso: concurrent transfer and purchase spent the same balance only once.');
 await leave(second);
 if (await back.session.verify()) throw new Error('Returning account did not remain isolated');
 await leave(back);

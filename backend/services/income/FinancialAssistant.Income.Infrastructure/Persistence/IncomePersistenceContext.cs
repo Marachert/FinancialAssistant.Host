@@ -14,12 +14,12 @@ public sealed class IncomePersistenceContext
     }
 
     public Task<T> RunAsync<T>(string owner, Func<CancellationToken, Task<T>> operation,
-        CancellationToken cancellationToken = default, string? confirmationId = null)
+        CancellationToken cancellationToken = default, string? confirmationId = null, bool portfolio = false)
     {
         IncomeRecordSnapshot.ValidateIdentifier(owner);
         if (current.Value is not null)
         {
-            if (current.Value.Owner != owner) { throw new StorageUnavailableException(); }
+            if (portfolio || current.Value.Owner != owner) { throw new StorageUnavailableException(); }
             return operation(cancellationToken);
         }
         var locks = confirmationId is null ? new[] { "owner:" + owner } : new[] { "owner:" + owner, "confirmation:" + confirmationId };
@@ -28,12 +28,13 @@ public sealed class IncomePersistenceContext
             current.Value = new Scope(owner, records);
             try { return await operation(token); }
             finally { current.Value = null; }
-        }, cancellationToken);
+        }, cancellationToken, portfolioOwner: portfolio ? owner : null);
     }
 
     public Task<T> WithRecordsAsync<T>(string owner, Func<OwnedRecordTransaction, CancellationToken, Task<T>> operation,
-        CancellationToken cancellationToken = default) =>
-        RunAsync(owner, token => operation(current.Value?.Records ?? throw new StorageUnavailableException(), token), cancellationToken);
+        CancellationToken cancellationToken = default, bool portfolio = false) =>
+        RunAsync(owner, token => operation(current.Value?.Records ?? throw new StorageUnavailableException(), token),
+            cancellationToken, portfolio: portfolio);
 
     private sealed record Scope(string Owner, OwnedRecordTransaction Records);
 }

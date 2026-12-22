@@ -190,6 +190,30 @@ try {
         throw 'Income receipt invalid.'
     }
 
+    $movePath = '/wallets/v1/transfers'
+    $fromId = [guid]::NewGuid()
+    $toId = [guid]::NewGuid()
+    foreach ($account in @(
+        @{ id = $fromId; name = 'From'; kind = 'debit'; currency = 'USD'; balance = '25.00' },
+        @{ id = $toId; name = 'To'; kind = 'debit'; currency = 'USD'; balance = '0.00' }
+    )) {
+        Get-Response $origin '/wallets/v1' 201 ($account | ConvertTo-Json -Compress) $registered.accessToken | Out-Null
+    }
+    $move = @{ confirmationId = [guid]::NewGuid(); sourceId = $fromId; destinationId = $toId; amount = '25.00'; currency = 'USD' }
+    $moveBody = $move | ConvertTo-Json -Compress
+    Get-Response $origin $movePath 401 $moveBody | Out-Null
+    Get-Response $origin $movePath 400 (($move + @{ownerId = 'other'}) | ConvertTo-Json -Compress) $registered.accessToken | Out-Null
+    $moved = Get-Response $origin $movePath 201 $moveBody $registered.accessToken | ConvertFrom-Json
+    if (!$moved.transactionId -or $moved.confirmationId -ne $move.confirmationId.ToString() -or
+        $moved.sourceId -ne $fromId.ToString() -or $moved.destinationId -ne $toId.ToString() -or
+        $moved.amount -cne '25.00' -or $moved.currency -cne 'USD' -or $moved.ownerId) {
+        throw 'Invalid transfer receipt.'
+    }
+    $move.amount = '24.99'
+    Get-Response $origin $movePath 409 ($move | ConvertTo-Json -Compress) $registered.accessToken | Out-Null
+    $move.confirmationId = [guid]::NewGuid()
+    Get-Response $origin $movePath 422 ($move | ConvertTo-Json -Compress) $registered.accessToken | Out-Null
+
     # Remove all containers and recreate them against the original data volume.
     Invoke-Stack down
     $base = Start-Accounts
@@ -203,6 +227,10 @@ try {
     Write-Host 'Pulso: anonymous denial, registration, container recreation, session and new sign-in verified.'
 
     $origin = $base -replace '/auth/v1$', ''
+    $replay = Get-Response $origin $movePath 200 $moveBody $again.accessToken | ConvertFrom-Json
+    if ($replay.transactionId -cne $moved.transactionId -or $replay.confirmedAtUtc -ne $moved.confirmedAtUtc) {
+        throw 'Transfer did not recover the original receipt.'
+    }
     $retry = Get-Response $origin $path 200 $payload $again.accessToken | ConvertFrom-Json
     $purchase.amount = '12.31'
     Get-Response $origin $path 409 ($purchase | ConvertTo-Json -Compress) $again.accessToken | Out-Null
@@ -214,6 +242,7 @@ try {
         throw 'Purchase replay or wallet total invalid.'
     }
     $other = Invoke-Account 'register' 201 ($body.Replace("$project@example.test", "$project-other@example.test"))
+    Get-Response $origin $movePath 404 $moveBody $other.accessToken | Out-Null
     Get-Response $origin $path 404 $payload $other.accessToken | Out-Null
     $empty = Get-Response $origin $path 200 '' $other.accessToken | ConvertFrom-Json
     if ($empty.count -ne 0 -or $empty.items.Length -ne 0 -or $empty.totals.Length -ne 0) {
@@ -253,6 +282,12 @@ try {
     $select = @{ id = $card.id } | ConvertTo-Json -Compress
     $selected = Get-Response $origin '/wallets/v1/default' 200 $select $again.accessToken | ConvertFrom-Json
     $readback = Get-Response $origin '/wallets/v1' 200 '' $again.accessToken | ConvertFrom-Json
+    if (($readback.items | Where-Object id -eq $fromId.ToString()).balance -cne '0.00' -or
+        ($readback.items | Where-Object id -eq $toId.ToString()).balance -cne '25.00' -or
+        ($readback.totals | Where-Object currency -eq 'USD').netBalance -cne '25.00') {
+        throw 'Transfer balances did not reconcile.'
+    }
+    Write-Host 'Pulso: transfer replay after restart, conflict, shortfall and isolation verified.'
     foreach ($book in $selected, $readback) {
         $credit = $book.items | Where-Object kind -eq 'credit'
         if ($book.defaultWalletId -ne $card.id.ToString() -or $credit.balance -cne '-10.25' -or

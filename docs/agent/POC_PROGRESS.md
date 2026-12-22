@@ -108,6 +108,11 @@ FIN-9024 (2026-12-22): [PR359](https://github.com/Marachert/FinancialAssistant.H
 verified salary review, cancellation, edited confirmation, lost receipt and
 single credit after retry. Money remains open: 4/10 (40%), +0 percentage points.
 
+FIN-9025 (2026-12-22): [PR360](https://github.com/Marachert/FinancialAssistant.Host/pull/360) verified merged.
+[2227 tests and private Linux preview](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50950642799/job/157288876511)
+verified both signed balances, isolation and unchanged funds. Transfer posting
+and the PWA are still pending: 4/10 (40%), +0 percentage points.
+
 ## Linux and mobile web acceptance
 
 **4/10 verified scenarios (40%). First-user testing: Not Ready.** This measures

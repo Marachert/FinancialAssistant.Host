@@ -23,12 +23,13 @@ public sealed partial class WalletIncomeService(IncomePersistenceContext context
     public async Task<IncomeResult> ConfirmAsync(HttpClient client, AuthenticationHeaderValue access,
         WalletIncome income, CancellationToken cancellationToken)
     {
-        var (owner, opening) = await VerifyWalletAsync(client, access, income, cancellationToken);
+        var owner = await WalletSession.OwnerAsync(client, access, cancellationToken);
         var key = income.ConfirmationId.ToString("N");
         var store = new PostgresIncomeRecordStore(context);
         // The owner lock serializes retries, corrections and the outbox write in one transaction.
         return await context.WithRecordsAsync(owner, async (records, token) =>
         {
+            var opening = await VerifyWalletAsync(client, access, income, token);
             var receipt = await records.GetAsync(Receipts, owner, key);
             if (receipt is not null)
             {
@@ -50,7 +51,7 @@ public sealed partial class WalletIncomeService(IncomePersistenceContext context
             var publisher = new PostgresIncomeRecordEventPublisher(context);
             await publisher.PublishAsync(FinancialRecordEventTypes.IncomeCreated, item, item.TransactionId, item.TransactionId, token);
             return new IncomeResult(item, true);
-        }, cancellationToken);
+        }, cancellationToken, portfolio: true);
     }
 
     internal static IncomeRecord Prepare(string owner, WalletIncome income, DateTimeOffset confirmedAt)
@@ -108,10 +109,10 @@ public sealed partial class WalletIncomeService(IncomePersistenceContext context
         }
     }
 
-    internal static async Task<(string Owner, WalletOpening Opening)> VerifyWalletAsync(HttpClient client, AuthenticationHeaderValue access,
+    internal static async Task<WalletOpening> VerifyWalletAsync(HttpClient client, AuthenticationHeaderValue access,
         WalletIncome income, CancellationToken token)
     {
-        var (owner, opening) = await WalletSession.FindAsync(client, access, income.WalletId, income.Currency, token);
-        return (owner, opening ?? throw new IncomeWalletUnavailableException());
+        var opening = await WalletSession.FindAsync(client, access, income.WalletId, income.Currency, token);
+        return opening ?? throw new IncomeWalletUnavailableException();
     }
 }
