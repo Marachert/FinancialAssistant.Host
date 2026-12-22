@@ -24,7 +24,7 @@ function Invoke-Stack {
 }
 
 function Stop-Capture([string]$Message) {
-    if ($Message -cmatch '^failed:(launch|registration|wallet|discard|edit|receipt|restart|replay|readback|income|transfer)$') {
+    if ($Message -cmatch '^failed:(launch|registration|wallet|discard|edit|receipt|restart|replay|readback|income|transfer(?:-shortfall|-edit|-commit|-retry|-readback)?)$') {
         throw "Browser capture failed at stage: $($Matches[1])."
     }
     throw 'Browser capture failed without a stage.'
@@ -63,7 +63,8 @@ function Test-Capture([string]$Origin, [string]$Web) {
         } while ($true)
         $child.StandardInput.WriteLine('ready')
         $child.StandardInput.Close()
-        if (!$child.WaitForExit(40000)) { throw 'Browser retry timed out.' }
+        # Existing 40s browser budget plus one fresh Identity window before transfers.
+        if (!$child.WaitForExit(101000)) { throw 'Browser retry timed out.' }
         if ($child.ExitCode -ne 0) { Stop-Capture ($child.StandardOutput.ReadLine()) }
         Write-Host 'Pulso: browser discard, edit, restart and identical confirmation retry verified.'
         Write-Host 'Pulso: browser income cancel, edit, lost response and single credit verified.'
