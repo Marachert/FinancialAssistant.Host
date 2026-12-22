@@ -136,6 +136,12 @@ verified borrowing, lending, partial and full repayments, restart replay,
 isolation and unchanged income and expense history. PWA loans and optional
 goals still pending. 4/10 (40%), +0 percentage points. First-user testing: Not Ready.
 
+FIN-9030 (2026-12-22): [PR365](https://github.com/Marachert/FinancialAssistant.Host/pull/365) verified merged.
+[2236 tests and Linux browser checks](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/51123222019/job/157874107012)
+verified loan entry and lost receipt recovery, isolated balances and repayments.
+Optional goals are still pending. 4/10 (40%), +0 percentage points. First-user
+testing: Not Ready.
+
 ## Linux and mobile web acceptance
 
 **4/10 verified scenarios (40%). First-user testing: Not Ready.** This measures

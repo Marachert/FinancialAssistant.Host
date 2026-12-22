@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Banknote, HandCoins, Check, CreditCard, LogOut, Plus, RefreshCw, Star, Wallet, X } from 'lucide-react';
+import { Banknote, HandCoins, PiggyBank, Check, CreditCard, LogOut, Plus, RefreshCw, Star, Wallet, X } from 'lucide-react';
 import type { Session, WalletBook, WalletDraft, WalletResult } from './access';
 import { Composer } from './composer';
 import { Entry, type EntryDraft } from './purchase';
 import { Transfer, type TransferDraft } from './transfer';
+import { Savings } from './savings';
 import { Loans, type LoanDraft } from './loans';
 import { decimalInput } from './intent.js';
 
@@ -17,7 +18,7 @@ const labels = {
     loading: 'Зачекайте…', retry: 'Повторити', refresh: 'Оновити',
     invalid: 'Перевірте назву й суми. До двох цифр після коми. Мінус лише для кредитної картки.',
     uncertain: 'Не вдалося підтвердити збереження. Повторіть запит або оновіть список.',
-    debts: 'Борги', loanSaved: 'Запис збережено.', loanPending: 'Перевірити позику',
+    savings: 'Накопичення', debts: 'Борги', loanSaved: 'Запис збережено.', loanPending: 'Перевірити позику',
     transferSaved: 'Переказ записано.', transferPending: 'Перевірити переказ',
     incomeSaved: 'Дохід збережено.', incomePending: 'Перевірити дохід',
     saved: 'Витрату збережено.', pending: 'Перевірити витрату', unavailable: 'Не вдалося завантажити гаманці.'
@@ -31,7 +32,7 @@ const labels = {
     loading: 'Please wait…', retry: 'Retry', refresh: 'Refresh',
     invalid: 'Check the name and amounts. Use up to two decimal places. Only credit cards can be negative.',
     uncertain: 'Save not confirmed. Retry the request or refresh the list.',
-    debts: 'Debts', loanSaved: 'Record saved.', loanPending: 'Check loan',
+    savings: 'Savings', debts: 'Debts', loanSaved: 'Record saved.', loanPending: 'Check loan',
     transferSaved: 'Transfer recorded.', transferPending: 'Check transfer',
     incomeSaved: 'Income saved.', incomePending: 'Check income',
     saved: 'Expense saved.', pending: 'Check expense', unavailable: 'Could not load wallets.'
@@ -118,6 +119,7 @@ export function Wallets({ locale, session, logout, onExpired }: {
   const t = labels[locale];
   const [book, setBook] = useState<WalletBook | null>(null);
   const [entry, setEntry] = useState<EntryDraft | TransferDraft | LoanDraft | null>(null);
+  const [savings, setSavings] = useState(false);
   const [debts, setDebts] = useState(false);
   const [saved, setSaved] = useState<EntryDraft['kind'] | 'transfer' | 'loan' | null>(null);
   const pending = session.pendingEntry();
@@ -161,11 +163,15 @@ export function Wallets({ locale, session, logout, onExpired }: {
   return <>
     <section className="wallets">
       <header><h1>{t.title}</h1>
-        <button className="debts" disabled={!ready || !book?.items.length || !!pending}
-          onClick={() => { setSaved(null); setDebts(true); }}><HandCoins />{t.debts}</button>
         <button title={t.refresh} aria-label={t.refresh} disabled={busy} onClick={() => update()}><RefreshCw /></button>
         <button onClick={logout} aria-label={t.logout} title={t.logout}><LogOut /></button>
       </header>
+      <div className="wallet-tools">
+        <button disabled={!ready || !!pending} onClick={() => { setSaved(null); setSavings(true); }}>
+          <PiggyBank />{t.savings}</button>
+        <button className="debts" disabled={!ready || !book?.items.length || !!pending}
+          onClick={() => { setSaved(null); setDebts(true); }}><HandCoins />{t.debts}</button>
+      </div>
       {saved && <p role="status">{saved === 'loan' ? t.loanSaved : saved === 'transfer' ? t.transferSaved : saved === 'income' ? t.incomeSaved : t.saved}</p>}
       {pending && !entry && <button disabled={!book} onClick={() =>
         setEntry(pending.kind === 'loan' ? { ...pending, counterparty: pending.counterparty ?? '' }
@@ -205,6 +211,8 @@ export function Wallets({ locale, session, logout, onExpired }: {
           if (failure === 'uncertain') void update();
         }} />}
     </section>
+    {savings && book && <Savings locale={locale} session={session} book={book}
+      close={() => setSavings(false)} onExpired={onExpired} />}
     {review && (debts || entry?.kind === 'loan') &&
       <Loans {...review} draft={entry?.kind === 'loan' ? entry : null} />}
     {review && entry && entry.kind !== 'loan' && (entry.kind === 'transfer'

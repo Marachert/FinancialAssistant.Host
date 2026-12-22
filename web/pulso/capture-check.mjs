@@ -50,6 +50,7 @@ async function run() {
     ]);
     await verifyCapture(page, restart, releasePreview);
     await verifyIncome(page, origin);
+    await verifySavings(page);
     // The private services share Identity's loopback session window. A single
     // wallet preview authenticates the wallet plus both underlying totals.
     await wait(61000);
@@ -204,6 +205,23 @@ async function verifyIncome(page, origin) {
   } finally {
     page.off('request', count);
   }
+}
+
+async function verifySavings(page) {
+  stage = 'goals';
+  const dialog = page.locator('dialog.savings');
+  await page.getByRole('button', { name: 'Накопичення' }).click();
+  await dialog.getByRole('button', { name: 'Нова ціль' }).click();
+  await dialog.locator('input[maxlength="64"]').fill('Reserve');
+  await dialog.locator('[inputmode=decimal]').fill('200,00');
+  await dialog.locator('button.primary').click();
+  await dialog.locator('progress[value="53"]').waitFor();
+  await dialog.getByText('Ще потрібно: 92,30 UAH').waitFor();
+  await dialog.getByRole('button', { name: 'Закрити ціль: Reserve' }).click();
+  await dialog.locator('button.primary').click();
+  await dialog.getByText('Активних цілей немає.').waitFor();
+  await dialog.locator('header button').click();
+  await page.locator('.wallet-value').filter({ hasText: /107[.,]70/ }).waitFor();
 }
 
 async function verifyTransfer(page, origin) {

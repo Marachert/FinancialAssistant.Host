@@ -24,7 +24,7 @@ function Invoke-Stack {
 }
 
 function Stop-Capture([string]$Message) {
-    if ($Message -cmatch '^failed:(launch|registration|wallet|discard|edit|receipt|restart|replay|readback|income|loans|transfer(?:-shortfall|-edit|-commit|-retry|-readback)?)$') {
+    if ($Message -cmatch '^failed:(launch|registration|wallet|discard|edit|receipt|restart|replay|readback|income|loans|goals|transfer(?:-shortfall|-edit|-commit|-retry|-readback)?)$') {
         throw "Browser capture failed at stage: $($Matches[1])."
     }
     throw 'Browser capture failed without a stage.'
@@ -67,6 +67,7 @@ function Test-Capture([string]$Origin, [string]$Web) {
         if (!$child.WaitForExit(101000)) { throw 'Browser retry timed out.' }
         if ($child.ExitCode -ne 0) { Stop-Capture ($child.StandardOutput.ReadLine()) }
         Write-Host 'Pulso: browser discard, edit, restart and identical confirmation retry verified.'
+        Write-Host 'Pulso: browser savings goal creation, exact progress and retirement verified.'
         Write-Host 'Pulso: browser income cancel, edit, lost response and single credit verified.'
         Write-Host 'Pulso: browser transfer review, credit repayment, receipt retry and unchanged net balance verified.'
         Write-Host 'Pulso: lending preview, isolation, partial and full collection, unchanged income and expense history verified.'
@@ -202,6 +203,21 @@ try {
     )) {
         Get-Response $origin '/wallets/v1' 201 ($account | ConvertTo-Json -Compress) $registered.accessToken | Out-Null
     }
+    $goalPath = '/wallets/v1/goals'
+    $firstGoal = @{ id = [guid]::NewGuid(); walletId = $fromId; currency = 'USD'; name = 'First'; target = '25' }
+    $secondGoal = @{ id = [guid]::NewGuid(); walletId = $toId; currency = 'USD'; name = 'Second'; target = '50' }
+    $firstBody = $firstGoal | ConvertTo-Json -Compress
+    Get-Response $origin $goalPath 401 $firstBody | Out-Null
+    Get-Response $origin $goalPath 201 $firstBody $registered.accessToken | Out-Null
+    Get-Response $origin $goalPath 200 $firstBody $registered.accessToken | Out-Null
+    Get-Response $origin $goalPath 201 ($secondGoal | ConvertTo-Json -Compress) $registered.accessToken | Out-Null
+    $duplicate = $firstGoal.Clone()
+    $duplicate.id = [guid]::NewGuid()
+    Get-Response $origin $goalPath 409 ($duplicate | ConvertTo-Json -Compress) $registered.accessToken | Out-Null
+    $goals = Get-Response $origin $goalPath 200 '' $registered.accessToken | ConvertFrom-Json
+    if ($goals.items.Length -ne 2 -or ($goals.items | Where-Object name -eq 'First').percent -ne 100 -or
+        ($goals.items | Where-Object name -eq 'Second').percent -ne 0) { throw 'Initial savings incorrect.' }
+
     $move = @{ confirmationId = [guid]::NewGuid(); sourceId = $fromId; destinationId = $toId; amount = '25.00'; currency = 'USD' }
     $moveBody = $move | ConvertTo-Json -Compress
     Get-Response $origin $movePath 401 $moveBody | Out-Null
@@ -346,6 +362,22 @@ try {
 
     # Each synthetic batch shares the same loopback session-read window.
     Start-Sleep -Seconds 61
+
+    $progress = Get-Response $origin $goalPath 200 '' $again.accessToken | ConvertFrom-Json
+    $fromGoal = $progress.items | Where-Object name -eq 'First'
+    $toGoal = $progress.items | Where-Object name -eq 'Second'
+    if ($progress.items.Length -ne 2 -or $fromGoal.saved -cne '0.00' -or $fromGoal.percent -ne 0 -or
+        $toGoal.saved -cne '25.00' -or $toGoal.remaining -cne '25.00' -or $toGoal.percent -ne 50) {
+        throw 'Savings progress did not reconcile after restart.'
+    }
+    $private = Get-Response $origin $goalPath 200 '' $other.accessToken | ConvertFrom-Json
+    if ($private.items.Length -ne 0) { throw 'Savings isolation failed.' }
+    $retire = @{ id = $firstGoal.id } | ConvertTo-Json -Compress
+    Get-Response $origin "$goalPath/retire" 404 $retire $other.accessToken | Out-Null
+    Get-Response $origin "$goalPath/retire" 200 $retire $again.accessToken | Out-Null
+    Get-Response $origin "$goalPath/retire" 200 $retire $again.accessToken | Out-Null
+    Get-Response $origin $goalPath 409 $firstBody $again.accessToken | Out-Null
+    Write-Host 'Pulso: savings isolation, transfer reconciliation, restart and retirement replay verified.'
 
     # Run the PWA account client against the same edge without publishing another port.
     $edge = Invoke-Stack ps -q edge

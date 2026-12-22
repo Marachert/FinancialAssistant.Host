@@ -69,6 +69,17 @@ checks the access token, and the wallet service checks active session state.
   and reconcile. A duplicate never replaces an existing wallet.
 - POST /wallets/v1/default accepts only id and returns 200 with the updated
   list. An unknown or foreign wallet returns 404.
+- GET /wallets/v1/goals returns active targets and server-calculated saved,
+  remaining and whole percent (rounded down). Saved is the current balance
+  capped at target, never an additional asset. No goal is required. Different
+  cash or debit wallets can have separate goals. Credit cards are excluded.
+- POST /wallets/v1/goals accepts id (fresh UUID), walletId, name (1-64
+  characters), currency and positive target as a decimal string. Returns id,
+  201 on creation, 200 on identical retry, 409 for changed terms, retired ID
+  or occupied wallet, 404 for an unavailable wallet, 400 for invalid values.
+- POST /wallets/v1/goals/retire takes just id. Closing or replay returns
+  that id (200), an unknown goal returns 404. The encrypted retirement
+  marker prevents stale creation retries. Neither operation moves funds.
 - POST /wallets/v1/loan-preview takes walletId, currency, positive decimal
   string amount and action. For "lend" (out) or "borrow" (in) supply a
   counterparty alias (1-64 characters), no loanId. For "collect" (in) or
