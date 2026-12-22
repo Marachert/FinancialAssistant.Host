@@ -5,7 +5,7 @@ import { decimalInput, entryIntent } from './intent.js';
 
 export type EntryDraft = NonNullable<ReturnType<typeof entryIntent>>;
 
-const labels = {
+export const entryLabels = {
   uk: {
     salary: 'Зарплата', bonus: 'Бонус', repaid: 'Погашення боргу',
     income: { title: 'Дохід', after: 'Після зарахування', confirm: 'Підтвердити дохід',
@@ -61,17 +61,20 @@ function categoryFor({ kind, name }: EntryDraft) {
 }
 
 export function Entry({ locale, session, book, draft, close, onExpired, onSaved }: {
-  locale: keyof typeof labels; session: Session; book: WalletBook; draft: EntryDraft;
+  locale: keyof typeof entryLabels; session: Session; book: WalletBook; draft: EntryDraft;
   close: () => void; onExpired: () => void; onSaved: () => void;
 }) {
   const income = draft.kind === 'income';
-  const t = income ? { ...labels[locale], ...labels[locale].income } : labels[locale];
+  const t = income ? { ...entryLabels[locale], ...entryLabels[locale].income } : entryLabels[locale];
   const categories = income ? ['salary', 'bonus', 'other'] as const : ['food', 'transport', 'other'] as const;
   const dialog = useRef<HTMLDialogElement>(null);
   const primary = book.items.find(item => item.id === book.defaultWalletId);
   const currency = draft.currency ?? primary?.currency ?? '';
   const candidates = book.items.filter(item => item.currency === currency);
-  const [pending, setPending] = useState(() => session.pendingEntry());
+  const [pending, setPending] = useState(() => {
+    const order = session.pendingEntry();
+    return order?.kind === 'transfer' ? null : order;
+  });
   const [wallet, setWallet] = useState(pending?.walletId ?? (primary?.currency === currency ? primary.id : ''));
   const [name, setName] = useState(draft.name);
   const [category, setCategory] = useState(pending?.categoryId ?? categoryFor(draft));
@@ -112,7 +115,8 @@ export function Entry({ locale, session, book, draft, close, onExpired, onSaved 
     setBusy(false);
     if (response === 'expired') return onExpired();
     if (response === 'saved') return onSaved();
-    setPending(session.pendingEntry());
+    const order = session.pendingEntry();
+    if (order?.kind !== 'transfer') setPending(order);
     if (response !== 'uncertain') setError(response);
     if (response === 'shortfall') {
       setResult(null);

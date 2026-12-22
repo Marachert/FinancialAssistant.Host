@@ -55,6 +55,16 @@ Pending data lives only in the active session, including on a background return.
 After reload, sign-out or expiry, check balances before entering another record;
 there is no persistent offline queue.
 
+## Transfers between personal wallets
+
+Enter "Переказ 50 грн" or "Transfer 50 UAH". Without a currency, the default
+wallet sets it. Choose a different destination in the same currency. Review
+both server balances and any borrowing or debt repayment, then record or
+cancel. A transfer changes the two wallets, not income or spending. It never
+initiates a payment. After a lost response use Check transfer in the same
+session to recover the original receipt. After a reload, check both balances
+before recording anything again.
+
 ## monobank preview
 
 Enter "Підключити monobank" or "Connect monobank" in the composer.

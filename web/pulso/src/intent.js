@@ -33,6 +33,16 @@ export function entryIntent(value) {
     currency: unit === 'ГРН' || unit === '₴' ? 'UAH' : unit ?? null };
 }
 
+/** @returns {{kind: 'transfer', amount: string, currency: string|null} | null} */
+export function transferIntent(value) {
+  const match = /^(?:переказ|переказати|transfer) +(\d{1,12}|\d{1,3}(?:[ \u00a0\u202f]\d{3}){1,3})([.,]\d{1,2})? *(грн|₴|uah|usd|eur|gbp)?$/iu.exec(value.trim());
+  if (!match) return null;
+  const amount = decimalInput(match[1].replace(/\s/g, '') + (match[2] ?? ''));
+  if (!amount || !/[1-9]/.test(amount)) return null;
+  const unit = match[3]?.toUpperCase();
+  return { kind: 'transfer', amount, currency: unit === 'ГРН' || unit === '₴' ? 'UAH' : unit ?? null };
+}
+
 export function expenseIntent(value) {
   const match = /^(?:(?:витрата|expense) +([\p{L}][\p{L} '’.-]{0,47})|(кава|coffee|таксі|taxi|обід|lunch|продукти|groceries)) +(\d{1,12}(?:[.,]\d{1,2})?) *(грн|₴|uah|usd|eur|gbp)?$/iu.exec(value.trim());
   if (!match || !/[1-9]/.test(match[3])) return null;

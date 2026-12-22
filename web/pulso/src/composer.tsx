@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowUp, ExternalLink, Landmark, RefreshCw, Unlink, X } from 'lucide-react';
 import type { BankAction, BankMapping, BankPreview, Session, WalletBook } from './access';
-import { bankIntent, entryIntent, walletIntent } from './intent.js';
+import { bankIntent, entryIntent, transferIntent, walletIntent } from './intent.js';
 
 const labels = {
   uk: {
@@ -41,7 +41,7 @@ const labels = {
 };
 
 export function Composer({ locale, session, onWallet, wallets, onEntry }: {
-  onEntry?: (draft: NonNullable<ReturnType<typeof entryIntent>>) => void;
+  onEntry?: (draft: NonNullable<ReturnType<typeof entryIntent | typeof transferIntent>>) => void;
   wallets?: WalletBook['items'];
   locale: keyof typeof labels;
   session?: Session;
@@ -136,7 +136,7 @@ export function Composer({ locale, session, onWallet, wallets, onEntry }: {
       onWallet(draft);
       return;
     }
-    const entry = entryIntent(text);
+    const entry = transferIntent(text) ?? entryIntent(text);
     if (entry && onEntry) {
       setNotice(null);
       onEntry(entry);

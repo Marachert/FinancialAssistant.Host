@@ -4,7 +4,7 @@ import test from 'node:test';
 import { PNG } from 'pngjs';
 import { transform } from 'esbuild';
 import { webcrypto } from 'node:crypto';
-import { bankIntent, decimalInput, entryIntent, expenseIntent, walletIntent } from './src/intent.js';
+import { bankIntent, decimalInput, entryIntent, expenseIntent, transferIntent, walletIntent } from './src/intent.js';
 
 test('expense previews accept only bounded positive purchases and never infer exchange rates', () => {
   assert.deepEqual(expenseIntent('Кава 85,50 грн'), { name: 'Кава', amount: '85.50', currency: 'UAH' });
@@ -27,6 +27,16 @@ test('income commands distinguish received money from purchases, transfers and d
   for (const text of ['Salary -5', 'Bonus 0', 'Income 1 22', 'Зарплата 12.345', 'Salary 1,000',
     'Salary 1 000 000 000 000', 'Salary 10 CAD', 'Зарплата 100 грн завтра', 'Loan 500', 'Повернув борг 500',
     'Переказ 500', 'Cash 10', 'Bonus 10\nCoffee 5', 'monobank']) assert.equal(entryIntent(text), null);
+});
+
+test('transfers require a complete positive amount and never infer the counterparty', () => {
+  assert.deepEqual(transferIntent('Переказ 1 250,50 грн'), { kind: 'transfer', amount: '1250.50', currency: 'UAH' });
+  assert.deepEqual(transferIntent('Transfer 10.99 EUR'), { kind: 'transfer', amount: '10.99', currency: 'EUR' });
+  assert.equal(transferIntent('Переказати 5').currency, null);
+  for (const phrase of ['Transfer 0', 'Transfer -10', 'Переказ 12,345', 'Transfer 10 CAD', 'Transfer 10 to Alex',
+    'Transfer 1000000000000', 'Transfer 10\nCoffee 5', 'Дохід 100', 'monobank', 'Loan 100']) {
+    assert.equal(transferIntent(phrase), null);
+  }
 });
 
 test('wallet drafts preserve signed decimals and require a complete command', () => {
@@ -168,6 +178,45 @@ test('access requires HTTPS, verified identity and matching session; errors are 
     assert.equal(await returning.confirmEntry(lost), 'saved');
     assert.equal(calls.at(-1).path, previous.path);
     assert.equal(calls.at(-1).options.body, previous.options.body);
+    assert.equal(returning.pendingEntry(), null);
+    const terms = { sourceId: crypto.randomUUID(), destinationId: card.id, currency: 'UAH', amount: '0007.5' };
+    const projected = { amount: '7.50', currency: 'UAH',
+      source: { walletId: terms.sourceId, balanceBefore: '25.00', balanceAfter: '17.50', additionalDebt: '0.00', state: 'own' },
+      destination: { walletId: card.id, balanceBefore: '-5.00', balanceAfter: '2.50', debtRepaid: '5.00' } };
+    responses.push(Response.json(projected));
+    assert.deepEqual(await returning.previewTransfer(terms), projected);
+    assert.equal(calls.at(-1).path, '/wallets/v1/transfer-preview');
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), terms);
+    for (const mismatch of [{ source: null }, { amount: '7.51' }, { currency: 'EUR' },
+      { source: { ...projected.source, state: 'income' } }, { destination: { ...projected.destination, walletId: terms.sourceId } },
+      { destination: { ...projected.destination, debtRepaid: 5 } }]) {
+      responses.push(Response.json({ ...projected, ...mismatch }));
+      assert.equal(await returning.previewTransfer(terms), 'unavailable');
+    }
+    responses.push(new Response(null, { status: 401 }));
+    assert.equal(await returning.previewTransfer(terms), 'expired');
+    const move = { ...terms, kind: 'transfer', confirmationId: crypto.randomUUID(), amount: '7.50' };
+    const moved = { ...move, transactionId: crypto.randomUUID() };
+    assert.equal(await returning.confirmEntry(move), 'uncertain');
+    const blocked = returning.pendingEntry();
+    const originalMove = calls.at(-1);
+    assert.equal(originalMove.path, '/wallets/v1/transfers');
+    assert.equal('kind' in JSON.parse(originalMove.options.body), false);
+    assert.ok(Object.isFrozen(blocked));
+    assert.equal(await returning.confirmEntry(salary), 'uncertain');
+    assert.equal(calls.at(-1), originalMove);
+    for (const mismatch of [{ confirmationId: 'other' }, { destinationId: terms.sourceId }, { sourceId: card.id },
+      { amount: '7.25' }, { currency: 'GBP' }]) {
+      responses.push(Response.json({ ...moved, ...mismatch }));
+      assert.equal(await returning.confirmEntry(blocked), 'uncertain');
+      assert.equal(returning.pendingEntry(), blocked);
+    }
+    responses.push(Response.json(moved));
+    assert.equal(await returning.confirmEntry(blocked), 'saved');
+    assert.equal(calls.at(-1).options.body, originalMove.options.body);
+    assert.equal(returning.pendingEntry(), null);
+    responses.push(new Response(null, { status: 422 }));
+    assert.equal(await returning.confirmEntry({ ...move, confirmationId: crypto.randomUUID() }), 'shortfall');
     assert.equal(returning.pendingEntry(), null);
     const book = { items: [card], totals: [], defaultWalletId: card.id };
     assert.equal(await returning.wallets(card), 'uncertain');

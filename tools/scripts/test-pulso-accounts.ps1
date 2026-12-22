@@ -24,7 +24,7 @@ function Invoke-Stack {
 }
 
 function Stop-Capture([string]$Message) {
-    if ($Message -cmatch '^failed:(launch|registration|wallet|discard|edit|receipt|restart|replay|readback|income)$') {
+    if ($Message -cmatch '^failed:(launch|registration|wallet|discard|edit|receipt|restart|replay|readback|income|transfer)$') {
         throw "Browser capture failed at stage: $($Matches[1])."
     }
     throw 'Browser capture failed without a stage.'
@@ -67,6 +67,7 @@ function Test-Capture([string]$Origin, [string]$Web) {
         if ($child.ExitCode -ne 0) { Stop-Capture ($child.StandardOutput.ReadLine()) }
         Write-Host 'Pulso: browser discard, edit, restart and identical confirmation retry verified.'
         Write-Host 'Pulso: browser income cancel, edit, lost response and single credit verified.'
+        Write-Host 'Pulso: browser transfer review, credit repayment, receipt retry and unchanged net balance verified.'
     }
     finally {
         if (!$child.HasExited) { $child.Kill($true); $child.WaitForExit() }
