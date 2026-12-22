@@ -170,10 +170,16 @@ Never infer completion from the order or an old Windows checkpoint.
   Five green checks, [2230 tests and Linux browser transfer retry](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/51088481441/job/157751895642).
   Automated review clear on `c7e6a34`; final fixture-only delta inspected,
   no open findings. Both balances and unchanged net verified after a lost reply.
-- FIN-9028 (In Progress, codex/fin-9028-usage-reserve, after FIN-9027):
-  Apply the owner's five-hour usage reserve across project instructions and
-  handoffs. Preserve zero additional spending and safe checkpoint behavior.
-- Next: record personal loans and reconcile partial and full repayments.
+- FIN-9028 Verified Merged: [PR363](https://github.com/Marachert/FinancialAssistant.Host/pull/363)
+  actual `78f0dbf59bb854db349bf617a3fc1c818ec3f349`, GitHub merged_at
+  `2026-12-22T15:19:58Z`, head `d5c1a3d2e059a40b45a1341cf060cbab6033dc68`.
+  Five green checks, [2230 tests and Linux replay](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/51091100018/job/157761056660),
+  exact-head review clear. The five-hour usage reserve applies across handoffs.
+- FIN-9029 (In Progress, codex/fin-9029-personal-loans, after FIN-9028):
+  Preview and record personal lending, borrowing and partial or full repayments.
+  Isolate owners, reconcile wallets and outstanding principal, never count these
+  as income or purchases, and recover the original receipt on identical retry.
+- Next: review personal loans and repayments through the bilingual PWA composer.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing

@@ -276,8 +276,56 @@ async function verifyTransfer(page, origin) {
     await page.locator('.wallet-row').filter({ hasText: 'Test' }).filter({ hasText: /92[.,]70/ }).waitFor();
     await page.locator('.wallet-row').filter({ hasText: 'Card' }).filter({ hasText: /4[.,]75/ }).waitFor();
     if (await net.innerText() !== before) throw new Error('Transfer changed net balance');
+    await verifyLoans(page, origin, await reply.request().headerValue('authorization'), sourceId);
   } finally {
     page.off('request', count);
+  }
+}
+
+async function verifyLoans(page, origin, authorization, walletId) {
+  stage = 'loans';
+  const headers = { Authorization: authorization };
+  const loans = '/wallets/v1/loans';
+  async function call(path, status, data, auth = headers) {
+    const result = await page.request.fetch(origin + path, {
+      method: data ? 'POST' : 'GET', data, headers: auth, maxRedirects: 0, timeout: 12000
+    });
+    if (result.status() !== status) throw new Error('Unexpected loan status');
+    return result.ok() ? result.json() : null;
+  }
+  const terms = { walletId, currency: 'UAH', amount: '20.00', action: 'lend', counterparty: 'Peer' };
+  const preview = await call('/wallets/v1/loan-preview', 200, terms);
+  if (preview.balanceBefore !== '92.70' || preview.balanceAfter !== '72.70' ||
+      preview.outstandingAfter !== '20.00' || (await call(loans, 200)).items.length) throw new Error('Loan preview');
+  const lend = { ...terms, confirmationId: randomUUID() };
+  const receipt = await call(loans, 201, lend);
+  if (!receipt.loanId || !receipt.transactionId || receipt.confirmationId !== lend.confirmationId) {
+    throw new Error('Missing loan');
+  }
+  await call(loans, 409, { ...lend, amount: '10' });
+  const collect = { action: 'collect', walletId, currency: 'UAH', amount: '7', loanId: receipt.loanId, confirmationId: randomUUID() };
+  const other = await call('/auth/v1/register', 201, {
+    email: randomUUID() + '@example.test', password: randomUUID() + 'Ab3!',
+    client: { clientInstanceId: randomUUID(), platform: 'web', appVersion: '0.1.0' }
+  }, {});
+  const otherHeaders = { Authorization: 'Bearer ' + other.accessToken };
+  if ((await call(loans, 200, undefined, otherHeaders)).items.length) throw new Error('Loan isolation');
+  await call(loans, 404, collect, otherHeaders);
+  const part = await call(loans, 201, collect);
+  const list = (await call(loans, 200)).items;
+  if (list.length !== 1 || list[0].outstanding !== '13.00' || list[0].id !== receipt.loanId ||
+      (await call('/wallets/v1', 200)).items.find(w => w.id === walletId)?.balance !== '79.70') {
+    throw new Error('Partial repayment');
+  }
+  await call(loans, 400, { ...collect, amount: '13.01', confirmationId: randomUUID() });
+  await call(loans, 201, { ...collect, amount: '13.00', confirmationId: randomUUID() });
+  if ((await call(loans, 200, collect)).transactionId !== part.transactionId ||
+      (await call(loans, 200, lend)).transactionId !== receipt.transactionId) throw new Error('Loan replay');
+  const final = (await call(loans, 200)).items;
+  if (final.length !== 1 || final.some(item => item.outstanding !== '0.00') ||
+      (await call('/wallets/v1', 200)).items.find(w => w.id === walletId)?.balance !== '92.70' ||
+      (await call('/incomes/v1', 200)).count !== 1 || (await call('/purchases/v1', 200)).count !== 1) {
+    throw new Error('Loan balances or purchase/income history changed');
   }
 }
 

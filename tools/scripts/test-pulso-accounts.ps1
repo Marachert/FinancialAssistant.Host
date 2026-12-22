@@ -24,7 +24,7 @@ function Invoke-Stack {
 }
 
 function Stop-Capture([string]$Message) {
-    if ($Message -cmatch '^failed:(launch|registration|wallet|discard|edit|receipt|restart|replay|readback|income|transfer(?:-shortfall|-edit|-commit|-retry|-readback)?)$') {
+    if ($Message -cmatch '^failed:(launch|registration|wallet|discard|edit|receipt|restart|replay|readback|income|loans|transfer(?:-shortfall|-edit|-commit|-retry|-readback)?)$') {
         throw "Browser capture failed at stage: $($Matches[1])."
     }
     throw 'Browser capture failed without a stage.'
@@ -69,6 +69,7 @@ function Test-Capture([string]$Origin, [string]$Web) {
         Write-Host 'Pulso: browser discard, edit, restart and identical confirmation retry verified.'
         Write-Host 'Pulso: browser income cancel, edit, lost response and single credit verified.'
         Write-Host 'Pulso: browser transfer review, credit repayment, receipt retry and unchanged net balance verified.'
+        Write-Host 'Pulso: lending preview, isolation, partial and full collection, unchanged income and expense history verified.'
     }
     finally {
         if (!$child.HasExited) { $child.Kill($true); $child.WaitForExit() }
@@ -216,6 +217,15 @@ try {
     $move.confirmationId = [guid]::NewGuid()
     Get-Response $origin $movePath 422 ($move | ConvertTo-Json -Compress) $registered.accessToken | Out-Null
 
+    $loans = '/wallets/v1/loans'
+    $borrow = @{ confirmationId = [guid]::NewGuid(); action = 'borrow'; counterparty = 'Peer'
+        walletId = $fromId; amount = '20.00'; currency = 'USD' } | ConvertTo-Json -Compress
+    $debt = Get-Response $origin $loans 201 $borrow $registered.accessToken | ConvertFrom-Json
+    if (!$debt.loanId -or !$debt.transactionId) { throw 'Missing loan receipt.' }
+    $repay = @{ confirmationId = [guid]::NewGuid(); action = 'repay'; loanId = $debt.loanId
+        walletId = $fromId; amount = '20.00'; currency = 'USD' } | ConvertTo-Json -Compress
+    Get-Response $origin $loans 201 $repay $registered.accessToken | Out-Null
+
     # Remove all containers and recreate them against the original data volume.
     Invoke-Stack down
     $base = Start-Accounts
@@ -229,6 +239,13 @@ try {
     Write-Host 'Pulso: anonymous denial, registration, container recreation, session and new sign-in verified.'
 
     $origin = $base -replace '/auth/v1$', ''
+    $original = Get-Response $origin $loans 200 $borrow $again.accessToken | ConvertFrom-Json
+    $closed = Get-Response $origin $loans 200 '' $again.accessToken | ConvertFrom-Json
+    if ($original.transactionId -ne $debt.transactionId -or $closed.items.Length -ne 1 -or
+        $closed.items[0].id -ne $debt.loanId -or $closed.items[0].outstanding -cne '0.00') {
+        throw 'Borrowing replay or repayment failed.'
+    }
+    Write-Host 'Pulso: borrowing, full repayment and loan replay after restart verified.'
     $replay = Get-Response $origin $movePath 200 $moveBody $again.accessToken | ConvertFrom-Json
     if ($replay.transactionId -cne $moved.transactionId -or $replay.confirmedAtUtc -ne $moved.confirmedAtUtc) {
         throw 'Transfer did not recover the original receipt.'
