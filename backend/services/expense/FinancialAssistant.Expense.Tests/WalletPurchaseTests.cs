@@ -109,8 +109,12 @@ public sealed class WalletPurchaseTests
                 }
             };
         }));
-        async Task<string> Verify(WalletPurchase request) =>
-            (await WalletPurchaseService.VerifyWalletAsync(http, access, request, default)).Owner;
+        async Task<string> Verify(WalletPurchase request)
+        {
+            var owner = await WalletSession.OwnerAsync(http, access, default);
+            await WalletPurchaseService.VerifyWalletAsync(http, access, request, default);
+            return owner;
+        }
         Assert.Equal("owner", await Verify(order));
         Assert.Equal(2, calls.Count);
         await Assert.ThrowsAsync<PurchaseWalletUnavailableException>(() => Verify(order with { WalletId = Guid.NewGuid() }));

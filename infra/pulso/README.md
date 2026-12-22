@@ -43,8 +43,8 @@ Pulso requires explicit secrets and a
 validated schema before Identity serves traffic. Its /health/accounts probe
 tests storage; full service readiness still reports pending broker transport.
 Caddy serves the Ukrainian/English PWA and proxies only the five email
-account endpoints, five [wallet paths](../../backend/services/wallet/README.md)
-including income, expense and transfer previews, the authenticated [monobank command](../../web/pulso/README.md)
+account endpoints, six [wallet paths](../../backend/services/wallet/README.md)
+including transfer confirmation and previews, the authenticated [monobank command](../../web/pulso/README.md)
 and `/purchases/v1` and `/incomes/v1`. POST requires a confirmation ID to create a record
 (201). An identical retry returns the same transaction (200); a changed amount
 with that ID conflicts (409). GET returns the owner's latest 50 active records
@@ -52,7 +52,10 @@ and totals across all active records by wallet and currency. The test repeats
 confirmation after container recreation and checks another session cannot write
 to a foreign wallet or read its history. Expense and Income have separate migration and
 runtime roles and keys. This checks persistence, not outbox delivery. Wallet
-balances and previews add confirmed income and subtract purchases. The restart check also
+balances and previews reconcile income, both legs of each transfer and purchases.
+The fixture retries a transfer after recreation and races a transfer with a purchase
+for the same funds. Both depend on the same PostgreSQL database for the shared
+transaction lock, without sharing business tables. The restart check also
 covers spending the exact available amount, cash shortfall and a signed credit
 balance. Test batches wait for fresh 60-second Identity windows because they
 share one loopback address. The PWA client test drops

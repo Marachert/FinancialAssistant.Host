@@ -23,12 +23,13 @@ public sealed partial class WalletPurchaseService(ExpensePersistenceContext cont
     public async Task<PurchaseResult> ConfirmAsync(HttpClient client, AuthenticationHeaderValue access,
         WalletPurchase purchase, CancellationToken cancellationToken)
     {
-        var (owner, opening) = await VerifyWalletAsync(client, access, purchase, cancellationToken);
+        var owner = await WalletSession.OwnerAsync(client, access, cancellationToken);
         var key = purchase.ConfirmationId.ToString("N");
         var store = new PostgresExpenseRecordStore(context);
         // The owner lock serializes retries, corrections and the outbox write in one transaction.
         return await context.WithRecordsAsync(owner, async (records, token) =>
         {
+            var opening = await VerifyWalletAsync(client, access, purchase, token);
             var receipt = await records.GetAsync(Receipts, owner, key);
             if (receipt is not null)
             {
@@ -50,7 +51,7 @@ public sealed partial class WalletPurchaseService(ExpensePersistenceContext cont
             var publisher = new PostgresExpenseRecordEventPublisher(context);
             await publisher.PublishAsync(FinancialRecordEventTypes.ExpenseCreated, item, item.TransactionId, item.TransactionId, token);
             return new PurchaseResult(item, true);
-        }, cancellationToken);
+        }, cancellationToken, portfolio: true);
     }
 
     internal static ExpenseRecord Prepare(string owner, WalletPurchase purchase, DateTimeOffset confirmedAt)
@@ -109,11 +110,11 @@ public sealed partial class WalletPurchaseService(ExpensePersistenceContext cont
         }
     }
 
-    internal static async Task<(string Owner, WalletOpening Opening)> VerifyWalletAsync(HttpClient client, AuthenticationHeaderValue access,
+    internal static async Task<WalletOpening> VerifyWalletAsync(HttpClient client, AuthenticationHeaderValue access,
         WalletPurchase purchase, CancellationToken token)
     {
-        var (owner, opening) = await WalletSession.FindAsync(client, access, purchase.WalletId, purchase.Currency, token,
+        var opening = await WalletSession.FindAsync(client, access, purchase.WalletId, purchase.Currency, token,
             includeIncome: true);
-        return (owner, opening ?? throw new PurchaseWalletUnavailableException());
+        return opening ?? throw new PurchaseWalletUnavailableException();
     }
 }

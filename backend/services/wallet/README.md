@@ -1,6 +1,6 @@
 # Pulso private wallets
 
-The private Linux stack uses a single versioned, encrypted record per owner
+The private Linux stack uses a versioned, encrypted opening portfolio per owner
 in fa_wallet with separate runtime and migration roles. Changes acquire an
 owner lock and use revision checks. Limit: 100 wallets, 100 characters per
 name. The [PWA](../../../web/pulso/README.md) supports personal wallets only.
@@ -22,14 +22,29 @@ This is the sum of signed wallet balances, not period cash flow, an allowance,
 or total net worth. Never deduct the same card debt again.
 
 Stored balances are openings. List, create, select and preview add confirmed
-income and subtract active purchases per wallet and currency. Never persist
-a projection as an opening. Income checks /wallets/v1/openings; Expense uses
-/wallets/v1/funded (openings plus income). These session-verified paths and
+income, apply net transfers and subtract active purchases per wallet and
+currency. Never persist a projection as an opening. Income checks its upper
+bound via /wallets/v1/openings (opening plus positive net inbound transfers);
+Expense uses /wallets/v1/funded (opening plus income and signed transfers).
+These session-verified paths and
 /incomes/v1/totals and /purchases/v1/totals are not exposed by the edge.
 Unavailable totals fail closed. Expense rechecks remaining cash or debit
 under the owner lock and returns 422 for a shortfall. Existing confirmation
 IDs are reconciled first. Credit limits inform previews, not payment
 authorization; recording a past expense is not a bank transaction.
+
+Each transfer is one immutable encrypted receipt in fa_wallet, keyed by owner
+and confirmation ID. Both legs come from the same receipt. Readback pages
+the owner's receipts in batches of 100. There are no income or expense
+records for transfers. The credit ceiling also applies before subtracting
+purchases, so a future archive cannot cause overflow.
+
+The private stack uses one PostgreSQL database. A transaction-level advisory
+lock shared by the three services serializes portfolio reads and confirmed
+writes per owner before any service-local lock. Internal opening, funding
+and totals reads do not reacquire that lock. Do not split these services
+across databases without replacing the coordination protocol. No role
+receives access to another service's business tables.
 
 ## Private Pulso HTTPS API
 
@@ -46,6 +61,12 @@ checks the access token, and the wallet service checks active session state.
   and reconcile. A duplicate never replaces an existing wallet.
 - POST /wallets/v1/default accepts only id and returns 200 with the updated
   list. An unknown or foreign wallet returns 404.
+- POST /wallets/v1/transfers accepts the transfer preview fields and a nonempty
+  confirmationId UUID. A new receipt returns 201 with transactionId, confirmedAtUtc,
+  confirmationId, sourceId, destinationId, currency and fixed-decimal amount.
+  Resubmit the identical order to recover the original receipt (200); changed
+  terms return 409. A cash or debit shortfall returns 422. An inaccessible
+  wallet returns 404. This records an internal movement, not a bank payment.
 - POST /wallets/v1/transfer-preview requires distinct sourceId and destinationId,
   a positive decimal string amount and a currency shared by both personal wallets.
   An unknown or foreign wallet returns 404. The response contains amount, currency

@@ -30,6 +30,11 @@ public static class PurchaseBalances
             }
         }
 
+        return Adjust(openings, amounts);
+    }
+
+    internal static PersonalWallets Adjust(PersonalWallets openings, IReadOnlyDictionary<Guid, decimal> amounts)
+    {
         var result = new PersonalWallets(openings.OwnerId);
         try
         {

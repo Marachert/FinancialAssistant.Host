@@ -105,8 +105,12 @@ public sealed class WalletIncomeTests
                 }
             };
         }));
-        async Task<string> Verify(WalletIncome request) =>
-            (await WalletIncomeService.VerifyWalletAsync(http, access, request, default)).Owner;
+        async Task<string> Verify(WalletIncome request)
+        {
+            var owner = await WalletSession.OwnerAsync(http, access, default);
+            await WalletIncomeService.VerifyWalletAsync(http, access, request, default);
+            return owner;
+        }
         Assert.Equal("owner", await Verify(order));
         Assert.Equal(2, calls.Count);
         await Assert.ThrowsAsync<IncomeWalletUnavailableException>(() => Verify(order with { WalletId = Guid.NewGuid() }));

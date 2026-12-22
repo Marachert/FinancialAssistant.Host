@@ -26,14 +26,13 @@ public static class WalletSession
     private sealed record Identity(string UserId);
     private sealed record WalletList(WalletOpening[] Items);
 
-    public static async Task<(string Owner, WalletOpening? Opening)> FindAsync(HttpClient client,
+    public static async Task<WalletOpening?> FindAsync(HttpClient client,
         AuthenticationHeaderValue access, Guid walletId, string currency, CancellationToken token, bool includeIncome = false)
     {
-        var owner = await OwnerAsync(client, access, token);
         var endpoint = includeIncome ? "http://127.0.0.1:8081/wallets/v1/funded" : "http://127.0.0.1:8081/wallets/v1/openings";
         var wallets = await GetAsync<WalletList>(client, access, endpoint, token);
         if (wallets.Items is null) { throw new StorageUnavailableException(); }
-        return (owner, wallets.Items.FirstOrDefault(w => w.Id == walletId && w.Currency == currency));
+        return wallets.Items.FirstOrDefault(w => w.Id == walletId && w.Currency == currency);
     }
 
     public static async Task<string> OwnerAsync(HttpClient client, AuthenticationHeaderValue access, CancellationToken token)

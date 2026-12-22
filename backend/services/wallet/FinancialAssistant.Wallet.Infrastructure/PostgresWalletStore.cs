@@ -28,6 +28,37 @@ public sealed class PostgresWalletStore
     public Task<PersonalWallets> SetDefaultAsync(string owner, Guid id, CancellationToken token = default) =>
         RunAsync(owner, wallets => wallets.SetDefault(id), token);
 
+    // Private callers already hold the cross-service portfolio gate.
+    public Task<WalletPosition> ReadPositionAsync(string owner, CancellationToken token) =>
+        store.ExecuteAsync([owner], (records, _) => WalletPosition.ReadAsync(records, owner), token);
+
+    public Task<WalletBalances> ReadBalancesAsync(string owner, Func<WalletPosition, Task<WalletBalances>> project,
+        CancellationToken token) =>
+        store.ExecuteAsync([owner], async (records, _) =>
+            await project(await WalletPosition.ReadAsync(records, owner)), token, portfolioOwner: owner);
+
+    public Task<TransferResult> TransferAsync(string owner, TransferOrder order,
+        Func<WalletPosition, Task<WalletBalances>> project, CancellationToken token)
+    {
+        order.Validate();
+        var key = order.ConfirmationId.ToString("N");
+        return store.ExecuteAsync([owner], async (records, _) =>
+        {
+            var existing = await records.GetAsync(WalletPosition.Bucket, owner, key);
+            if (existing is not null) { return WalletPosition.Replay(order, existing); }
+
+            var balances = await project(await WalletPosition.ReadAsync(records, owner));
+            balances.CheckTransfer(order);
+            // Both legs are derived from this one immutable, owner-scoped receipt.
+            var receipt = new TransferReceipt(order, Guid.NewGuid(), DateTimeOffset.UtcNow);
+            if (!await records.InsertAsync(WalletPosition.Bucket, owner, key, OwnedRecordCodec.Encode(1, receipt)))
+            {
+                throw new StorageConflictException();
+            }
+            return new TransferResult(receipt, true);
+        }, token, portfolioOwner: owner);
+    }
+
     internal static async Task<(PersonalWallets Wallets, DurableRecord? Record)> ReadLockedAsync(
         OwnedRecordTransaction transaction, string owner)
     {

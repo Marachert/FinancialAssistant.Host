@@ -246,7 +246,8 @@ public sealed class OwnedPostgresStore : IAsyncDisposable
     }
 
     public async Task<T> ExecuteAsync<T>(IReadOnlyCollection<string> lockKeys,
-        Func<OwnedRecordTransaction, CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default)
+        Func<OwnedRecordTransaction, CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default,
+        string? portfolioOwner = null)
     {
         if (lockKeys.Count > 32) { throw new ArgumentException("Too many transaction locks.", nameof(lockKeys)); }
         var locks = lockKeys.Select(key => System.Buffers.Binary.BinaryPrimitives.ReadInt64BigEndian(
@@ -261,6 +262,18 @@ public sealed class OwnedPostgresStore : IAsyncDisposable
             await ValidateOwnershipAsync(connection, identity, false, token);
             await ValidateVersionAsync(connection, identity, false, token);
             await ValidateKeysAsync(connection, identity, protection, false, token);
+            // Pulso shares one database, not tables. Take this cross-schema gate before
+            // service locks so a writer can still read another service's committed totals.
+            if (portfolioOwner is not null)
+            {
+                ArgumentException.ThrowIfNullOrWhiteSpace(portfolioOwner);
+                var digest = SHA256.HashData(Encoding.UTF8.GetBytes("pulso:portfolio:" + portfolioOwner));
+                // The two-int PostgreSQL advisory key space never overlaps local bigint locks.
+                await using var portfolio = new NpgsqlCommand("SELECT pg_advisory_xact_lock($1, $2)", connection);
+                portfolio.Parameters.AddWithValue(System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(digest));
+                portfolio.Parameters.AddWithValue(System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(digest.AsSpan(4)));
+                await portfolio.ExecuteNonQueryAsync(token);
+            }
             foreach (var key in locks)
             {
                 await using var gate = new NpgsqlCommand("SELECT pg_advisory_xact_lock($1)", connection);

@@ -12,6 +12,7 @@ internal sealed record SessionOwner(string UserId);
 internal sealed record NewWallet(Guid Id, string Name, string Kind, string Currency, string Balance, string? CreditLimit);
 internal sealed record SelectWallet(Guid Id);
 internal sealed record EntryPreview(Guid? WalletId, string Amount, string Currency);
+internal sealed record ConfirmTransfer(Guid ConfirmationId, Guid SourceId, Guid DestinationId, string Amount, string Currency);
 internal sealed record TransferRequest(Guid SourceId, Guid DestinationId, string Amount, string Currency);
 
 internal static partial class WalletEndpoints
@@ -19,14 +20,14 @@ internal static partial class WalletEndpoints
     private static string Owner(HttpContext http) => ((SessionOwner)http.Items[typeof(SessionOwner)]!).UserId;
 
     public static async Task<IResult> ListAsync(HttpContext http, PostgresWalletStore store) =>
-        Results.Ok(View(await CurrentAsync(http, await store.ReadAsync(Owner(http), http.RequestAborted))));
+        Results.Ok(View(await CurrentAsync(http, store)));
 
     public static async Task<IResult> OpeningsAsync(HttpContext http, PostgresWalletStore store) =>
-        FundsView(await store.ReadAsync(Owner(http), http.RequestAborted));
+        FundsView((await store.ReadPositionAsync(Owner(http), http.RequestAborted)).CreditBase());
 
     // Expense subtracts its locked purchases. Never call Expense from this route.
     public static async Task<IResult> FundedAsync(HttpContext http, PostgresWalletStore store) =>
-        FundsView(await FundedAsync(http, await store.ReadAsync(Owner(http), http.RequestAborted)));
+        FundsView(await FundedAsync(http, await store.ReadPositionAsync(Owner(http), http.RequestAborted)));
 
     private static IResult FundsView(PersonalWallets wallets)
     {
@@ -42,15 +43,18 @@ internal static partial class WalletEndpoints
         });
     }
 
-    private static async Task<PersonalWallets> CurrentAsync(HttpContext http, PersonalWallets openings)
+    private static async Task<PersonalWallets> CurrentAsync(HttpContext http, PostgresWalletStore store) =>
+        (await store.ReadBalancesAsync(Owner(http), position => ProjectBalancesAsync(http, position), http.RequestAborted)).Current;
+
+    private static async Task<WalletBalances> ProjectBalancesAsync(HttpContext http, WalletPosition position)
     {
-        // Read purchases first: a newly committed purchase may already rely on a concurrent credit.
         var purchases = await TotalsAsync(http, "http://127.0.0.1:8082/purchases/v1/totals");
-        return PurchaseBalances.Apply(await FundedAsync(http, openings), purchases);
+        var funded = await FundedAsync(http, position);
+        return new WalletBalances(funded, PurchaseBalances.Apply(funded, purchases));
     }
 
-    private static async Task<PersonalWallets> FundedAsync(HttpContext http, PersonalWallets openings) =>
-        PurchaseBalances.AddIncome(openings, await TotalsAsync(http, "http://127.0.0.1:8083/incomes/v1/totals"));
+    private static async Task<PersonalWallets> FundedAsync(HttpContext http, WalletPosition position) =>
+        position.Funded(await TotalsAsync(http, "http://127.0.0.1:8083/incomes/v1/totals"));
 
     private static async Task<PurchaseTotal[]> TotalsAsync(HttpContext http, string endpoint)
     {
@@ -68,6 +72,29 @@ internal static partial class WalletEndpoints
         return totals ?? throw new StorageUnavailableException();
     }
 
+    public static async Task<IResult> TransferAsync(HttpContext http, ConfirmTransfer body, PostgresWalletStore store)
+    {
+        try
+        {
+            var order = new TransferOrder(body.ConfirmationId, body.SourceId, body.DestinationId, Amount(body.Amount), body.Currency);
+            var result = await store.TransferAsync(Owner(http), order, position => ProjectBalancesAsync(http, position), http.RequestAborted);
+            var receipt = result.Receipt;
+            return Results.Json(new
+            {
+                receipt.TransactionId,
+                receipt.ConfirmedAtUtc,
+                receipt.Order.ConfirmationId,
+                receipt.Order.SourceId,
+                receipt.Order.DestinationId,
+                receipt.Order.Currency,
+                amount = Money(receipt.Order.Amount)
+            }, statusCode: result.Created ? 201 : 200);
+        }
+        catch (TransferShortfallException) { return Results.UnprocessableEntity(); }
+        catch (InvalidOperationException) { return Results.NotFound(); }
+        catch (ArgumentException) { return Results.BadRequest(); }
+    }
+
     public static async Task<IResult> PreviewTransferAsync(HttpContext http, TransferRequest body, PostgresWalletStore store)
     {
         if (body.SourceId == Guid.Empty || body.DestinationId == Guid.Empty || body.SourceId == body.DestinationId)
@@ -75,7 +102,7 @@ internal static partial class WalletEndpoints
             return Results.BadRequest();
         }
 
-        var wallets = await CurrentAsync(http, await store.ReadAsync(Owner(http), http.RequestAborted));
+        var wallets = await CurrentAsync(http, store);
         try
         {
             var preview = wallets.PreviewTransfer(body.SourceId, body.DestinationId, Amount(body.Amount), body.Currency);
@@ -118,7 +145,7 @@ internal static partial class WalletEndpoints
 
     private static async Task<IResult> ProjectAsync(HttpContext http, EntryPreview body, PostgresWalletStore store, bool income)
     {
-        var wallets = await CurrentAsync(http, await store.ReadAsync(Owner(http), http.RequestAborted));
+        var wallets = await CurrentAsync(http, store);
         try
         {
             var wallet = wallets.Resolve(body.WalletId);
@@ -174,8 +201,8 @@ internal static partial class WalletEndpoints
             };
             var wallet = new PersonalWallet(body.Id, owner, body.Name, kind, body.Currency,
                 Amount(body.Balance), body.CreditLimit is null ? null : Amount(body.CreditLimit));
-            var result = await store.AddAsync(owner, wallet, http.RequestAborted);
-            return Results.Json(View(await CurrentAsync(http, result)), statusCode: 201);
+            await store.AddAsync(owner, wallet, http.RequestAborted);
+            return Results.Json(View(await CurrentAsync(http, store)), statusCode: 201);
         }
         catch (ArgumentException error) when (error.ParamName == "wallet")
         {
@@ -191,8 +218,8 @@ internal static partial class WalletEndpoints
     {
         try
         {
-            var result = await store.SetDefaultAsync(Owner(http), body.Id, http.RequestAborted);
-            return Results.Ok(View(await CurrentAsync(http, result)));
+            await store.SetDefaultAsync(Owner(http), body.Id, http.RequestAborted);
+            return Results.Ok(View(await CurrentAsync(http, store)));
         }
         catch (InvalidOperationException)
         {
