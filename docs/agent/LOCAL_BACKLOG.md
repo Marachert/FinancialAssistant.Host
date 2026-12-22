@@ -164,9 +164,15 @@ Never infer completion from the order or an old Windows checkpoint.
   `2026-12-22T02:40:42Z`, head `69f25c5bc8099b515eae70203849a1cd00dd5cba`.
   Five green checks, [2230 tests and Linux transfer replay and concurrent spend](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/50954824308/job/157302825186),
   exact-head review clear. Both legs derive from one receipt.
-- FIN-9027 (In Progress, codex/fin-9027-pwa-transfers, after FIN-9026):
-  Review both wallet balances in the bilingual composer, edit or cancel,
-  confirm explicitly and retry a lost response without a second transfer.
+- FIN-9027 Verified Merged: [PR362](https://github.com/Marachert/FinancialAssistant.Host/pull/362)
+  actual `57049904a7765ce29f92751bc5bfaf2684a8a701`, GitHub merged_at
+  `2026-12-22T15:04:56Z`, head `54c92a3834743c708e3d35518f97c4b608627c91`.
+  Five green checks, [2230 tests and Linux browser transfer retry](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/51088481441/job/157751895642).
+  Automated review clear on `c7e6a34`; final fixture-only delta inspected,
+  no open findings. Both balances and unchanged net verified after a lost reply.
+- FIN-9028 (In Progress, codex/fin-9028-usage-reserve, after FIN-9027):
+  Apply the owner's five-hour usage reserve across project instructions and
+  handoffs. Preserve zero additional spending and safe checkpoint behavior.
 - Next: record personal loans and reconcile partial and full repayments.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.

@@ -63,12 +63,12 @@ fallback, extra spending, access-control bypass or test-result waiver is granted
 
 Jira is retired. Use the repository queue without bypassing permissions or licensing. Keep all access, privacy, financial correctness and review gates. Paid integrations must stay disabled or use a legitimate free alternative.
 
-Owner clarification, 2026-10-09: the 40% pause threshold is revoked for Windows,
-Mac and future development. Continue within included subscription allowance until
-the owner stops work or ordinary included use is exhausted. Apply the `AGENTS.md`
-eligibility checks and safe checkpoint/lock cleanup at that boundary. Unverifiable
-eligibility requires a safe stop. No credit redemption, paid fallback or additional
-spending is authorized; this does not change subscription/billing settings.
+Owner directive, 2026-12-22: follow the [Owner Usage Guard](../../AGENTS.md#owner-usage-guard)
+on Windows, Mac and future development computers. Preserve at least 10% of the
+five-hour allowance. Begin safe handoff by 15% remaining, earlier for long steps.
+Use the actual five-hour window, not weekly usage or the POC completion percentage.
+Pause if the window or eligibility cannot be verified. No credit redemption, paid
+fallback or additional spending is authorized; billing settings are unchanged.
 
 Stop autonomous delivery and report a blocker when:
 

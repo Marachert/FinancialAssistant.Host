@@ -119,6 +119,12 @@ verified restart replay, isolation and single spend when a purchase races a
 transfer. The PWA transfer flow, loans, repayments and savings remain open.
 4/10 (40%), +0 percentage points.
 
+FIN-9027 (2026-12-22): [PR362](https://github.com/Marachert/FinancialAssistant.Host/pull/362) verified merged.
+[2230 tests and Linux browser checks](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/51088481441/job/157751895642)
+verified transfer review, credit repayment, retry after a lost receipt and
+unchanged net balance. Personal loans, repayments and savings remain open.
+4/10 (40%), +0 percentage points. First-user testing: Not Ready.
+
 ## Linux and mobile web acceptance
 
 **4/10 verified scenarios (40%). First-user testing: Not Ready.** This measures
