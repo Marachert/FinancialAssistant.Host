@@ -180,10 +180,16 @@ Never infer completion from the order or an old Windows checkpoint.
   `2026-12-22T17:14:33Z`, head `0ac0cf635d3fef83e9430ab9628cd6b441894c01`.
   Five green checks, [2236 tests and Linux loan reconciliation](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/51096700576/job/157780669284),
   exact-head review clear. Both loan directions, repayment and isolation verified.
-- FIN-9030 (In Progress, codex/fin-9030-pwa-loans, after FIN-9029):
-  Review loans and repayments in the bilingual PWA, distinguish open and
-  settled balances, select the exact debt and recover a lost confirmation.
-- Next: optional savings goals and reconciliation for the Money scenario.
+- FIN-9030 Verified Merged: [PR365](https://github.com/Marachert/FinancialAssistant.Host/pull/365)
+  actual `880be641b3e2c97cdcd21569171073665b5a2050`, GitHub merged_at
+  `2026-12-22T17:38:42Z`, head `dc629bc214ebafd27fdf7ae5956a1dcceadbbc5a`.
+  Five green checks, [2236 tests and Linux browser loan retry](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/51123222019/job/157874107012),
+  exact-head review clear. Personal lending and repayment in the PWA.
+- FIN-9031 (In Progress, codex/fin-9031-savings-goals, after FIN-9030):
+  Optional savings goals in Pulso, one per dedicated non-credit wallet.
+  Track multiple targets, reconcile transfers, retire without moving money,
+  and verify owner isolation, restart and retries.
+- Next: assess the Money evidence, then connect the signed-in Pulse home to real wallet balances.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing

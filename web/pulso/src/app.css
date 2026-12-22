@@ -108,7 +108,21 @@ p { line-height:1.6 }
 .wallet-editor .primary { width:100%; margin-top:20px }
 .amount-fields { display:grid; grid-template-columns:minmax(0,1fr) 95px; gap:10px }
 .wallet-editor .switch { gap:4px }
-.wallets .debts { padding:0 8px; color:#7ff3dc }
+.wallet-tools { display:grid; grid-template-columns:1.35fr 1fr; margin-bottom:12px; gap:8px }
+.wallet-tools button { border-radius:6px; background:#123930; color:#7ff3dc; font-weight:600 }
+.wallet-tools .debts { background:#203953; color:#a7d5ff }
+.wallet-tools .debts svg { color:inherit }
+.savings { overflow-wrap:anywhere }
+.savings > header { margin-bottom:12px }
+.savings section { padding:10px 0; border-top:1px solid #35434f; font-variant-numeric:tabular-nums }
+.savings section div { min-width:0 }
+.savings section small { display:block; margin-top:4px }
+.savings section p { margin:4px 0; font-size:15px }
+.savings section strong { font-size:17px }
+.savings progress { width:100%; height:12px; accent-color:#54ffda }
+.savings [role=alert] { color:#ffbf91 }
+.savings > button { width:100% }
+.savings button:disabled { opacity:.55 }
 .loans h3 { margin:18px 0 4px; font-size:15px; color:#cbdeec }
 .loan-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
 .loan-actions button { background:#123930; border-radius:6px; padding:6px }

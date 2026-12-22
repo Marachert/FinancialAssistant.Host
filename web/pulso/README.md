@@ -65,6 +65,15 @@ initiates a payment. After a lost response use Check transfer in the same
 session to recover the original receipt. After a reload, check both balances
 before recording anything again.
 
+## Optional savings goals
+
+Choose Накопичення / Savings. A goal tracks one cash or debit wallet in its own
+currency. You can use Pulso without goals, or choose different wallets for
+different goals. Enter a name and target, then confirm. No money is transferred
+or locked. Review the progress after a purchase, deposit or transfer by reopening
+Savings. Progress follows the current wallet balance, not lifetime contributions.
+Closing a goal releases its wallet for another goal, without changing the balance.
+
 ## Personal loans
 
 Open Борги / Debts or enter "Дав у борг Олені 500 грн", "Позичив у Олени 500 грн",

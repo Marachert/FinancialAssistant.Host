@@ -57,7 +57,11 @@ export type TransferPreview = {
   source: Leg & Pick<Exclude<Projection, { state: 'income' }>, 'additionalDebt' | 'state'>;
   destination: Leg & { debtRepaid: string };
 };
+export type GoalDraft = { id: string; name: string; target: string; walletId: string; currency: string };
+export type Goal = GoalDraft & { saved: string; remaining: string; percent: number };
 export type Session = {
+  goals: () => Promise<Goal[] | 'expired' | 'unavailable'>;
+  changeGoal: (change: GoalDraft | { id: string }) => Promise<'saved' | 'expired' | 'invalid' | 'conflict' | 'uncertain'>;
   loans: () => Promise<Loan[] | 'expired' | 'unavailable'>;
   previewLoan: (terms: LoanTerms) => Promise<LoanPreview | 'expired' | 'unavailable' | 'invalid'>;
   pendingEntry: () => Confirmation | null;
@@ -76,6 +80,7 @@ const routes = {
   monobank: '/wallets/v1/monobank', wallets: '/wallets/v1', primary: '/wallets/v1/default',
   expensePreview: '/wallets/v1/expense-preview', incomePreview: '/wallets/v1/income-preview',
   transferPreview: '/wallets/v1/transfer-preview', transfers: '/wallets/v1/transfers',
+  goals: '/wallets/v1/goals', retireGoal: '/wallets/v1/goals/retire',
   loans: '/wallets/v1/loans', loanPreview: '/wallets/v1/loan-preview',
   purchases: '/purchases/v1', incomes: '/incomes/v1'
 };
@@ -185,6 +190,30 @@ export async function authenticate(operation: Operation, email: string, password
           }
         } catch { /* Never replace an uncertain confirmation ID. */ }
         finally { sending = false; }
+        return 'uncertain';
+      },
+      goals: async () => {
+        if (expires <= Date.now()) return 'expired';
+        try {
+          const reply = await request('goals', undefined, data.accessToken);
+          if (reply.status === 401 || expires <= Date.now()) return 'expired';
+          const items = reply.data?.items;
+          if (reply.status === 200 && Array.isArray(items) && items.every((g: Goal) =>
+            present(g?.id) && present(g.name) && present(g.walletId) && ['UAH', 'USD', 'GBP', 'EUR'].includes(g.currency) &&
+            money(g.target) && money(g.saved) && money(g.remaining) && Number.isInteger(g.percent) &&
+            g.percent >= 0 && g.percent <= 100)) return items;
+        } catch { /* No local savings estimate. */ }
+        return 'unavailable';
+      },
+      changeGoal: async change => {
+        if (expires <= Date.now()) return 'expired';
+        try {
+          const result = await request('walletId' in change ? 'goals' : 'retireGoal', change, data.accessToken);
+          if (result.status === 401 || expires <= Date.now()) return 'expired';
+          if (result.status === 409) return 'conflict';
+          if (result.status === 400 || result.status === 404) return 'invalid';
+          if ((result.status === 200 || result.status === 201) && result.data?.id === change.id) return 'saved';
+        } catch { /* Keep the original ID for retry. */ }
         return 'uncertain';
       },
       loans: async () => {

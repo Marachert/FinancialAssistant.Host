@@ -236,6 +236,23 @@ test('access requires HTTPS, verified identity and matching session; errors are 
     responses.push(new Response(null, { status: 422 }));
     assert.equal(await returning.confirmEntry({ ...move, confirmationId: crypto.randomUUID() }), 'shortfall');
     assert.equal(returning.pendingEntry(), null);
+    const goal = { id: crypto.randomUUID(), name: 'Reserve', walletId: card.id, target: '100.00', currency: 'UAH' };
+    const progress = { ...goal, saved: '99.99', remaining: '0.01', percent: 99 };
+    responses.push(Response.json({ items: [progress] }), Response.json({ items: [{ ...progress, percent: 101 }] }));
+    assert.deepEqual(await returning.goals(), [progress]);
+    assert.equal(calls.at(-1).path, '/wallets/v1/goals');
+    assert.equal(await returning.goals(), 'unavailable');
+    assert.equal(await returning.changeGoal(goal), 'uncertain');
+    const createBody = calls.at(-1).options.body;
+    responses.push(Response.json({ id: goal.id }), new Response(null, { status: 409 }));
+    assert.equal(await returning.changeGoal(goal), 'saved');
+    assert.equal(calls.at(-1).options.body, createBody);
+    assert.equal(await returning.changeGoal(goal), 'conflict');
+    responses.push(Response.json({ id: 'other' }), Response.json({ id: goal.id }));
+    assert.equal(await returning.changeGoal({ id: goal.id }), 'uncertain');
+    assert.equal(await returning.changeGoal({ id: goal.id }), 'saved');
+    assert.equal(calls.at(-1).path, '/wallets/v1/goals/retire');
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), { id: goal.id });
     const debt = { id: crypto.randomUUID(), direction: 'borrow', counterparty: 'Peer', currency: 'UAH',
       principal: '50.00', outstanding: '25.00' };
     responses.push(Response.json({ items: [debt] }), Response.json({ items: [{ ...debt, outstanding: -1 }] }));
