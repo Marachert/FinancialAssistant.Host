@@ -3,7 +3,7 @@ using FinancialAssistant.Wallet.Domain;
 
 namespace FinancialAssistant.Wallet.Infrastructure;
 
-public sealed class PostgresWalletStore
+public sealed partial class PostgresWalletStore
 {
     private const string Bucket = "personal_wallets";
     private const string Record = "portfolio";

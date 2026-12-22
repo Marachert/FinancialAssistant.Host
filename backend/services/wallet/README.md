@@ -22,10 +22,10 @@ This is the sum of signed wallet balances, not period cash flow, an allowance,
 or total net worth. Never deduct the same card debt again.
 
 Stored balances are openings. List, create, select and preview add confirmed
-income, apply net transfers and subtract active purchases per wallet and
-currency. Never persist a projection as an opening. Income checks its upper
-bound via /wallets/v1/openings (opening plus positive net inbound transfers);
-Expense uses /wallets/v1/funded (opening plus income and signed transfers).
+income, apply signed transfers and loan movements and subtract active purchases
+per wallet and currency. Never persist a projection as an opening. Income checks
+its upper bound via /wallets/v1/openings (opening plus positive net movements);
+Expense uses /wallets/v1/funded (opening plus income and signed movements).
 These session-verified paths and
 /incomes/v1/totals and /purchases/v1/totals are not exposed by the edge.
 Unavailable totals fail closed. Expense rechecks remaining cash or debit
@@ -38,6 +38,14 @@ and confirmation ID. Both legs come from the same receipt. Readback pages
 the owner's receipts in batches of 100. There are no income or expense
 records for transfers. The credit ceiling also applies before subtracting
 purchases, so a future archive cannot cause overflow.
+
+Personal loans are principal only. Each draw or repayment has one immutable,
+encrypted receipt per owner and loan confirmation ID in fa_wallet. A loan's
+outstanding amount is its principal less confirmed repayments. Resolve openings
+before repayments across all pages, independent of storage order. Reconcile
+signed wallet movements separately from income and expense history. A credit
+card's own debt is distinct from the principal owed to or by another person.
+A wallet balance is not a calculation of net worth.
 
 The private stack uses one PostgreSQL database. A transaction-level advisory
 lock shared by the three services serializes portfolio reads and confirmed
@@ -61,6 +69,21 @@ checks the access token, and the wallet service checks active session state.
   and reconcile. A duplicate never replaces an existing wallet.
 - POST /wallets/v1/default accepts only id and returns 200 with the updated
   list. An unknown or foreign wallet returns 404.
+- POST /wallets/v1/loan-preview takes walletId, currency, positive decimal
+  string amount and action. For "lend" (out) or "borrow" (in) supply a
+  counterparty alias (1-64 characters), no loanId. For "collect" (in) or
+  "repay" (out) supply an existing loanId, no alias. Repayments may use a
+  different owned wallet in the same currency. The response includes wallet
+  and outstanding principal before and after, additional card debt, card debt
+  repaid and a debit state or "received". No reservation or write.
+- POST /wallets/v1/loans confirms the same fields plus a new confirmationId
+  UUID. Returns 201 with loanId, transactionId and confirmation details; retry
+  unchanged for the same receipt (200), even after full settlement. Changed
+  terms return 409. Wrong direction, overpayment or currency mismatch returns
+  400, unavailable loan or wallet 404, insufficient non-credit funds 422.
+- GET /wallets/v1/loans lists only the session owner's loans with id, direction,
+  counterparty, currency, principal and outstanding (zero for settled loans).
+  This API records past movements only; it never initiates a payment.
 - POST /wallets/v1/transfers accepts the transfer preview fields and a nonempty
   confirmationId UUID. A new receipt returns 201 with transactionId, confirmedAtUtc,
   confirmationId, sourceId, destinationId, currency and fixed-decimal amount.

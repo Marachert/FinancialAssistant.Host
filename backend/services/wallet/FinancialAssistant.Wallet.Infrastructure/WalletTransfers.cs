@@ -32,7 +32,7 @@ public sealed record WalletBalances(PersonalWallets Funded, PersonalWallets Curr
     }
 }
 
-public sealed class WalletPosition
+public sealed partial class WalletPosition
 {
     internal const string Bucket = "wallet_transfers";
     private readonly Dictionary<Guid, decimal> offsets = new();
@@ -97,6 +97,17 @@ public sealed class WalletPosition
             }
             cursor = page.Count < 100 ? null : page[^1].Cursor;
         } while (cursor is not null);
+        var loans = new List<LoanReceipt>();
+        do
+        {
+            var page = await records.ReadPageAsync(LoanBucket, owner, cursor);
+            foreach (var item in page)
+            {
+                loans.Add(DecodeLoan(new DurableRecord(item.Revision, item.Payload)));
+            }
+            cursor = page.Count < 100 ? null : page[^1].Cursor;
+        } while (cursor is not null);
+        position.IncludeLoans(loans);
         return position;
     }
 }

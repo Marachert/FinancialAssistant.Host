@@ -37,6 +37,8 @@ public static class PulsoGateway
                 WalletRoute("wallets", "/wallets/v1", ["GET", "POST"]),
                 WalletRoute("wallet-default", "/wallets/v1/default", ["POST"]),
                 WalletRoute("wallet-income-preview", "/wallets/v1/income-preview", ["POST"]),
+                WalletRoute("wallet-loans", "/wallets/v1/loans", ["GET", "POST"]),
+                WalletRoute("wallet-loan-preview", "/wallets/v1/loan-preview", ["POST"]),
                 WalletRoute("wallet-transfers", "/wallets/v1/transfers", ["POST"]),
                 WalletRoute("wallet-transfer-preview", "/wallets/v1/transfer-preview", ["POST"]),
                 WalletRoute("wallet-expense-preview", "/wallets/v1/expense-preview", ["POST"]),
