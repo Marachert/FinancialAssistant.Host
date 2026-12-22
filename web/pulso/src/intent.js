@@ -43,6 +43,24 @@ export function transferIntent(value) {
   return { kind: 'transfer', amount, currency: unit === 'ГРН' || unit === '₴' ? 'UAH' : unit ?? null };
 }
 
+/** @returns {{kind:'loan',action:'lend'|'borrow'|'collect'|'repay',amount:string,currency:string|null,counterparty:string}|null} */
+export function loanIntent(value) {
+  const match = /^(позичи(?:в|ла) [ув]|взя(?:в|ла) у борг|borrowed from|borrowed|borrow|да(?:в|ла) у борг|позичив|позичила|lent|lend|мені повернули|повернули борг|collected|collect|повернув борг|повернула борг|repaid|repay) +(?:([\p{L}][\p{L} ’'.-]{0,63}) +)?(\d{1,12}|\d{1,3}(?:[ \u00a0\u202f]\d{3}){1,3})([.,]\d{1,2})? *(грн|₴|uah|usd|eur|gbp)?$/iu.exec(value.trim());
+  if (!match) return null;
+  const verb = match[1].toLowerCase();
+  const counterparty = match[2]?.trim() ?? '';
+  if (/^(позичив|позичила)$/u.test(verb) && (!counterparty || /^(у|в|від)( |$)/iu.test(counterparty))) return null;
+  if (!counterparty && / (у|в|from)$/u.test(verb)) return null;
+  const action = /^(позичи.* [ув]|вз|borrow)/u.test(verb) ? 'borrow'
+    : /^(мені|повернули|collect)/u.test(verb) ? 'collect'
+    : /^(поверн|repa)/u.test(verb) ? 'repay' : 'lend';
+  const amount = decimalInput(match[3].replace(/\s/g, '') + (match[4] ?? ''));
+  if (!amount || !/[1-9]/.test(amount)) return null;
+  const unit = match[5]?.toUpperCase();
+  return { kind: 'loan', action, amount, counterparty,
+    currency: unit === 'ГРН' || unit === '₴' ? 'UAH' : unit ?? null };
+}
+
 export function expenseIntent(value) {
   const match = /^(?:(?:витрата|expense) +([\p{L}][\p{L} '’.-]{0,47})|(кава|coffee|таксі|taxi|обід|lunch|продукти|groceries)) +(\d{1,12}(?:[.,]\d{1,2})?) *(грн|₴|uah|usd|eur|gbp)?$/iu.exec(value.trim());
   if (!match || !/[1-9]/.test(match[3])) return null;

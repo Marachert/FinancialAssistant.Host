@@ -130,6 +130,12 @@ FIN-9028 (2026-12-22): [PR363](https://github.com/Marachert/FinancialAssistant.H
 passed. Usage reserve policy only; no new product scenario.
 4/10 (40%), +0 percentage points. First-user testing: Not Ready.
 
+FIN-9029 (2026-12-22): [PR364](https://github.com/Marachert/FinancialAssistant.Host/pull/364) verified merged.
+[2236 tests and private Linux checks](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/51096700576/job/157780669284)
+verified borrowing, lending, partial and full repayments, restart replay,
+isolation and unchanged income and expense history. PWA loans and optional
+goals still pending. 4/10 (40%), +0 percentage points. First-user testing: Not Ready.
+
 ## Linux and mobile web acceptance
 
 **4/10 verified scenarios (40%). First-user testing: Not Ready.** This measures

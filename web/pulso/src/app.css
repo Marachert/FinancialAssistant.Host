@@ -108,6 +108,26 @@ p { line-height:1.6 }
 .wallet-editor .primary { width:100%; margin-top:20px }
 .amount-fields { display:grid; grid-template-columns:minmax(0,1fr) 95px; gap:10px }
 .wallet-editor .switch { gap:4px }
+.wallets .debts { padding:0 8px; color:#7ff3dc }
+.loans h3 { margin:18px 0 4px; font-size:15px; color:#cbdeec }
+.loan-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+.loan-actions button { background:#123930; border-radius:6px; padding:6px }
+.loan-actions button:last-child { background:#203953; color:#a7d5ff }
+.loan-actions button:last-child svg { color:inherit }
+.loan-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,40%) 18px; text-align:left;
+  width:100%; padding:12px 0; border-bottom:1px solid #35434f; color:white; font-size:16px }
+.loan-row small { display:block; margin-top:4px; font-size:12px }
+.loan-row strong { text-align:right; font-size:15px; font-variant-numeric:tabular-nums }
+.loans summary { cursor:pointer; padding:16px 0 8px; color:#b5cae2 }
+.loans [role=status] { min-height:70px }
+.loans [role=status] p { flex-wrap:wrap; gap:2px 8px }
+.loans [role=status] p > span:first-child { color:#c4d1dc; text-align:left }
+.loans [role=status] p > span:last-child { margin-left:auto }
+.loans [role=status] strong { font-size:16px; color:#7ff3dc }
+@media(max-width:355px) {
+  .loans [role=status] p > span:first-child { width:100% }
+  .loans [role=status] p > span:last-child { margin-left:0; text-align:left }
+}
 .purchase { overflow-wrap:anywhere }
 .purchase header { margin-bottom:12px }
 .purchase fieldset { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
