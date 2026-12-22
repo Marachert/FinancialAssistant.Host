@@ -36,7 +36,21 @@ export type EntryOrder = Readonly<{
 }>;
 export type EntryOutcome = 'saved' | 'expired' | 'invalid' | 'shortfall' | 'conflict' | 'uncertain';
 type TransferTerms = Readonly<{ sourceId: string; destinationId: string; amount: string; currency: string }>;
-type Confirmation = EntryOrder | (TransferTerms & Readonly<{ kind: 'transfer'; confirmationId: string }>);
+export type Loan = {
+  id: string; direction: 'lend' | 'borrow'; counterparty: string;
+  principal: string; outstanding: string; currency: string;
+};
+export type LoanTerms = {
+  action: Loan['direction'] | 'collect' | 'repay'; walletId: string; amount: string;
+  currency: string; counterparty: string | null; loanId: string | null;
+};
+export type LoanPreview = LoanTerms & {
+  state: 'own' | 'credit' | 'unknownLimit' | 'overLimit' | 'insufficient' | 'received';
+  balanceBefore: string; balanceAfter: string; outstandingBefore: string;
+  outstandingAfter: string; additionalDebt: string; debtRepaid: string;
+};
+type LoanOrder = Readonly<LoanTerms & { kind: 'loan'; confirmationId: string }>;
+type Confirmation = EntryOrder | LoanOrder | (TransferTerms & Readonly<{ kind: 'transfer'; confirmationId: string }>);
 type Leg = Pick<Projection, 'walletId' | 'balanceBefore' | 'balanceAfter'>;
 export type TransferPreview = {
   amount: string; currency: string;
@@ -44,6 +58,8 @@ export type TransferPreview = {
   destination: Leg & { debtRepaid: string };
 };
 export type Session = {
+  loans: () => Promise<Loan[] | 'expired' | 'unavailable'>;
+  previewLoan: (terms: LoanTerms) => Promise<LoanPreview | 'expired' | 'unavailable' | 'invalid'>;
   pendingEntry: () => Confirmation | null;
   previewTransfer: (terms: TransferTerms) => Promise<TransferPreview | 'unavailable' | 'expired'>;
   confirmEntry: (order: Confirmation) => Promise<EntryOutcome>;
@@ -60,6 +76,7 @@ const routes = {
   monobank: '/wallets/v1/monobank', wallets: '/wallets/v1', primary: '/wallets/v1/default',
   expensePreview: '/wallets/v1/expense-preview', incomePreview: '/wallets/v1/income-preview',
   transferPreview: '/wallets/v1/transfer-preview', transfers: '/wallets/v1/transfers',
+  loans: '/wallets/v1/loans', loanPreview: '/wallets/v1/loan-preview',
   purchases: '/purchases/v1', incomes: '/incomes/v1'
 };
 
@@ -95,6 +112,16 @@ function fixedAmount(amount: string) {
 function legMatches(leg: Leg | undefined, id: string, debt: unknown) {
   return leg?.walletId === id && typeof debt === 'string' && /^\d{1,12}\.\d{2}$/.test(debt) &&
     [leg.balanceBefore, leg.balanceAfter].every(value => typeof value === 'string' && /^-?\d{1,12}\.\d{2}$/.test(value));
+}
+
+function money(value: unknown, signed = false) {
+  return typeof value === 'string' && /^-?\d{1,12}\.\d{2}$/.test(value) && (signed || !value.startsWith('-'));
+}
+
+function matchesLoan(result: LoanTerms, terms: LoanTerms) {
+  return result.action === terms.action && result.walletId === terms.walletId &&
+    (result.counterparty ?? null) === terms.counterparty && result.currency === terms.currency &&
+    result.amount === fixedAmount(terms.amount);
 }
 
 export async function authenticate(operation: Operation, email: string, password: string): Promise<Session | Problem> {
@@ -135,7 +162,7 @@ export async function authenticate(operation: Operation, email: string, password
         sending = true;
         try {
           const { kind, ...body } = pending;
-          const path = kind === 'transfer' ? 'transfers' : kind === 'income' ? 'incomes' : 'purchases';
+          const path = kind === 'loan' ? 'loans' : kind === 'transfer' ? 'transfers' : kind === 'income' ? 'incomes' : 'purchases';
           const reply = await request(path, body, data.accessToken);
           if (reply.status === 401) return 'expired';
           if ([400, 404, 409, 422].includes(reply.status)) {
@@ -145,7 +172,10 @@ export async function authenticate(operation: Operation, email: string, password
           const receipt = reply.data;
           if ((reply.status === 200 || reply.status === 201) && present(receipt?.transactionId) &&
               receipt.currency === pending.currency && receipt.amount === pending.amount &&
-              (pending.kind === 'transfer'
+              (pending.kind === 'loan'
+                ? matchesLoan(receipt, pending) && receipt.confirmationId === pending.confirmationId &&
+                  receipt.loanId === (pending.loanId ?? receipt.transactionId)
+                : pending.kind === 'transfer'
                 ? receipt.confirmationId === pending.confirmationId && receipt.sourceId === pending.sourceId &&
                   receipt.destinationId === pending.destinationId
                 : receipt.walletId === pending.walletId && receipt.status === 'active' &&
@@ -156,6 +186,32 @@ export async function authenticate(operation: Operation, email: string, password
         } catch { /* Never replace an uncertain confirmation ID. */ }
         finally { sending = false; }
         return 'uncertain';
+      },
+      loans: async () => {
+        try {
+          const { status, data: result } = await request('loans', undefined, data.accessToken);
+          if (status === 401 || expires <= Date.now()) return 'expired';
+          if (status === 200 && Array.isArray(result?.items) && result.items.every((l: Loan) =>
+            present(l?.id) && present(l.counterparty) && ['lend', 'borrow'].includes(l.direction) &&
+            ['UAH', 'USD', 'EUR', 'GBP'].includes(l.currency) && money(l.outstanding) && money(l.principal))) {
+            return result.items;
+          }
+        } catch { /* Keep private records in memory only. */ }
+        return 'unavailable';
+      },
+      previewLoan: async terms => {
+        try {
+          const { status, data: p } = await request('loanPreview', terms, data.accessToken);
+          if (status === 401 || expires <= Date.now()) return 'expired';
+          if (status === 400 || status === 404) return 'invalid';
+          const incoming = terms.action === 'borrow' || terms.action === 'collect';
+          if (status === 200 && p && matchesLoan(p, terms) && (p.loanId ?? null) === terms.loanId &&
+              money(p.balanceBefore, true) && money(p.balanceAfter, true) &&
+              [p.outstandingBefore, p.outstandingAfter, p.additionalDebt, p.debtRepaid].every(v => money(v)) &&
+              (incoming ? p.state === 'received' :
+                ['own', 'credit', 'insufficient', 'unknownLimit', 'overLimit'].includes(p.state))) return p;
+        } catch { /* A preview is not a local estimate. */ }
+        return 'unavailable';
       },
       previewTransfer: async terms => {
         if (expires <= Date.now()) return 'expired';

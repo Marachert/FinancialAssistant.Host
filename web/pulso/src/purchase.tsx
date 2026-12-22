@@ -73,7 +73,7 @@ export function Entry({ locale, session, book, draft, close, onExpired, onSaved 
   const candidates = book.items.filter(item => item.currency === currency);
   const [pending, setPending] = useState(() => {
     const order = session.pendingEntry();
-    return order?.kind === 'transfer' ? null : order;
+    return order?.kind === 'transfer' || order?.kind === 'loan' ? null : order;
   });
   const [wallet, setWallet] = useState(pending?.walletId ?? (primary?.currency === currency ? primary.id : ''));
   const [name, setName] = useState(draft.name);
@@ -116,7 +116,7 @@ export function Entry({ locale, session, book, draft, close, onExpired, onSaved 
     if (response === 'expired') return onExpired();
     if (response === 'saved') return onSaved();
     const order = session.pendingEntry();
-    if (order?.kind !== 'transfer') setPending(order);
+    if (order?.kind !== 'transfer' && order?.kind !== 'loan') setPending(order);
     if (response !== 'uncertain') setError(response);
     if (response === 'shortfall') {
       setResult(null);

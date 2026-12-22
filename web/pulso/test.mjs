@@ -4,7 +4,7 @@ import test from 'node:test';
 import { PNG } from 'pngjs';
 import { transform } from 'esbuild';
 import { webcrypto } from 'node:crypto';
-import { bankIntent, decimalInput, entryIntent, expenseIntent, transferIntent, walletIntent } from './src/intent.js';
+import { bankIntent, decimalInput, entryIntent, expenseIntent, loanIntent, transferIntent, walletIntent } from './src/intent.js';
 
 test('expense previews accept only bounded positive purchases and never infer exchange rates', () => {
   assert.deepEqual(expenseIntent('Кава 85,50 грн'), { name: 'Кава', amount: '85.50', currency: 'UAH' });
@@ -36,6 +36,24 @@ test('transfers require a complete positive amount and never infer the counterpa
   for (const phrase of ['Transfer 0', 'Transfer -10', 'Переказ 12,345', 'Transfer 10 CAD', 'Transfer 10 to Alex',
     'Transfer 1000000000000', 'Transfer 10\nCoffee 5', 'Дохід 100', 'monobank', 'Loan 100']) {
     assert.equal(transferIntent(phrase), null);
+  }
+});
+
+test('loan commands separate lending, borrowing and both directions of repayment', () => {
+  assert.deepEqual(loanIntent('Позичив у Олени 1 200,05 грн'),
+    { kind: 'loan', action: 'borrow', counterparty: 'Олени', amount: '1200.05', currency: 'UAH' });
+  assert.equal(loanIntent('Дала у борг Олені 500').action, 'lend');
+  assert.equal(loanIntent('Позичила Олені 500').action, 'lend');
+  assert.equal(loanIntent('Позичила в Олени 500').action, 'borrow');
+  assert.equal(loanIntent('Мені повернули 100').action, 'collect');
+  assert.equal(loanIntent('Повернув борг 100').action, 'repay');
+  assert.equal(loanIntent('Lent Alex 20 EUR').action, 'lend');
+  assert.equal(loanIntent('Borrowed from Alex 20').counterparty, 'Alex');
+  assert.equal(loanIntent('Collect 20').action, 'collect');
+  assert.equal(loanIntent('Repaid 12.50 GBP').currency, 'GBP');
+  for (const text of ['Позичив 20', 'Позичила у 20', 'Borrowed from 20', 'Loan 500', 'Повернув 100', 'Lend 0',
+    'Lend Alex -30', 'Borrow 20.009', 'Lend Alex 400 CAD', 'Lend 10\nRepay 10', 'Transfer 500']) {
+    assert.equal(loanIntent(text), null);
   }
 });
 
@@ -217,6 +235,41 @@ test('access requires HTTPS, verified identity and matching session; errors are 
     assert.equal(returning.pendingEntry(), null);
     responses.push(new Response(null, { status: 422 }));
     assert.equal(await returning.confirmEntry({ ...move, confirmationId: crypto.randomUUID() }), 'shortfall');
+    assert.equal(returning.pendingEntry(), null);
+    const debt = { id: crypto.randomUUID(), direction: 'borrow', counterparty: 'Peer', currency: 'UAH',
+      principal: '50.00', outstanding: '25.00' };
+    responses.push(Response.json({ items: [debt] }), Response.json({ items: [{ ...debt, outstanding: -1 }] }));
+    assert.deepEqual(await returning.loans(), [debt]);
+    assert.equal(calls.at(-1).path, '/wallets/v1/loans');
+    assert.equal(await returning.loans(), 'unavailable');
+    const termsLoan = { walletId: card.id, currency: 'UAH', counterparty: null, amount: '10', loanId: debt.id, action: 'repay' };
+    const projection = { ...termsLoan, amount: '10.00', state: 'own', balanceBefore: '20.00', balanceAfter: '10.00',
+      outstandingBefore: '25.00', outstandingAfter: '15.00', additionalDebt: '0.00', debtRepaid: '0.00' };
+    responses.push(Response.json(projection));
+    assert.deepEqual(await returning.previewLoan(termsLoan), projection);
+    assert.equal(calls.at(-1).path, '/wallets/v1/loan-preview');
+    for (const change of [{ loanId: 'other' }, { walletId: 'other' }, { state: 'received' }, { outstandingAfter: 5 },
+      { action: 'collect' }, { currency: 'EUR' }, { amount: '1.00' }]) {
+      responses.push(Response.json({ ...projection, ...change }));
+      assert.equal(await returning.previewLoan(termsLoan), 'unavailable');
+    }
+    const repayment = { kind: 'loan', ...termsLoan, amount: '10.00', confirmationId: crypto.randomUUID() };
+    const paid = { ...repayment, transactionId: crypto.randomUUID() };
+    assert.equal(await returning.confirmEntry(repayment), 'uncertain');
+    const frozenLoan = returning.pendingEntry();
+    const lastLoan = calls.at(-1);
+    assert.ok(Object.isFrozen(frozenLoan));
+    assert.equal(lastLoan.path, '/wallets/v1/loans');
+    assert.equal('kind' in JSON.parse(lastLoan.options.body), false);
+    assert.equal(await returning.confirmEntry(move), 'uncertain');
+    assert.equal(calls.at(-1), lastLoan);
+    for (const change of [{ loanId: 'wrong' }, { confirmationId: 'wrong' }, { amount: '9.99' }, { action: 'collect' }]) {
+      responses.push(Response.json({ ...paid, ...change }));
+      assert.equal(await returning.confirmEntry(frozenLoan), 'uncertain');
+    }
+    responses.push(Response.json(paid));
+    assert.equal(await returning.confirmEntry(frozenLoan), 'saved');
+    assert.equal(calls.at(-1).options.body, lastLoan.options.body);
     assert.equal(returning.pendingEntry(), null);
     const book = { items: [card], totals: [], defaultWalletId: card.id };
     assert.equal(await returning.wallets(card), 'uncertain');

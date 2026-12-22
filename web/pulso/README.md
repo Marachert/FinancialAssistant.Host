@@ -65,6 +65,18 @@ initiates a payment. After a lost response use Check transfer in the same
 session to recover the original receipt. After a reload, check both balances
 before recording anything again.
 
+## Personal loans
+
+Open Борги / Debts or enter "Дав у борг Олені 500 грн", "Позичив у Олени 500 грн",
+"Lent Alex 20 EUR" or "Borrowed from Alex 20 EUR". Use a short alias. Review
+the wallet and principal before recording. "Мені повернули 100" / "Collect 100"
+records money coming back; "Повернув борг 100" / "Repay 100" records paying it
+back. Choose the exact loan, even when aliases match. Tapping an open loan
+prefills the full outstanding amount; edit for a partial payment. Confirm
+only after review. These records do not send money or count as income or purchases.
+For a lost receipt, retry the same request in the same session. Check debts
+and wallet balances after a reload before recording again.
+
 ## monobank preview
 
 Enter "Підключити monobank" or "Connect monobank" in the composer.

@@ -293,15 +293,37 @@ async function verifyLoans(page, origin, authorization, walletId) {
     if (result.status() !== status) throw new Error('Unexpected loan status');
     return result.ok() ? result.json() : null;
   }
-  const terms = { walletId, currency: 'UAH', amount: '20.00', action: 'lend', counterparty: 'Peer' };
-  const preview = await call('/wallets/v1/loan-preview', 200, terms);
+  const input = page.locator('.composer input');
+  const dialog = page.locator('dialog.loans');
+  const submit = dialog.locator('.primary');
+  await input.fill('Дав у борг Peer 20 грн');
+  const [response] = await Promise.all([
+    page.waitForResponse(origin + '/wallets/v1/loan-preview'),
+    input.press('Enter')
+  ]);
+  const preview = await response.json();
+  await dialog.locator('[role=status] strong').filter({ hasText: '72,70' }).waitFor();
   if (preview.balanceBefore !== '92.70' || preview.balanceAfter !== '72.70' ||
       preview.outstandingAfter !== '20.00' || (await call(loans, 200)).items.length) throw new Error('Loan preview');
-  const lend = { ...terms, confirmationId: randomUUID() };
-  const receipt = await call(loans, 201, lend);
-  if (!receipt.loanId || !receipt.transactionId || receipt.confirmationId !== lend.confirmationId) {
+  let receipt;
+  let original;
+  await page.route(origin + loans, async route => {
+    original = route.request().postData();
+    const committed = await route.fetch({ maxRedirects: 0 });
+    if (committed.status() === 201) receipt = await committed.json();
+    await route.abort();
+  }, { times: 1 });
+  await submit.click();
+  await dialog.locator('fieldset:disabled ~ .primary:enabled').waitFor();
+  const lend = JSON.parse(original);
+  if (!receipt?.loanId || !receipt.transactionId || receipt.confirmationId !== lend.confirmationId ||
+      lend.walletId !== walletId || lend.action !== 'lend' || lend.counterparty !== 'Peer' || lend.amount !== '20.00') {
     throw new Error('Missing loan');
   }
+  const [retry] = await Promise.all([page.waitForResponse(origin + loans), submit.click()]);
+  if (retry.status() !== 200 || retry.request().postData() !== original ||
+      (await retry.json()).transactionId !== receipt.transactionId) throw new Error('Loan retry changed');
+  await page.locator('.wallet-value').filter({ hasText: /72[.,]70/ }).waitFor();
   await call(loans, 409, { ...lend, amount: '10' });
   const collect = { action: 'collect', walletId, currency: 'UAH', amount: '7', loanId: receipt.loanId, confirmationId: randomUUID() };
   const other = await call('/auth/v1/register', 201, {

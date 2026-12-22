@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Banknote, Check, CreditCard, LogOut, Plus, RefreshCw, Star, Wallet, X } from 'lucide-react';
+import { Banknote, HandCoins, Check, CreditCard, LogOut, Plus, RefreshCw, Star, Wallet, X } from 'lucide-react';
 import type { Session, WalletBook, WalletDraft, WalletResult } from './access';
 import { Composer } from './composer';
 import { Entry, type EntryDraft } from './purchase';
 import { Transfer, type TransferDraft } from './transfer';
+import { Loans, type LoanDraft } from './loans';
 import { decimalInput } from './intent.js';
 
 const labels = {
@@ -16,6 +17,7 @@ const labels = {
     loading: 'Зачекайте…', retry: 'Повторити', refresh: 'Оновити',
     invalid: 'Перевірте назву й суми. До двох цифр після коми. Мінус лише для кредитної картки.',
     uncertain: 'Не вдалося підтвердити збереження. Повторіть запит або оновіть список.',
+    debts: 'Борги', loanSaved: 'Запис збережено.', loanPending: 'Перевірити позику',
     transferSaved: 'Переказ записано.', transferPending: 'Перевірити переказ',
     incomeSaved: 'Дохід збережено.', incomePending: 'Перевірити дохід',
     saved: 'Витрату збережено.', pending: 'Перевірити витрату', unavailable: 'Не вдалося завантажити гаманці.'
@@ -29,6 +31,7 @@ const labels = {
     loading: 'Please wait…', retry: 'Retry', refresh: 'Refresh',
     invalid: 'Check the name and amounts. Use up to two decimal places. Only credit cards can be negative.',
     uncertain: 'Save not confirmed. Retry the request or refresh the list.',
+    debts: 'Debts', loanSaved: 'Record saved.', loanPending: 'Check loan',
     transferSaved: 'Transfer recorded.', transferPending: 'Check transfer',
     incomeSaved: 'Income saved.', incomePending: 'Check income',
     saved: 'Expense saved.', pending: 'Check expense', unavailable: 'Could not load wallets.'
@@ -114,8 +117,9 @@ export function Wallets({ locale, session, logout, onExpired }: {
 }) {
   const t = labels[locale];
   const [book, setBook] = useState<WalletBook | null>(null);
-  const [entry, setEntry] = useState<EntryDraft | TransferDraft | null>(null);
-  const [saved, setSaved] = useState<EntryDraft['kind'] | 'transfer' | null>(null);
+  const [entry, setEntry] = useState<EntryDraft | TransferDraft | LoanDraft | null>(null);
+  const [debts, setDebts] = useState(false);
+  const [saved, setSaved] = useState<EntryDraft['kind'] | 'transfer' | 'loan' | null>(null);
   const pending = session.pendingEntry();
   const [draft, setDraft] = useState<WalletDraft | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -149,22 +153,25 @@ export function Wallets({ locale, session, logout, onExpired }: {
   }
 
   const ready = !!book && !busy && (!failure || !!draft);
-  const review = entry && book && {
+  const review = book && {
     locale, session, book, onExpired,
-    close: () => { setEntry(null); if (session.pendingEntry()) void update(); },
-    onSaved: () => { setEntry(null); setSaved(entry.kind); setBook(null); void update(); }
+    close: () => { setDebts(false); setEntry(null); if (session.pendingEntry()) void update(); },
+    onSaved: () => { setDebts(false); setEntry(null); setSaved(entry?.kind ?? 'loan'); setBook(null); void update(); }
   };
   return <>
     <section className="wallets">
       <header><h1>{t.title}</h1>
+        <button className="debts" disabled={!ready || !book?.items.length || !!pending}
+          onClick={() => { setSaved(null); setDebts(true); }}><HandCoins />{t.debts}</button>
         <button title={t.refresh} aria-label={t.refresh} disabled={busy} onClick={() => update()}><RefreshCw /></button>
         <button onClick={logout} aria-label={t.logout} title={t.logout}><LogOut /></button>
       </header>
-      {saved && <p role="status">{saved === 'transfer' ? t.transferSaved : saved === 'income' ? t.incomeSaved : t.saved}</p>}
+      {saved && <p role="status">{saved === 'loan' ? t.loanSaved : saved === 'transfer' ? t.transferSaved : saved === 'income' ? t.incomeSaved : t.saved}</p>}
       {pending && !entry && <button disabled={!book} onClick={() =>
-        setEntry(pending.kind === 'transfer' ? pending :
+        setEntry(pending.kind === 'loan' ? { ...pending, counterparty: pending.counterparty ?? '' }
+          : pending.kind === 'transfer' ? pending :
           { kind: pending.kind, name: pending.merchant, currency: pending.currency, amount: pending.amount })}>
-        <RefreshCw />{pending.kind === 'transfer' ? t.transferPending : pending.kind === 'income' ? t.incomePending : t.pending}</button>}
+        <RefreshCw />{pending.kind === 'loan' ? t.loanPending : pending.kind === 'transfer' ? t.transferPending : pending.kind === 'income' ? t.incomePending : t.pending}</button>}
       {!draft && busy && <small role="status">{t.loading}</small>}
       {!draft && failure && <div role="alert">{t[failure]}
         <button onClick={() => update()} disabled={busy}><RefreshCw />{t.refresh}</button></div>}
@@ -198,7 +205,9 @@ export function Wallets({ locale, session, logout, onExpired }: {
           if (failure === 'uncertain') void update();
         }} />}
     </section>
-    {review && entry && (entry.kind === 'transfer'
+    {review && (debts || entry?.kind === 'loan') &&
+      <Loans {...review} draft={entry?.kind === 'loan' ? entry : null} />}
+    {review && entry && entry.kind !== 'loan' && (entry.kind === 'transfer'
       ? <Transfer {...review} draft={entry} />
       : <Entry {...review} draft={entry} />)}
     <Composer locale={locale} session={session} wallets={ready ? book?.items : undefined}
