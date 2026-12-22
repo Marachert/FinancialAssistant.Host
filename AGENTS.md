@@ -108,12 +108,15 @@ Never commit or expose tokens, passwords, API keys, certificates, `.env` files, 
 
 ## Owner Usage Guard
 
-Owner directive, 2026-10-09: the previous 40% pause threshold is revoked on all
-development computers. Continue while authorized work and included subscription
-allowance remain, until the owner stops work or included usage is exhausted.
-Read fresh usage/eligibility at resume, before substantial phases and regularly
-during long work. If ordinary included use is unavailable or cannot be verified,
-save the checkpoint, preserve edits and release the owned delivery lock safely.
+Owner directive, 2026-12-22: always preserve at least 10% of the five-hour
+Codex allowance on every development computer. The former 40% pause is revoked.
+Check fresh account-wide included eligibility and five-hour usage at resume,
+before substantial phases and regularly during work. Start wrapping up by 15%
+remaining (85% used), earlier if a step could consume the reserve. Do not
+start or resume substantive work at or below that buffer. If either reading
+is unavailable, included use ends, or the owner stops work, pause safely.
+Preserve edits, checkpoint progress and release only the owned delivery lock.
+Resume only with fresh verified headroom. This is not a server-enforced cap.
 Never redeem credits, enable paid fallback or incur additional spending.
 This workflow instruction does not change account billing settings.
 
