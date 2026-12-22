@@ -142,9 +142,15 @@ verified loan entry and lost receipt recovery, isolated balances and repayments.
 Optional goals are still pending. 4/10 (40%), +0 percentage points. First-user
 testing: Not Ready.
 
+FIN-9031 (2026-12-22): [PR366](https://github.com/Marachert/FinancialAssistant.Host/pull/366) verified merged.
+[Linux CI](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/51128266392/job/157891798797)
+verified goal creation, transfer reconciliation, isolation, restart and retirement
+alongside income, expense, transfer and loan repayment checks. Money: 5/10 (50%),
++10 percentage points. First-user testing: Not Ready.
+
 ## Linux and mobile web acceptance
 
-**4/10 verified scenarios (40%). First-user testing: Not Ready.** This measures
+**5/10 verified scenarios (50%). First-user testing: Not Ready.** This measures
 evidence on the new target, not code reuse, effort remaining or a delivery date.
 Count one checked row per end-to-end scenario, only after independent merge
 verification and the specified runtime evidence. Each row contributes 10 points.
@@ -157,7 +163,7 @@ PR, mock, or the same scenario twice.
 - [x] Access: register, return securely, sign out; another account cannot read the first.
 - [x] Wallets: reconcile cash, debit and credit, without counting borrowed funds twice.
 - [x] Capture: edit, discard or confirm a text draft; retry after restart without duplication.
-- [ ] Money: reconcile income, expense, transfer, loan, repayment and optional savings goals.
+- [x] Money: reconcile income, expense, transfer, loan, repayment and optional savings goals.
 - [ ] Assistant: review voice and photo drafts, ask follow-ups and see a reconciled chart.
 - [ ] Guidance: explain the daily allowance, discipline-led score and an optional reminder.
 - [ ] Offline: reconnect safely after entry and reconcile without leaks or duplicates.

@@ -185,11 +185,17 @@ Never infer completion from the order or an old Windows checkpoint.
   `2026-12-22T17:38:42Z`, head `dc629bc214ebafd27fdf7ae5956a1dcceadbbc5a`.
   Five green checks, [2236 tests and Linux browser loan retry](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/51123222019/job/157874107012),
   exact-head review clear. Personal lending and repayment in the PWA.
-- FIN-9031 (In Progress, codex/fin-9031-savings-goals, after FIN-9030):
-  Optional savings goals in Pulso, one per dedicated non-credit wallet.
-  Track multiple targets, reconcile transfers, retire without moving money,
-  and verify owner isolation, restart and retries.
-- Next: assess the Money evidence, then connect the signed-in Pulse home to real wallet balances.
+- FIN-9031 Verified Merged: [PR366](https://github.com/Marachert/FinancialAssistant.Host/pull/366)
+  actual `8151d0cca9aa6a7455e575113abf7cfd187a6114`, GitHub merged_at
+  `2026-12-22T18:00:39Z`, head `3c33fd563bac14641cadcb8299cb8c17ec2f6ed6`.
+  Five checks passed, 2240/2240 tests, no skips, clear review and no threads.
+  Linux verified goal isolation, transfer reconciliation, restart and retirement
+  replay; browser verified creation, progress and retirement. Money: 5/10.
+- FIN-9032 (In Progress, codex/fin-9032-pulse-wallet-currency, after FIN-9031):
+  Prepare the signed-in Pulse balance: default to the primary wallet currency,
+  switch between server totals without conversion or changing the default,
+  and verify isolation in a compact browser layout.
+- Next: connect the Pulse rings to the selected balance. Never show sample metrics after sign-in.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing
