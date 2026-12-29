@@ -103,6 +103,20 @@ async function verifyCurrencyView(page, origin) {
   await page.locator('.wallet-row button[aria-pressed=true]').waitFor();
   if (await page.locator('.graph[data-negative=true]').count()) throw new Error('Stale currency state');
   if (writes || await net.innerText() !== '15,02') throw new Error('Currency switch changed default');
+
+  usd.balance = '-999999999999.99';
+  usd.unusedCredit = '0.00';
+  Object.assign(book.totals[0], { netBalance: usd.balance, creditDebt: '999999999999.99' });
+  await page.locator('.wallets > header button').first().click();
+  await tabs.getByText('USD').click();
+  await net.filter({ hasText: /-999\s999\s999\s999,99/ }).waitFor();
+  const debt = page.locator('.wallet-summary button:last-child b');
+  const amount = await debt.boundingBox();
+  const input = await page.locator('.bank').boundingBox();
+  if (!amount || !input || amount.y + amount.height > input.y || amount.height > 23) {
+    throw new Error('Compact debt amount clipped');
+  }
+  await tabs.getByText('UAH').click();
 }
 
 async function verifyCapture(page, restartExpense, releasePreview) {

@@ -105,8 +105,16 @@ p { line-height:1.6 }
 .wallet-summary button small { color:inherit }
 .wallet-summary button[aria-pressed=true] b { color:inherit }
 .wallet-summary b { font-size:18px; white-space:normal; max-width:100% }
+.wallet-summary .long-amount { font-size:12px }
+@media (max-height:760px) {
+  .wallets { margin-top:0 }
+  .wallets > header,.wallet-tools { margin-bottom:4px }
+  .wallets > p[role=status] { margin:4px 0 }
+  .wallet-summary { margin-top:0 }
+  .currency-group .graph { max-width:300px }
+}
 .currency-group small { display:block; margin:3px 0; line-height:1.4 }
-.wallets ~ .bank { position:sticky; bottom:0; background:#10151d; box-shadow:0 0 0 1px #10151d;
+.wallets ~ .bank { position:sticky; bottom:0; background:#10151d;
   padding:8px 0 max(12px,env(safe-area-inset-bottom)); margin-bottom:calc(-1 * max(15px,env(safe-area-inset-bottom))) }
 .wallets button,.wallet-row { scroll-margin-bottom:90px }
 .wallet-row { display:grid; align-items:center; grid-template-columns:26px 1fr minmax(0,42%) 44px;

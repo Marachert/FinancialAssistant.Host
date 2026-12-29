@@ -72,7 +72,7 @@ function Balance({ total, locale }: {
       {[1, 2].map(index => <button key={index} aria-pressed={mode === index}
         onClick={() => setMode(mode === index ? 0 : index)}>
         <small>{labelsByRing[index]}</small>
-        <b>{money(amounts[index], locale)}</b>
+        <b className={amounts[index].length > 11 ? 'long-amount' : undefined}>{money(amounts[index], locale)}</b>
       </button>)}
     </div>
   </>;
