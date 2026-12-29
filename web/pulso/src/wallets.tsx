@@ -119,6 +119,7 @@ export function Wallets({ locale, session, logout, onExpired }: {
   const t = labels[locale];
   const [book, setBook] = useState<WalletBook | null>(null);
   const [entry, setEntry] = useState<EntryDraft | TransferDraft | LoanDraft | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const [savings, setSavings] = useState(false);
   const [debts, setDebts] = useState(false);
   const [saved, setSaved] = useState<EntryDraft['kind'] | 'transfer' | 'loan' | null>(null);
@@ -140,6 +141,7 @@ export function Wallets({ locale, session, logout, onExpired }: {
       return;
     }
     setFailure(null);
+    if (change) setSelected('currency' in change ? change.currency : null);
     setBook(result);
     setDraft(null);
   }
@@ -154,6 +156,9 @@ export function Wallets({ locale, session, logout, onExpired }: {
     setDraft({ ...initial, id: crypto.randomUUID(), name: '' });
   }
 
+  const primaryCurrency = book?.items.find(item => item.id === book.defaultWalletId)?.currency;
+  const currency = book?.totals.find(total => total.currency === selected)?.currency
+    ?? primaryCurrency ?? book?.totals[0]?.currency;
   const ready = !!book && !busy && (!failure || !!draft);
   const review = book && {
     locale, session, book, onExpired,
@@ -183,7 +188,11 @@ export function Wallets({ locale, session, logout, onExpired }: {
         <button onClick={() => update()} disabled={busy}><RefreshCw />{t.refresh}</button></div>}
       {!failure && book?.items.length === 0 && <div className="empty-wallet">
         <Wallet /><p>{t.first}</p></div>}
-      {book?.totals.map(total => <section key={total.currency} className="currency-group">
+      {book && book.totals.length > 1 && <div className="switch" role="group" aria-label={t.currency}>
+        {book.totals.map(total => <button key={total.currency} aria-pressed={currency === total.currency}
+          onClick={() => setSelected(total.currency)}>{total.currency}</button>)}
+      </div>}
+      {book?.totals.filter(total => total.currency === currency).map(total => <section key={total.currency} className="currency-group">
         <small>{t.net} · {total.currency}</small>
         <b>{money(total.netBalance, locale)}</b>
         <div className="wallet-summary">

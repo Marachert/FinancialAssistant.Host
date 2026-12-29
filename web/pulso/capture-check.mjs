@@ -55,10 +55,42 @@ async function run() {
     // wallet preview authenticates the wallet plus both underlying totals.
     await wait(61000);
     await verifyTransfer(page, origin);
+    await verifyCurrencyView(page, origin);
   } finally {
     releasePreview();
     await browser.close();
   }
+}
+
+// Client-only fixture, after all live stack checks. Switching views must not write a default.
+async function verifyCurrencyView(page, origin) {
+  stage = 'currency-view';
+  const usd = { id: randomUUID(), name: 'USD card', currency: 'USD', kind: 'credit', balance: '-7.50', unusedCredit: '92.50' };
+  const uah = { id: randomUUID(), name: 'UAH cash', currency: 'UAH', kind: 'cash', balance: '15.02', unusedCredit: null };
+  const book = { defaultWalletId: uah.id, items: [usd, uah], totals: [
+    { currency: 'USD', netBalance: '-7.50', ownFunds: '0.00', creditDebt: '7.50' },
+    { currency: 'UAH', netBalance: '15.02', ownFunds: '15.02', creditDebt: '0.00' }
+  ] };
+  let writes = 0;
+  await page.route(origin + '/wallets/v1**', route => {
+    if (route.request().method() !== 'GET') {
+      writes++;
+      return route.abort();
+    }
+    return route.fulfill({ json: book });
+  });
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.locator('.wallets > header button').first().click();
+  const tabs = page.locator('.wallets > .switch');
+  const net = page.locator('.currency-group > b');
+  await tabs.locator('[aria-pressed=true]').filter({ hasText: 'UAH' }).waitFor();
+  if (await net.innerText() !== '15,02') throw new Error('Default currency mismatch');
+  await tabs.getByText('USD').click();
+  if (await net.innerText() !== '-7,50' || await page.locator('.wallet-row').count() !== 1 ||
+      await page.locator('.wallet-row').filter({ hasText: 'UAH cash' }).count()) throw new Error('Currencies mixed');
+  await tabs.getByText('UAH').click();
+  await page.locator('.wallet-row button[aria-pressed=true]').waitFor();
+  if (writes || await net.innerText() !== '15,02') throw new Error('Currency switch changed default');
 }
 
 async function verifyCapture(page, restartExpense, releasePreview) {
