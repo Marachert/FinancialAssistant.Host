@@ -28,7 +28,10 @@ async function run() {
   let releasePreview;
   const previewGate = new Promise(resolve => { releasePreview = resolve; });
   try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'uk-UA' });
+    // Keep the actual renderer and interactions without continuous GPU work during rate-limit waits.
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 }, locale: 'uk-UA', reducedMotion: 'reduce'
+    });
     page.setDefaultTimeout(12000);
     // Use Playwright's validating Node transport for the disposable CA only.
     // Forward real requests and responses, never trust the root system-wide.
