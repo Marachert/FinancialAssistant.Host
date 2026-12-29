@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Bell, HandCoins, PiggyBank, Sparkles, X } from 'lucide-react';
 import { Composer } from './composer';
 import { Account } from './account';
-import { paintPulse } from './pulse.js';
+import { Pulse } from './pulse-view';
 import './app.css';
 
 const copy = {
@@ -67,12 +67,9 @@ function Demo({ locale }: { locale: keyof typeof copy }) {
   const [mode, setMode] = useState(0);
   const [panel, setPanel] = useState<Panel>('alerts');
   const dialog = useRef<HTMLDialogElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
   const t = copy[locale];
   const money = new Intl.NumberFormat(locale === 'uk' ? 'uk-UA' : 'en-US',
     { style: 'currency', currency: 'UAH', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 });
-
-  useEffect(() => paintPulse(canvas.current!, sample.ratios), []);
 
   function show(key: Panel) {
     setPanel(key);
@@ -85,17 +82,9 @@ function Demo({ locale }: { locale: keyof typeof copy }) {
       <button onClick={() => show('debts')}><HandCoins />{t.debts}</button>
       <button aria-label={t.alerts} onClick={() => show('alerts')}><Bell /></button>
     </nav>
-    <section className="graph">
-      <canvas ref={canvas} aria-hidden="true" onClick={e => {
-        const b = e.currentTarget.getBoundingClientRect();
-        const r = 2 * Math.hypot(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2) / b.width;
-        if (r <= 0.95) show(r > 0.81 ? 'wallet' : r > 0.67 ? 'score' : 'today');
-      }} />
-      <button className="center" onClick={() => setMode((mode + 1) % 3)} title={t.next}>
-        <span aria-live="polite">{t.modes[mode]}<b>{money.format(sample.amounts[mode])}</b></span>
-        <span className="dots" aria-hidden="true">{sample.amounts.map((v, i) => <i key={v} className={mode === i ? 'on' : ''} />)}</span>
-      </button>
-    </section>
+    <Pulse ratios={sample.ratios} mode={mode} label={t.modes[mode]}
+      amount={money.format(sample.amounts[mode])} next={t.next} onMode={setMode}
+      onRing={index => show(index === 0 ? 'wallet' : index === 1 ? 'score' : 'today')} />
     <div className="metrics">
       <button onClick={() => show('today')}><span>{t.today}</span><b>{money.format(1240)}</b></button>
       <button onClick={() => show('score')}><span>{t.score}</span><b>782 <small>/ 1000</small></b></button>

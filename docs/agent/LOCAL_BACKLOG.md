@@ -191,11 +191,17 @@ Never infer completion from the order or an old Windows checkpoint.
   Five checks passed, 2240/2240 tests, no skips, clear review and no threads.
   Linux verified goal isolation, transfer reconciliation, restart and retirement
   replay; browser verified creation, progress and retirement. Money: 5/10.
-- FIN-9032 (In Progress, codex/fin-9032-pulse-wallet-currency, after FIN-9031):
-  Prepare the signed-in Pulse balance: default to the primary wallet currency,
-  switch between server totals without conversion or changing the default,
-  and verify isolation in a compact browser layout.
-- Next: connect the Pulse rings to the selected balance. Never show sample metrics after sign-in.
+- FIN-9032 Verified Merged: [PR367](https://github.com/Marachert/FinancialAssistant.Host/pull/367)
+  actual `291bd4568aeda4b169c68ba7f7b1cdd009964e38`, GitHub merged_at
+  `2026-12-29T18:59:18Z`, head `dd31c70cb4202e023a0f2d3bef78355bb7b30811`.
+  Five checks passed, 2240/2240 tests, no skips, clear review and no threads.
+  Browser verified currency selection without conversion or changing the default.
+- FIN-9033 (In Progress, codex/fin-9033-signed-in-pulse, after FIN-9032):
+  Connect Pulse rings to signed-in server totals per currency. Show balance,
+  own funds and card debt without simulated guidance. Verify interaction,
+  compact layouts, negative balances and the reduced-motion fallback.
+- Next: explain daily spending guidance from verified history, with a clear
+  insufficient-data state. Keep score and reminder acceptance separate.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing

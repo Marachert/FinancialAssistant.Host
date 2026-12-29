@@ -37,6 +37,18 @@ separately per currency. A lost response can be retried with the same draft
 ID. After leaving the screen, refresh the list before recreating an uncertain
 entry. Drafts are not persisted. Bank previews do not create wallets.
 
+### Signed-in Pulse
+
+The selected currency starts with the primary wallet. Switching currencies
+only changes the view, not the default wallet used for entry. The outer,
+middle and inner rings compare the magnitudes of wallet balance, own funds
+and card debt. The largest fills one turn; zero leaves the track empty.
+These are relative sizes, not a budget, net worth or credit utilization.
+A negative balance turns the outer arc coral. The center shows the exact
+signed amount in one currency. Tap a ring, select
+a breakdown, or tap, swipe or use the arrow keys on the center to change it.
+No demo score, daily allowance or unused credit contributes to these totals.
+
 ## Income and expense confirmation
 
 After sign-in and wallet setup try "Кава 85 грн", "Таксі 120" or

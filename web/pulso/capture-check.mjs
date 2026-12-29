@@ -82,14 +82,26 @@ async function verifyCurrencyView(page, origin) {
   await page.setViewportSize({ width: 320, height: 720 });
   await page.locator('.wallets > header button').first().click();
   const tabs = page.locator('.wallets > .switch');
-  const net = page.locator('.currency-group > b');
+  const net = page.locator('.currency-group .center b');
   await tabs.locator('[aria-pressed=true]').filter({ hasText: 'UAH' }).waitFor();
   if (await net.innerText() !== '15,02') throw new Error('Default currency mismatch');
   await tabs.getByText('USD').click();
   if (await net.innerText() !== '-7,50' || await page.locator('.wallet-row').count() !== 1 ||
       await page.locator('.wallet-row').filter({ hasText: 'UAH cash' }).count()) throw new Error('Currencies mixed');
+  const center = page.locator('.currency-group .center');
+  if (await page.locator('.graph[data-negative=true]').count() !== 1) throw new Error('Negative balance not marked');
+  if (!(await center.innerText()).includes('USD')) throw new Error('Currency absent');
+  await center.click();
+  if (await net.innerText() !== '0,00') throw new Error('Credit counted as own funds');
+  await center.press('ArrowRight');
+  if (await net.innerText() !== '7,50') throw new Error('Credit debt mismatch');
+  await page.locator('.currency-group canvas').click({ position: { x: 144, y: 18 } });
+  if (await net.innerText() !== '-7,50') throw new Error('Balance sign lost');
+  await page.locator('.wallet-summary button').last().click();
+  if (await net.innerText() !== '7,50') throw new Error('Debt selection failed');
   await tabs.getByText('UAH').click();
   await page.locator('.wallet-row button[aria-pressed=true]').waitFor();
+  if (await page.locator('.graph[data-negative=true]').count()) throw new Error('Stale currency state');
   if (writes || await net.innerText() !== '15,02') throw new Error('Currency switch changed default');
 }
 
@@ -281,8 +293,9 @@ async function verifyTransfer(page, origin) {
     await page.locator('.wallet-editor input[maxlength="64"]').fill('Card');
     await page.locator('.wallet-editor button[type=submit]').click();
     await page.locator('.wallet-value').filter({ hasText: /-10[.,]25/ }).waitFor();
-    const net = page.locator('.currency-group > b');
+    const net = page.locator('.currency-group .center b');
     const before = await net.innerText();
+    if (before !== '97,45') throw new Error('Signed-in Pulse does not match wallet totals');
     stage = 'transfer-shortfall';
     await compose('Transfer 125 UAH');
     const sourceId = await selects.first().inputValue();
