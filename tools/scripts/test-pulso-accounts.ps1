@@ -166,9 +166,11 @@ try {
     Get-Response $origin $path 401 | Out-Null
     $wallet = @{ id = [guid]::NewGuid(); name = 'Test'; kind = 'cash'; currency = 'UAH'; balance = '100.00' }
     Get-Response $origin '/wallets/v1' 201 ($wallet | ConvertTo-Json -Compress) $registered.accessToken | Out-Null
+    # Three dated purchases span one full reference window. Keep the original payload for restart replay.
+    $historyDay = [DateTime]::UtcNow.Date
     $purchase = @{
         confirmationId = [guid]::NewGuid(); walletId = $wallet.id; currency = 'UAH'; amount = '12.30'
-        categoryId = 'expense.food'; merchant = 'Test'; date = [DateTime]::UtcNow.ToString('yyyy-MM-dd')
+        categoryId = 'expense.food'; merchant = 'Test'; date = $historyDay.AddDays(-7).ToString('yyyy-MM-dd')
     }
     $payload = $purchase | ConvertTo-Json -Compress
     Get-Response $origin $path 401 $payload | Out-Null
@@ -313,6 +315,7 @@ try {
     $purchase.walletId = $card.id
     $purchase.confirmationId = [guid]::NewGuid()
     $purchase.amount = '15.25'
+    $purchase.date = $historyDay.AddDays(-4).ToString('yyyy-MM-dd')
     Get-Response $origin $path 201 ($purchase | ConvertTo-Json -Compress) $again.accessToken | Out-Null
     $select = @{ id = $card.id } | ConvertTo-Json -Compress
     $selected = Get-Response $origin '/wallets/v1/default' 200 $select $again.accessToken | ConvertFrom-Json
@@ -330,6 +333,13 @@ try {
             $book.totals[0].creditDebt -cne '10.25' -or $book.totals[0].netBalance -cne '97.45') {
             throw 'Signed wallet balances did not reconcile.'
         }
+    }
+    $reference = $readback.totals[0].daily
+    $dollars = ($readback.totals | Where-Object currency -eq 'USD').daily
+    if ($reference.state -cne 'insufficient_history' -or $null -ne $reference.remaining -or
+        $reference.available -cne '97.45' -or $dollars.saved -cne '25.00' -or
+        $dollars.available -cne '0.00' -or $dollars.week -cne '0.00') {
+        throw 'Sparse history or goal exclusion failed.'
     }
     Write-Host 'Pulso: posted wallet balances, overdraft rejection, preview and credit debt verified.'
 
@@ -352,11 +362,23 @@ try {
     $purchase.walletId = $wallet.id
     $purchase.confirmationId = [guid]::NewGuid()
     $purchase.amount = '107.70'
+    $purchase.date = $historyDay.AddDays(-1).ToString('yyyy-MM-dd')
     Get-Response $origin $path 201 ($purchase | ConvertTo-Json -Compress) $again.accessToken | Out-Null
     $spent = Get-Response $origin '/wallets/v1' 200 '' $again.accessToken | ConvertFrom-Json
     if (($spent.items | Where-Object kind -eq 'cash').balance -cne '0.00' -or $spent.totals[0].netBalance -cne '-10.25') {
         throw 'Confirmed income did not fund the exact spend.'
     }
+    $reference = $spent.totals[0].daily
+    if ($reference.asOf -ceq $historyDay.ToString('yyyy-MM-dd')) {
+        if ($reference.state -cne 'ready' -or $reference.week -cne '135.25' -or $reference.activeDays -ne 3 -or
+            $reference.average -cne '19.32' -or $reference.spentToday -cne '0.00' -or $reference.remaining -cne '0.00') {
+            throw 'Daily spending reference did not reconcile.'
+        }
+    } elseif ($reference.asOf -cne $historyDay.AddDays(1).ToString('yyyy-MM-dd') -or
+        $reference.state -cne 'insufficient_history' -or $reference.activeDays -ne 2 -or $reference.week -cne '122.95') {
+        throw 'Incorrect UTC rollover for daily spending reference.'
+    }
+    Write-Host 'Pulso: per-currency spending history, saved funds and debt cap verified.'
     Write-Host 'Pulso: confirmed income spend and final signed balance verified.'
     Write-Host 'Pulso: isolated transfer preview and unchanged spendable funds verified.'
 

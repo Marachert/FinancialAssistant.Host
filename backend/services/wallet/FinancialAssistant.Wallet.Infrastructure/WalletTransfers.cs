@@ -22,6 +22,8 @@ public sealed class TransferShortfallException() : Exception("Insufficient funds
 
 public sealed record WalletBalances(PersonalWallets Funded, PersonalWallets Current)
 {
+    public PurchaseTotal[] Purchases { get; init; } = [];
+
     public void CheckTransfer(TransferOrder order)
     {
         order.Validate();

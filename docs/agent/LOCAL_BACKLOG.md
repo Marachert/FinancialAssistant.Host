@@ -196,12 +196,18 @@ Never infer completion from the order or an old Windows checkpoint.
   `2026-12-29T18:59:18Z`, head `dd31c70cb4202e023a0f2d3bef78355bb7b30811`.
   Five checks passed, 2240/2240 tests, no skips, clear review and no threads.
   Browser verified currency selection without conversion or changing the default.
-- FIN-9033 (In Progress, codex/fin-9033-signed-in-pulse, after FIN-9032):
-  Connect Pulse rings to signed-in server totals per currency. Show balance,
-  own funds and card debt without simulated guidance. Verify interaction,
-  compact layouts, negative balances and the reduced-motion fallback.
-- Next: explain daily spending guidance from verified history, with a clear
-  insufficient-data state. Keep score and reminder acceptance separate.
+- FIN-9033 Verified Merged: [PR368](https://github.com/Marachert/FinancialAssistant.Host/pull/368)
+  actual `9bf3581a0a2f27747f4011cc87b7133f19ba4beb` at `2026-12-30T06:33:35Z`,
+  final head `9e8df9f3b2c38da07535731732f88cd51dc9085a`. Five checks green,
+  2240/2240 tests. Automated review clear on `5582378`; manually checked
+  both follow-ups for compact amounts, reduced motion and diagnostic stages.
+  No unresolved threads. Linux browser confirmed signed balances and switching.
+- FIN-9034 (In Progress, codex/fin-9034-daily-spending-reference, after FIN-9033):
+  Add a per-currency daily spending reference to the wallet read model.
+  Reconcile confirmed expense history with current funds, goals and outstanding
+  borrowing. Distinguish sparse history from zero remaining; verify isolation.
+- Next: FIN-9035 surface the reference and calculation in the bilingual PWA.
+  Guidance still needs planned commitments, score and reminder verification.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing

@@ -20,7 +20,7 @@ internal static partial class WalletEndpoints
     private static string Owner(HttpContext http) => ((SessionOwner)http.Items[typeof(SessionOwner)]!).UserId;
 
     public static async Task<IResult> ListAsync(HttpContext http, PostgresWalletStore store) =>
-        Results.Ok(View(await CurrentAsync(http, store)));
+        Results.Ok(await OverviewAsync(http, store));
 
     public static async Task<IResult> OpeningsAsync(HttpContext http, PostgresWalletStore store) =>
         FundsView((await store.ReadPositionAsync(Owner(http), http.RequestAborted)).CreditBase());
@@ -50,7 +50,7 @@ internal static partial class WalletEndpoints
     {
         var purchases = await TotalsAsync(http, "http://127.0.0.1:8082/purchases/v1/totals");
         var funded = await FundedAsync(http, position);
-        return new WalletBalances(funded, PurchaseBalances.Apply(funded, purchases));
+        return new WalletBalances(funded, PurchaseBalances.Apply(funded, purchases)) { Purchases = purchases };
     }
 
     private static async Task<PersonalWallets> FundedAsync(HttpContext http, WalletPosition position) =>
@@ -202,7 +202,7 @@ internal static partial class WalletEndpoints
             var wallet = new PersonalWallet(body.Id, owner, body.Name, kind, body.Currency,
                 Amount(body.Balance), body.CreditLimit is null ? null : Amount(body.CreditLimit));
             await store.AddAsync(owner, wallet, http.RequestAborted);
-            return Results.Json(View(await CurrentAsync(http, store)), statusCode: 201);
+            return Results.Json(await OverviewAsync(http, store), statusCode: 201);
         }
         catch (ArgumentException error) when (error.ParamName == "wallet")
         {
@@ -219,7 +219,7 @@ internal static partial class WalletEndpoints
         try
         {
             await store.SetDefaultAsync(Owner(http), body.Id, http.RequestAborted);
-            return Results.Ok(View(await CurrentAsync(http, store)));
+            return Results.Ok(await OverviewAsync(http, store));
         }
         catch (InvalidOperationException)
         {
@@ -245,7 +245,29 @@ internal static partial class WalletEndpoints
         _ => throw new InvalidOperationException()
     };
 
-    private static object View(PersonalWallets wallets) => new
+    private static async Task<object> OverviewAsync(HttpContext http, PostgresWalletStore store)
+    {
+        var overview = await store.ReadOverviewAsync(Owner(http),
+            position => ProjectBalancesAsync(http, position), http.RequestAborted);
+        return View(overview.Wallets, overview.Daily);
+    }
+
+    private static object? DailyView(DailySpending? daily) => daily is null ? null : new
+    {
+        daily.AsOf,
+        daily.CoversWeek,
+        daily.ActiveDays,
+        state = daily.Remaining.HasValue ? "ready" : "insufficient_history",
+        week = Money(daily.Week),
+        spentToday = Money(daily.SpentToday),
+        saved = Money(daily.Saved),
+        borrowed = Money(daily.Borrowed),
+        available = Money(daily.Available),
+        average = daily.Average is decimal average ? Money(average) : null,
+        remaining = daily.Remaining is decimal remaining ? Money(remaining) : null
+    };
+
+    private static object View(PersonalWallets wallets, IReadOnlyDictionary<string, DailySpending?> daily) => new
     {
         wallets.DefaultWalletId,
         items = wallets.Items.Select(wallet => new
@@ -263,7 +285,8 @@ internal static partial class WalletEndpoints
             group.Currency,
             ownFunds = Money(group.OwnFunds),
             creditDebt = Money(group.CreditDebt),
-            netBalance = Money(group.NetBalance)
+            netBalance = Money(group.NetBalance),
+            daily = DailyView(daily[group.Currency])
         })
     };
 }

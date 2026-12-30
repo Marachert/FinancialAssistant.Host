@@ -37,6 +37,16 @@ public sealed partial class PostgresWalletStore
         store.ExecuteAsync([owner], async (records, _) =>
             await project(await WalletPosition.ReadAsync(records, owner)), token, portfolioOwner: owner);
 
+    public Task<WalletOverview> ReadOverviewAsync(string owner, Func<WalletPosition, Task<WalletBalances>> project,
+        CancellationToken token) =>
+        store.ExecuteAsync([owner], async (records, _) =>
+        {
+            var position = await WalletPosition.ReadAsync(records, owner);
+            var balances = await project(position);
+            var goals = await ActiveAsync(records, owner);
+            return WalletOverview.Create(balances, position.Loans, goals, DateOnly.FromDateTime(DateTime.UtcNow));
+        }, token, portfolioOwner: owner);
+
     public Task<TransferResult> TransferAsync(string owner, TransferOrder order,
         Func<WalletPosition, Task<WalletBalances>> project, CancellationToken token)
     {

@@ -153,6 +153,12 @@ FIN-9032 (2026-12-29): [PR367](https://github.com/Marachert/FinancialAssistant.H
 passed with a synthetic compact browser check for separate currency views.
 5/10 (50%), +0 percentage points. First-user testing: Not Ready.
 
+FIN-9033 (2026-12-30): [PR368](https://github.com/Marachert/FinancialAssistant.Host/pull/368) verified merged.
+[Linux CI](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/52595975439/job/162749284585)
+passed with per-currency Pulse rings and signed balance checks. These are
+not guidance or device acceptance. 5/10 (50%), +0 percentage points.
+First-user testing: Not Ready.
+
 ## Linux and mobile web acceptance
 
 **5/10 verified scenarios (50%). First-user testing: Not Ready.** This measures

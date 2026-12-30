@@ -64,9 +64,27 @@ internal static class PulsoPurchases
                 });
             }));
         // Loopback consumer only: Wallet needs totals, not transaction details.
-        purchases.MapGet("/totals", (HttpContext http, WalletPurchaseService service) =>
+        purchases.MapGet("/totals", (HttpContext http, WalletPurchaseService service, TimeProvider clock) =>
             ExecuteAsync(http, async (client, bearer, token) =>
-                Results.Ok(Totals(await service.ListAsync(client, bearer, token)))));
+            {
+                var records = await service.ListAsync(client, bearer, token);
+                var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+                return Results.Ok(records.GroupBy(item => new { item.WalletId, item.Currency }).Select(group => new
+                {
+                    group.Key.WalletId,
+                    group.Key.Currency,
+                    amount = Money(group.Sum(item => item.Amount)),
+                    // Bounded daily aggregates only, never merchants or individual receipts.
+                    window = new
+                    {
+                        asOf = today,
+                        coversWeek = group.Any(item => item.Date <= today.AddDays(-7)),
+                        days = group.Where(item => item.Date >= today.AddDays(-7) && item.Date <= today)
+                            .GroupBy(item => item.Date)
+                            .Select(day => new { date = day.Key, amount = Money(day.Sum(item => item.Amount)) })
+                    }
+                }));
+            }));
         purchases.MapPost("", (HttpContext http, WalletPurchaseService service, WalletPurchase purchase) =>
             ExecuteAsync(http, async (client, bearer, token) =>
             {
