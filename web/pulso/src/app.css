@@ -87,12 +87,36 @@ p { line-height:1.6 }
 .wallets button:disabled:not([aria-pressed=true]) { opacity:.55; cursor:default }
 .empty-wallet { text-align:center; padding:10svh 0 12px; color:#bfced8 }
 .empty-wallet svg { width:50px; height:50px }
-.currency-group { margin:22px 0 16px }
-.currency-group b { font-size:29px; margin:3px 0 16px; white-space:normal }
-.wallet-summary { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding-bottom:18px }
-.wallet-summary span:first-child { color:#75f1d7 }
-.wallet-summary span:last-child { color:#ffc47f }
+.currency-group { margin:4px 0 16px }
+.currency-group .graph { width:min(calc(100% + 16px),max(288px,46svh)); margin:0; left:50%; transform:translateX(-50%) }
+.center { touch-action:pan-y; user-select:none }
+.center b.compact { font-size:23px }
+.center b.medium { font-size:18px }
+.center b.small { font-size:14px }
+.center b.tiny { font-size:11px }
+.currency-group .center { color:#73ffe3 }
+.graph[data-negative] .center[data-mode="0"],.graph[data-negative] .center[data-mode="0"] b { color:#ff94a1 }
+.currency-group .center[data-mode="1"] { color:#83c6ff }
+.currency-group .center[data-mode="2"] { color:#ffc47f }
+.currency-group .center i.on { background:currentColor }
+.wallet-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:6px 0 18px }
+.wallet-summary button { flex-direction:column; gap:2px; padding:2px 6px; color:#83c6ff }
+.wallet-summary button+button { color:#ffc47f; border-left:1px solid #ffffff26 }
+.wallet-summary button small { color:inherit }
+.wallet-summary button[aria-pressed=true] b { color:inherit }
+.wallet-summary b { font-size:18px; white-space:normal; max-width:100% }
+.wallet-summary .long-amount { font-size:12px }
+@media (max-height:760px) {
+  .wallets { margin-top:0 }
+  .wallets > header,.wallet-tools { margin-bottom:4px }
+  .wallets > p[role=status] { margin:4px 0 }
+  .wallet-summary { margin-top:0 }
+  .currency-group .graph { max-width:300px }
+}
 .currency-group small { display:block; margin:3px 0; line-height:1.4 }
+.wallets ~ .bank { position:sticky; bottom:0; background:#10151d;
+  padding:8px 0 max(12px,env(safe-area-inset-bottom)); margin-bottom:calc(-1 * max(15px,env(safe-area-inset-bottom))) }
+.wallets button,.wallet-row { scroll-margin-bottom:90px }
 .wallet-row { display:grid; align-items:center; grid-template-columns:26px 1fr minmax(0,42%) 44px;
   gap:5px; border-top:1px solid #ffffff20; padding:12px 0; font-size:15px }
 .wallet-row > svg { color:#92c6ff }

@@ -24,7 +24,7 @@ function Invoke-Stack {
 }
 
 function Stop-Capture([string]$Message) {
-    if ($Message -cmatch '^failed:(launch|registration|wallet|discard|edit|receipt|restart|replay|readback|income|loans|goals|transfer(?:-shortfall|-edit|-commit|-retry|-readback)?)$') {
+    if ($Message -cmatch '^failed:(launch|registration|wallet|discard|edit|receipt|restart|replay|readback|income|loans|goals|currency-view|transfer(?:-shortfall|-edit|-commit|-retry|-readback)?)$') {
         throw "Browser capture failed at stage: $($Matches[1])."
     }
     throw 'Browser capture failed without a stage.'

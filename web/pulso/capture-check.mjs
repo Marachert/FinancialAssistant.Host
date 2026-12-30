@@ -28,7 +28,10 @@ async function run() {
   let releasePreview;
   const previewGate = new Promise(resolve => { releasePreview = resolve; });
   try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'uk-UA' });
+    // Keep the actual renderer and interactions without continuous GPU work during rate-limit waits.
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 }, locale: 'uk-UA', reducedMotion: 'reduce'
+    });
     page.setDefaultTimeout(12000);
     // Use Playwright's validating Node transport for the disposable CA only.
     // Forward real requests and responses, never trust the root system-wide.
@@ -82,15 +85,41 @@ async function verifyCurrencyView(page, origin) {
   await page.setViewportSize({ width: 320, height: 720 });
   await page.locator('.wallets > header button').first().click();
   const tabs = page.locator('.wallets > .switch');
-  const net = page.locator('.currency-group > b');
+  const net = page.locator('.currency-group .center b');
   await tabs.locator('[aria-pressed=true]').filter({ hasText: 'UAH' }).waitFor();
   if (await net.innerText() !== '15,02') throw new Error('Default currency mismatch');
   await tabs.getByText('USD').click();
   if (await net.innerText() !== '-7,50' || await page.locator('.wallet-row').count() !== 1 ||
       await page.locator('.wallet-row').filter({ hasText: 'UAH cash' }).count()) throw new Error('Currencies mixed');
+  const center = page.locator('.currency-group .center');
+  if (await page.locator('.graph[data-negative=true]').count() !== 1) throw new Error('Negative balance not marked');
+  if (!(await center.innerText()).includes('USD')) throw new Error('Currency absent');
+  await center.click();
+  if (await net.innerText() !== '0,00') throw new Error('Credit counted as own funds');
+  await center.press('ArrowRight');
+  if (await net.innerText() !== '7,50') throw new Error('Credit debt mismatch');
+  await page.locator('.currency-group canvas').click({ position: { x: 144, y: 18 } });
+  if (await net.innerText() !== '-7,50') throw new Error('Balance sign lost');
+  await page.locator('.wallet-summary button').last().click();
+  if (await net.innerText() !== '7,50') throw new Error('Debt selection failed');
   await tabs.getByText('UAH').click();
   await page.locator('.wallet-row button[aria-pressed=true]').waitFor();
+  if (await page.locator('.graph[data-negative=true]').count()) throw new Error('Stale currency state');
   if (writes || await net.innerText() !== '15,02') throw new Error('Currency switch changed default');
+
+  usd.balance = '-999999999999.99';
+  usd.unusedCredit = '0.00';
+  Object.assign(book.totals[0], { netBalance: usd.balance, creditDebt: '999999999999.99' });
+  await page.locator('.wallets > header button').first().click();
+  await tabs.getByText('USD').click();
+  await net.filter({ hasText: /-999\s999\s999\s999,99/ }).waitFor();
+  const debt = page.locator('.wallet-summary button:last-child b');
+  const amount = await debt.boundingBox();
+  const input = await page.locator('.bank').boundingBox();
+  if (!amount || !input || amount.y + amount.height > input.y || amount.height > 23) {
+    throw new Error('Compact debt amount clipped');
+  }
+  await tabs.getByText('UAH').click();
 }
 
 async function verifyCapture(page, restartExpense, releasePreview) {
@@ -281,8 +310,9 @@ async function verifyTransfer(page, origin) {
     await page.locator('.wallet-editor input[maxlength="64"]').fill('Card');
     await page.locator('.wallet-editor button[type=submit]').click();
     await page.locator('.wallet-value').filter({ hasText: /-10[.,]25/ }).waitFor();
-    const net = page.locator('.currency-group > b');
+    const net = page.locator('.currency-group .center b');
     const before = await net.innerText();
+    if (before !== '97,45') throw new Error('Signed-in Pulse does not match wallet totals');
     stage = 'transfer-shortfall';
     await compose('Transfer 125 UAH');
     const sourceId = await selects.first().inputValue();

@@ -148,6 +148,11 @@ verified goal creation, transfer reconciliation, isolation, restart and retireme
 alongside income, expense, transfer and loan repayment checks. Money: 5/10 (50%),
 +10 percentage points. First-user testing: Not Ready.
 
+FIN-9032 (2026-12-29): [PR367](https://github.com/Marachert/FinancialAssistant.Host/pull/367) verified merged.
+[Linux CI](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/51130916605/job/157901108279)
+passed with a synthetic compact browser check for separate currency views.
+5/10 (50%), +0 percentage points. First-user testing: Not Ready.
+
 ## Linux and mobile web acceptance
 
 **5/10 verified scenarios (50%). First-user testing: Not Ready.** This measures

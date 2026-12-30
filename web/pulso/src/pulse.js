@@ -7,6 +7,7 @@ varying vec2 p;
 uniform vec3 values;
 uniform vec2 tilt;
 uniform float time, kick;
+uniform bool negative;
 const float TAU=6.283185307;
 float gauss(float x){return exp(-x*x);}
 float sat(float x){return clamp(x,0.,1.);}
@@ -83,13 +84,15 @@ void main(){
  bg+=vec3(.20,.32,.36)*bell(r,.51,.004)*(.26+.57*light);
  bg+=vec3(.08,.14,.19)*bell(r,.526,.013)*(.34+.32*(1.-light));
  bg+=vec3(.02,.16,.16)*bell(r,.883,.113)*(.47+.26*sin(a*TAU*3.+time*1.122));
- bg=capsule(bg,v,.881,values.x,vec3(.01,1.,.87),vec3(.0,.78,.74),0.);
+ vec3 outerHead=negative?vec3(1.,.42,.48):vec3(.01,1.,.87);
+ vec3 outerTail=negative?vec3(.89,.10,.34):vec3(.0,.78,.74);
+ bg=capsule(bg,v,.881,values.x,outerHead,outerTail,0.);
  bg=capsule(bg,v,.738,values.y,vec3(.11,.72,1.),vec3(.28,.32,1.),1.);
  bg=capsule(bg,v,.595,values.z,vec3(1.,.80,.12),vec3(1.,.36,.055),2.);
  gl_FragColor=vec4(bg,1.-smoothstep(.951,.999,length(p)));
 }`;
 
-export function paintPulse(canvas, ratios) {
+export function paintPulse(canvas, ratios, negative = false) {
   const context = canvas.getContext('webgl2', { alpha: true });
   if (!context) {
     const flat = canvas.getContext('2d');
@@ -97,7 +100,7 @@ export function paintPulse(canvas, ratios) {
     canvas.width = canvas.height = 800;
     flat.lineWidth = 46;
     flat.lineCap = 'round';
-    const colors = ['#35efd0', '#549fff', '#ffb13d'];
+    const colors = [negative ? '#ff687c' : '#35efd0', '#549fff', '#ffb13d'];
     ratios.forEach((amount, index) => {
       const radius = [352, 295, 238][index];
       function arc(fraction, color) {
@@ -107,7 +110,7 @@ export function paintPulse(canvas, ratios) {
         flat.stroke();
       }
       arc(1, '#243242');
-      arc(amount, colors[index]);
+      if (amount > 0) arc(amount, colors[index]);
     });
     return;
   }
@@ -116,7 +119,7 @@ export function paintPulse(canvas, ratios) {
   camera.position.z = 1;
   const scene = new Scene();
   const uniforms = {
-    time: { value: 0 }, values: { value: new Vector3() },
+    negative: { value: negative }, time: { value: 0 }, values: { value: new Vector3() },
     tilt: { value: new Vector2() }, kick: { value: 0 }
   };
   const material = new ShaderMaterial({

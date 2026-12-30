@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Banknote, HandCoins, PiggyBank, Check, CreditCard, LogOut, Plus, RefreshCw, Star, Wallet, X } from 'lucide-react';
 import type { Session, WalletBook, WalletDraft, WalletResult } from './access';
+import { Pulse } from './pulse-view';
 import { Composer } from './composer';
 import { Entry, type EntryDraft } from './purchase';
 import { Transfer, type TransferDraft } from './transfer';
@@ -12,7 +13,7 @@ const labels = {
   uk: {
     title: 'Гаманці', logout: 'Вийти', add: 'Додати гаманець', first: 'Перший гаманець стане основним.',
     primary: 'Основний', select: 'Зробити основним', own: 'Власні кошти', debt: 'Кредитний борг',
-    net: 'Баланс', unused: 'Доступний кредит', cash: 'Готівка', debit: 'Дебетова', credit: 'Кредитна',
+    net: 'Баланс', next: 'Змінити показник', unused: 'Доступний кредит', cash: 'Готівка', debit: 'Дебетова', credit: 'Кредитна',
     name: 'Назва', balance: 'Залишок', currency: 'Валюта', limit: 'Кредитний ліміт (необов’язково)',
     negative: 'Борг', positive: 'Власні кошти', save: 'Підтвердити', cancel: 'Скасувати',
     loading: 'Зачекайте…', retry: 'Повторити', refresh: 'Оновити',
@@ -26,7 +27,7 @@ const labels = {
   en: {
     title: 'Wallets', logout: 'Sign out', add: 'Add wallet', first: 'Your first wallet will be the default.',
     primary: 'Default', select: 'Set as default', own: 'Own funds', debt: 'Credit debt',
-    net: 'Balance', unused: 'Available credit', cash: 'Cash', debit: 'Debit', credit: 'Credit',
+    net: 'Balance', next: 'Change metric', unused: 'Available credit', cash: 'Cash', debit: 'Debit', credit: 'Credit',
     name: 'Name', balance: 'Balance', currency: 'Currency', limit: 'Credit limit (optional)',
     negative: 'Debt', positive: 'Own funds', save: 'Confirm', cancel: 'Cancel',
     loading: 'Please wait…', retry: 'Retry', refresh: 'Refresh',
@@ -49,6 +50,32 @@ function money(value: string, locale: Locale) {
   const [whole, fraction] = value.split('.');
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, locale === 'uk' ? '\u00a0' : ',');
   return grouped + (locale === 'uk' ? ',' : '.') + fraction;
+}
+
+function Balance({ total, locale }: {
+  total: WalletBook['totals'][number]; locale: Locale;
+}) {
+  const [mode, setMode] = useState(0);
+  const t = labels[locale];
+  const labelsByRing = [t.net, t.own, t.debt];
+  const amounts = [total.netBalance, total.ownFunds, total.creditDebt];
+  // Only arc lengths use floating point. All displayed values come from the server.
+  const magnitudes = amounts.map(value => Math.abs(Number(value)));
+  const scale = Math.max(...magnitudes);
+  const ratios = magnitudes.map(value => scale > 0 ? value / scale : 0);
+
+  return <>
+    <Pulse negative={total.netBalance.startsWith('-')} ratios={ratios} mode={mode} label={labelsByRing[mode]}
+      amount={money(amounts[mode], locale)} currency={total.currency}
+      next={t.next} onMode={setMode} onRing={setMode} />
+    <div className="wallet-summary">
+      {[1, 2].map(index => <button key={index} aria-pressed={mode === index}
+        onClick={() => setMode(mode === index ? 0 : index)}>
+        <small>{labelsByRing[index]}</small>
+        <b className={amounts[index].length > 11 ? 'long-amount' : undefined}>{money(amounts[index], locale)}</b>
+      </button>)}
+    </div>
+  </>;
 }
 
 function Editor({ locale, initial, busy, failure, close, save }: {
@@ -193,12 +220,7 @@ export function Wallets({ locale, session, logout, onExpired }: {
           onClick={() => setSelected(total.currency)}>{total.currency}</button>)}
       </div>}
       {book?.totals.filter(total => total.currency === currency).map(total => <section key={total.currency} className="currency-group">
-        <small>{t.net} · {total.currency}</small>
-        <b>{money(total.netBalance, locale)}</b>
-        <div className="wallet-summary">
-          <span><small>{t.own}</small>{money(total.ownFunds, locale)}</span>
-          <span><small>{t.debt}</small>{money(total.creditDebt, locale)}</span>
-        </div>
+        <Balance total={total} locale={locale} />
         {book.items.filter(item => item.currency === total.currency).map(item => {
           const primary = item.id === book.defaultWalletId;
           const action = primary ? t.primary : t.select;
