@@ -18,10 +18,16 @@ export type WalletDraft = {
   balance: string;
   creditLimit?: string | null;
 };
+type DailySpending = {
+  asOf: string; coversWeek: boolean; activeDays: number; week: string; spentToday: string;
+  saved: string; borrowed: string; available: string;
+} & ({ state: 'ready'; average: string; remaining: string } |
+  { state: 'insufficient_history'; average: null; remaining: null });
+
 export type WalletBook = {
   defaultWalletId: string | null;
   items: (WalletDraft & { unusedCredit: string | null })[];
-  totals: { currency: string; ownFunds: string; creditDebt: string; netBalance: string }[];
+  totals: { currency: string; ownFunds: string; creditDebt: string; netBalance: string; daily?: DailySpending | null }[];
 };
 export type WalletResult = WalletBook | 'invalid' | 'expired' | 'unavailable' | 'uncertain';
 export type EntryKind = 'expense' | 'income';
