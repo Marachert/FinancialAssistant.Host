@@ -62,6 +62,21 @@ checks the access token, and the wallet service checks active session state.
 
 - GET /wallets/v1 returns 200 with defaultWalletId (null if empty), items
   and totals by currency. No conversion, owner identifiers or session data.
+  Each currency total includes a read-only `daily` reference (also returned
+  after creation or default selection). The internal Expense totals include
+  at most eight active daily sums per wallet, not merchant or receipt data.
+  A missing or stale time window gives a null reference, not a zero balance.
+  - `asOf` is the UTC date. `week` and `activeDays` cover the seven preceding
+    calendar dates. At least three distinct purchase dates in that window
+    and a first active purchase on or before its start (`coversWeek`) are required.
+    Otherwise `state=insufficient_history`, `average` and `remaining` are null.
+  - When ready, `average` is the week divided by seven, rounded down to cents.
+    `available` is net balance less saved goal amounts and outstanding borrowed
+    principal, floored at zero. Net already reflects credit debt and purchases.
+    `remaining` is the smaller of available and average minus spentToday,
+    never below zero. Transfers and loan events do not count as spending.
+    This describes recorded pace, not a spending restriction or a forecast
+    of upcoming bills and income. No money is moved or reserved.
 - POST /wallets/v1 accepts id (new UUID), name, kind (cash, debit or credit),
   currency, balance and optional creditLimit. Money uses decimal strings,
   e.g. "-25.10", never a floating-point JSON number. Success returns 201

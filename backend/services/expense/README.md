@@ -63,7 +63,16 @@ nonempty confirmation UUID per accepted purchase and keep it on retry.
 The expense, original receipt and outbox entry share one owner transaction.
 An identical normalized retry returns the current record (including corrections
 or archive); conflicting terms cannot reuse the same key. The command does not
-change wallet storage. Private HTTP wiring and Linux restart checks are pending.
+change wallet storage. The private Linux stack checks restart and receipt replay.
+
+The loopback-only `GET /purchases/v1/totals` groups **all active wallet-linked**
+records by wallet and currency, independently of the 50-item public history.
+Alongside the lifetime total, each group supplies a UTC `window` for the
+[wallet spending reference](../wallet/README.md): `asOf`, `coversWeek` (a
+purchase on or before the start of the preceding seven dates) and at most
+eight positive daily sums. Future-dated entries are not prior or current
+spending. Dates are purchase dates, not receipt replay times. Merchant,
+category, transaction ID and owner ID are excluded from this internal view.
 
 Archive and restore are idempotent reversible transitions:
 
