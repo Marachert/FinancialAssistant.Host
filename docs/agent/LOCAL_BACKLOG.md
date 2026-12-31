@@ -207,10 +207,14 @@ Never infer completion from the order or an old Windows checkpoint.
   final head `7009c85160395f62f2a3c1bb8f6f0408ae43423f`. Five checks passed,
   2245/2245 tests, clear review, no threads. Linux verified per-currency
   history, saved funds and debt cap. No forecast or guidance acceptance.
-- FIN-9035 (In Progress, codex/fin-9035-pulse-daily-reference, after FIN-9034):
-  Show the dated server reference, sparse history and calculation details
-  in the signed-in Ukrainian and English PWA. Refresh after goal changes.
-- Next: planned commitments, discipline-led score and optional reminder.
+- FIN-9035 (Verified Merged, [PR370](https://github.com/Marachert/FinancialAssistant.Host/pull/370)):
+  2026-12-31T08:42:50Z cca6a2fc68c2256848335948a29979ed2642eadf,
+  head 3814a11b18c565346d8025a7201f0acb1e606bf7. Five green checks,
+  2245/2245 tests, clear review, no threads. Bilingual PWA daily reference.
+- FIN-9036 (In Progress, codex/fin-9036-planned-bills, after FIN-9035):
+  Add and release dated bills per currency in the PWA. Cap the reference
+  without changing posted balances. Keep overdue bills until released.
+- Next: discipline-led score and optional reminder.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing

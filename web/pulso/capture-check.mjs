@@ -76,13 +76,23 @@ async function verifyCurrencyView(page, origin) {
     { currency: 'USD', netBalance: '-7.50', ownFunds: '0.00', creditDebt: '7.50',
       daily: { ...daily, available: '0.00', remaining: '0.00' } },
     { currency: 'UAH', netBalance: '15.02', ownFunds: '15.02', creditDebt: '0.00',
-      daily: { ...daily, available: '15.02', remaining: '7.25' } }
+      bills: [], daily: { ...daily, committed: '0.00', available: '15.02', remaining: '7.25' } }
   ] };
   let writes = 0;
   await page.route(origin + '/wallets/v1**', route => {
     if (route.request().method() !== 'GET') {
       writes++;
-      return route.abort();
+      const item = route.request().postDataJSON();
+      const total = book.totals[1];
+      if (route.request().url() === origin + '/wallets/v1/bills' && item.id && item.amount === '10.05' &&
+          item.due === '2026-12-31' && item.currency === 'UAH' && item.name === 'Water') {
+        total.bills = [item];
+        Object.assign(total.daily, { committed: '10.05', available: '4.97', remaining: '4.97' });
+      } else if (route.request().url() === origin + '/wallets/v1/bills/release' && item.id === total.bills[0]?.id) {
+        total.bills = [];
+        Object.assign(total.daily, { committed: '0.00', available: '15.02', remaining: '7.25' });
+      } else return route.abort();
+      return route.fulfill({ json: { id: item.id } });
     }
     return route.fulfill({ json: book });
   });
@@ -115,6 +125,22 @@ async function verifyCurrencyView(page, origin) {
   await page.locator('.wallet-row button[aria-pressed=true]').waitFor();
   if (await page.locator('.graph[data-negative=true]').count()) throw new Error('Stale currency state');
   if (writes || await net.innerText() !== '15,02') throw new Error('Currency switch changed default');
+
+  await page.locator('.bill-list').click();
+  const plan = page.locator('dialog.bills');
+  await plan.getByText('Додати платіж').click();
+  await plan.getByLabel('Назва платежу').fill('Water');
+  await plan.getByLabel('Сума').fill('10,05');
+  await plan.getByLabel('Сплатити до').fill('2026-12-31');
+  if (await plan.evaluate(e => e.scrollWidth > e.clientWidth)) throw new Error('Bill editor overflow');
+  await plan.locator('button.primary').click();
+  await reference.filter({ hasText: '4,97 UAH' }).waitFor();
+  if (writes !== 1 || await net.innerText() !== '15,02') throw new Error('Bill changed balance');
+  await page.locator('.bill-list').click();
+  await plan.getByRole('button', { name: 'Прибрати з плану: Water' }).click();
+  await plan.locator('button.primary').click();
+  await reference.filter({ hasText: '7,25 UAH' }).waitFor();
+  if (writes !== 2 || await net.innerText() !== '15,02') throw new Error('Bill release changed balance');
 
   usd.balance = '-999999999999.99';
   book.totals[0].daily = { ...daily, state: 'insufficient_history', coversWeek: false,

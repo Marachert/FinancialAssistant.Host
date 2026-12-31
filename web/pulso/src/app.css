@@ -147,6 +147,9 @@ p { line-height:1.6 }
 .wallet-tools button { border-radius:6px; background:#123930; color:#7ff3dc; font-weight:600 }
 .wallet-tools .debts { background:#203953; color:#a7d5ff }
 .wallet-tools .debts svg { color:inherit }
+.bill-list { width:100%; justify-content:flex-start; padding:0; font-size:14px; color:#a7d5ff }
+.bill-list small { margin-left:auto; font-variant-numeric:tabular-nums }
+.bills input[type=date] { min-width:0; color-scheme:dark }
 .savings { overflow-wrap:anywhere }
 .savings > header { margin-bottom:12px }
 .savings section { padding:10px 0; border-top:1px solid #35434f; font-variant-numeric:tabular-nums }
