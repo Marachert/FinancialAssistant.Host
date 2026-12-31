@@ -55,6 +55,10 @@ runtime roles and keys. This checks persistence, not outbox delivery. Wallet
 balances and previews reconcile income, transfers, personal loans and purchases.
 After recreation, a separate browser signs in to the seeded test account and
 checks the live daily calculation, weekly score explanation and due-bill bell.
+The same browser loses a real expense receipt, simulates a disconnected
+session check and a mismatched identity, then reconnects. It verifies that
+the wallet stays hidden until revalidation and an explicit retry recovers
+the original transaction, with one debit. This is same-tab recovery only.
 It reads only the disposable account via a private input pipe. No wallet response
 is stubbed in this path. The browser also creates and closes an optional savings goal. The API fixture
 checks two goals before a transfer and after container recreation, including

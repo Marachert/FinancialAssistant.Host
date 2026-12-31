@@ -224,10 +224,16 @@ Never infer completion from the order or an old Windows checkpoint.
   2026-12-31T13:30:28Z e0f6c221f8ac5079319f7d626872a3dc8725767d,
   head 014320f873e1a41b614196124468621ec29b6448. Five green checks,
   2250/2250 tests, clear review, no threads. Opt-in in-app reminder.
-- FIN-9039 (In Progress, codex/fin-9039-guidance-journey, after FIN-9038):
-  Verify the daily calculation, score explanation and bill reminder together
-  in the signed-in PWA against the real isolated Linux services after restart.
-- Next: offline entry recovery within a verified session.
+- FIN-9039 (Verified Merged, [PR374](https://github.com/Marachert/FinancialAssistant.Host/pull/374)):
+  2026-12-31T14:59:57Z f2928aab183fde16bbcfaf39d91adb073d5a6f67,
+  head 95ac7dfaf0d90237fd39667ac24084dbb1dd6e40. Five green checks, 2250/2250 tests.
+  Automated review clear on 91e55aa; inspected final CI and fixture delta,
+  no open findings. Live guidance, transfer retry and restart confirmed.
+- FIN-9040 (In Progress, codex/fin-9040-reconnect-entry, after FIN-9039):
+  Recover an uncertain confirmation after backgrounding and a connection
+  failure. Require same-session verification and explicit retry. No durable
+  browser storage. Verify one receipt, one debit and hidden private data.
+- Next: assess reconnect evidence, then assistant capture.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing

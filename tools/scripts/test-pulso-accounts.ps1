@@ -49,8 +49,9 @@ function Test-Guidance([string]$Origin, [string]$Web, [string]$Account, [string]
         $err = $child.StandardError.BaseStream.CopyToAsync([IO.Stream]::Null)
         $child.StandardInput.WriteLine($Account)
         $child.StandardInput.Close()
-        if (!$child.WaitForExit(30000) -or $child.ExitCode -ne 0) { throw 'Live guidance browser check failed.' }
+        if (!$child.WaitForExit(55000) -or $child.ExitCode -ne 0) { throw 'Live guidance or reconnect browser check failed.' }
         Write-Host 'Pulso: live browser daily reference, weekly discipline and due bill reminder verified.'
+        Write-Host 'Pulso: locked reconnect, session mismatch, explicit replay and single debit verified.'
     }
     finally {
         if (!$child.HasExited) { $child.Kill($true); $child.WaitForExit() }
