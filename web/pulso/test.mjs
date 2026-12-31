@@ -236,6 +236,13 @@ test('access requires HTTPS, verified identity and matching session; errors are 
     responses.push(new Response(null, { status: 422 }));
     assert.equal(await returning.confirmEntry({ ...move, confirmationId: crypto.randomUUID() }), 'shortfall');
     assert.equal(returning.pendingEntry(), null);
+    const reminder = { version: 0, asOf: '2026-12-31', enabled: false, visible: false };
+    responses.push(Response.json({ version: 1 }), new Response(null, { status: 409 }), Response.json({ version: 2 }));
+    assert.equal(await returning.changeReminder(reminder, 'enable'), 'saved');
+    assert.equal(calls.at(-1).path, '/wallets/v1/reminder');
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), { version: 0, asOf: reminder.asOf, action: 'enable' });
+    assert.equal(await returning.changeReminder(reminder, 'enable'), 'refresh');
+    assert.equal(await returning.changeReminder(reminder, 'enable'), 'refresh');
     const plan = { version: 0, target: '56.05', currency: 'UAH' };
     responses.push(Response.json({ version: 1, currency: 'USD' }), Response.json({ version: 0, currency: 'UAH' }),
       Response.json({ version: 1, currency: 'UAH' }), new Response(null, { status: 409 }),

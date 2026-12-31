@@ -5,6 +5,7 @@ import { Pulse } from './pulse-view';
 import { Composer } from './composer';
 import { Entry, type EntryDraft } from './purchase';
 import { Transfer, type TransferDraft } from './transfer';
+import { Reminder } from './reminder';
 import { Discipline } from './discipline';
 import { Bills } from './bills';
 import { Savings } from './savings';
@@ -229,6 +230,9 @@ export function Wallets({ locale, session, logout, onExpired }: {
     <section className="wallets">
       <header><h1>{t.title}</h1>
         <button title={t.refresh} aria-label={t.refresh} disabled={busy} onClick={() => update()}><RefreshCw /></button>
+        {book?.reminder && <Reminder locale={locale} session={session} state={book.reminder}
+          disabled={!ready || !!pending} refresh={() => update()} onExpired={onExpired}
+          hasBills={book.totals.some(t => t.bills?.some(bill => bill.due <= book.reminder!.asOf))} />}
         <button onClick={logout} aria-label={t.logout} title={t.logout}><LogOut /></button>
       </header>
       <div className="wallet-tools">

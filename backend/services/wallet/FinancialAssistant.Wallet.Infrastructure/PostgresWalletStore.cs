@@ -52,7 +52,7 @@ public sealed partial class PostgresWalletStore
             }
             return WalletOverview.Create(balances, position.Loans, goals, DateOnly.FromDateTime(DateTime.UtcNow), bills)
                 with
-            { Plans = plans };
+            { Plans = plans, Reminder = await ReadReminderAsync(records, owner) };
         }, token, portfolioOwner: owner);
 
     public Task<TransferResult> TransferAsync(string owner, TransferOrder order,

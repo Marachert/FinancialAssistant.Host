@@ -91,6 +91,24 @@ public sealed class DailySpendingTests
     }
 
     [Fact]
+    public void ReminderIsOptInAndDismissalExpiresOnTheNextUtcDate()
+    {
+        var off = WalletReminder.Off;
+        Assert.False(off.Visible(Today));
+        Assert.Throws<ArgumentException>(() => off.Change(0, "dismiss", Today, Today));
+        var enabled = off.Change(0, "enable", Today, Today);
+        Assert.True(enabled.Visible(Today));
+        var hidden = enabled.Change(1, "dismiss", Today, Today);
+        Assert.False(hidden.Visible(Today));
+        Assert.True(hidden.Visible(Today.AddDays(1)));
+        Assert.Throws<StorageConflictException>(() => hidden.Change(2, "dismiss", Today, Today.AddDays(1)));
+        var disabled = hidden.Change(2, "disable", Today, Today);
+        Assert.False(disabled.Visible(Today.AddDays(1)));
+        Assert.Null(disabled.HiddenOn);
+        Assert.Throws<StorageConflictException>(() => disabled.Change(0, "enable", Today, Today));
+    }
+
+    [Fact]
     public void DisciplineUsesOnlyTheCompletedWeekAndPersonalTarget()
     {
         var daily = Calculate(History(Day(7, "40.00"), Day(4, "40.00"), Day(1, "20.00"), Day(0, "90.00")))!;

@@ -78,6 +78,11 @@ checks the access token, and the wallet service checks active session state.
     never below zero. Transfers and loan events do not count as spending.
     This describes recorded pace, not a spending restriction or a forecast
     of unrecorded bills and income. No money is moved or reserved.
+- POST /wallets/v1/reminder takes the latest wallet overview reminder
+  version, asOf (UTC date) and action: enable, dismiss or disable. Initially
+  off. When enabled, the bell shows an in-app check-in on wallet load until
+  dismissed for the UTC day. No background delivery. Wrong date or version
+  returns 409; refresh the overview after any uncertain write.
 - POST /wallets/v1/weekly-plan takes currency, version and target (positive
   decimal string, explicit null to clear). Send the plan version from the
   wallet total, initially 0. A successful write returns currency and the next

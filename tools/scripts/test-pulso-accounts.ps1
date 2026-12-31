@@ -165,7 +165,14 @@ try {
     $path = '/purchases/v1'
     Get-Response $origin $path 401 | Out-Null
     $wallet = @{ id = [guid]::NewGuid(); name = 'Test'; kind = 'cash'; currency = 'UAH'; balance = '100.00' }
-    Get-Response $origin '/wallets/v1' 201 ($wallet | ConvertTo-Json -Compress) $registered.accessToken | Out-Null
+    $initialBook = Get-Response $origin '/wallets/v1' 201 ($wallet | ConvertTo-Json -Compress) $registered.accessToken | ConvertFrom-Json
+    $reminderPath = '/wallets/v1/reminder'
+    if ($initialBook.reminder.enabled -or $initialBook.reminder.visible -or $initialBook.reminder.version -ne 0) {
+        throw 'Reminder must be off by default.'
+    }
+    $enable = @{ version = 0; action = 'enable'; asOf = $initialBook.reminder.asOf } | ConvertTo-Json -Compress
+    Get-Response $origin $reminderPath 401 $enable | Out-Null
+    Get-Response $origin $reminderPath 200 $enable $registered.accessToken | Out-Null
     # Three dated purchases span one full reference window. Keep the original payload for restart replay.
     $historyDay = [DateTime]::UtcNow.Date
     $purchase = @{
@@ -351,6 +358,9 @@ try {
             throw 'Signed wallet balances did not reconcile.'
         }
     }
+    if (!$readback.reminder.visible -or !$readback.reminder.enabled -or $readback.reminder.version -ne 1) {
+        throw 'Reminder opt-in did not survive restart.'
+    }
     $reference = $readback.totals[0].daily
     $dollars = ($readback.totals | Where-Object currency -eq 'USD').daily
     if ($reference.state -cne 'insufficient_history' -or $null -ne $reference.remaining -or
@@ -442,6 +452,15 @@ try {
         --env NODE_EXTRA_CA_CERTS=/check/root.crt node:22-bookworm-slim `
         node --experimental-strip-types --dns-result-order=ipv4first /check/access-check.mjs
     if ($LASTEXITCODE -ne 0) { throw 'Pulso client session verification failed.' }
+    # The access check just opened a fresh rate window for its final synthetic batch.
+    $foreignBook = Get-Response $origin '/wallets/v1' 200 '' $other.accessToken | ConvertFrom-Json
+    if ($foreignBook.reminder.enabled -or $foreignBook.reminder.version -ne 0) { throw 'Reminder isolation failed.' }
+    $dismiss = @{ version = 1; action = 'dismiss'; asOf = [DateTime]::UtcNow.ToString('yyyy-MM-dd') } | ConvertTo-Json -Compress
+    Get-Response $origin $reminderPath 200 $dismiss $again.accessToken | Out-Null
+    $disable = @{ version = 2; action = 'disable'; asOf = [DateTime]::UtcNow.ToString('yyyy-MM-dd') } | ConvertTo-Json -Compress
+    Get-Response $origin $reminderPath 200 $disable $again.accessToken | Out-Null
+    Get-Response $origin $reminderPath 409 $enable $again.accessToken | Out-Null
+    Write-Host 'Pulso: reminder default, opt-in, restart, isolation, dismissal and opt-out verified.'
     Start-Sleep -Seconds 61
     Test-Capture $origin $web
 }

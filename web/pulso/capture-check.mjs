@@ -72,7 +72,8 @@ async function verifyCurrencyView(page, origin) {
   const uah = { id: randomUUID(), name: 'UAH cash', currency: 'UAH', kind: 'cash', balance: '15.02', unusedCredit: null };
   const daily = { asOf: '2026-12-29', state: 'ready', coversWeek: true, activeDays: 3,
     week: '70.06', average: '10.00', spentToday: '2.75', saved: '0.00', borrowed: '0.00' };
-  const book = { defaultWalletId: uah.id, items: [usd, uah], totals: [
+  const book = { defaultWalletId: uah.id, items: [usd, uah],
+    reminder: { asOf: '2026-12-31', version: 0, enabled: false, visible: false }, totals: [
     { currency: 'USD', netBalance: '-7.50', ownFunds: '0.00', creditDebt: '7.50',
       daily: { ...daily, available: '0.00', remaining: '0.00' } },
     { currency: 'UAH', netBalance: '15.02', ownFunds: '15.02', creditDebt: '0.00',
@@ -85,6 +86,12 @@ async function verifyCurrencyView(page, origin) {
       writes++;
       const item = route.request().postDataJSON();
       const total = book.totals[1];
+      if (route.request().url() === origin + '/wallets/v1/reminder' && item.version === book.reminder.version &&
+          item.asOf === book.reminder.asOf && item.action === ['enable', 'dismiss', 'disable'][item.version]) {
+        book.reminder.enabled = item.action !== 'disable';
+        book.reminder.visible = item.action === 'enable';
+        return route.fulfill({ json: { version: ++book.reminder.version } });
+      }
       if (route.request().url() === origin + '/wallets/v1/weekly-plan' && item.currency === 'UAH' &&
           item.version === total.plan.version && item.target === (item.version ? null : '56.05')) {
         total.plan = { version: item.version + 1, target: item.target, score: item.target ? 80 : null };
@@ -161,6 +168,22 @@ async function verifyCurrencyView(page, origin) {
   await discipline.filter({ hasText: 'Задати ціль' }).waitFor();
   await reference.filter({ hasText: '7,25 UAH' }).waitFor();
   if (writes !== 4 || await net.innerText() !== '15,02') throw new Error('Score changed balance');
+
+  const bell = page.locator('.bell:enabled');
+  const reminder = page.locator('dialog.reminder');
+  await bell.click();
+  if (await reminder.getByRole('checkbox').isChecked()) throw new Error('Reminder not opt-in');
+  await reminder.getByRole('checkbox').click();
+  await page.locator('.bell:enabled[data-active=true]').click();
+  await reminder.getByText(/Чи все записано/).waitFor();
+  if (await reminder.evaluate(e => e.scrollWidth > e.clientWidth)) throw new Error('Reminder overflow');
+  await reminder.locator('button.primary').click();
+  await page.locator('.bell:enabled[data-active=false]').click();
+  await reminder.getByText(/На сьогодні приховано/).waitFor();
+  await reminder.getByRole('checkbox').click();
+  await bell.click();
+  if (await reminder.getByRole('checkbox').isChecked() || writes !== 7) throw new Error('Reminder opt-out failed');
+  await reminder.getByText('Закрити').click();
 
   usd.balance = '-999999999999.99';
   book.totals[0].daily = { ...daily, state: 'insufficient_history', coversWeek: false,

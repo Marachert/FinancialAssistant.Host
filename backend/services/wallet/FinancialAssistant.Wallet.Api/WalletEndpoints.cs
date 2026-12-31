@@ -249,7 +249,7 @@ internal static partial class WalletEndpoints
     {
         var overview = await store.ReadOverviewAsync(Owner(http),
             position => ProjectBalancesAsync(http, position), http.RequestAborted);
-        return View(overview);
+        return View(overview, DateOnly.FromDateTime(DateTime.UtcNow));
     }
 
     private static object? DailyView(DailySpending? daily) => daily is null ? null : new
@@ -290,9 +290,29 @@ internal static partial class WalletEndpoints
         catch (ArgumentException) { return Results.BadRequest(); }
     }
 
-    private static object View(WalletOverview overview) => new
+    internal sealed record ReminderRequest([property: System.Text.Json.Serialization.JsonRequired] long Version,
+        string Action, DateOnly AsOf);
+
+    public static async Task<IResult> ChangeReminderAsync(HttpContext http, ReminderRequest body, PostgresWalletStore store)
+    {
+        try
+        {
+            var version = await store.ChangeReminderAsync(Owner(http), body.Version, body.Action, body.AsOf, http.RequestAborted);
+            return Results.Ok(new { version });
+        }
+        catch (ArgumentException) { return Results.BadRequest(); }
+    }
+
+    private static object View(WalletOverview overview, DateOnly today) => new
     {
         overview.Wallets.DefaultWalletId,
+        reminder = new
+        {
+            overview.Reminder.Version,
+            overview.Reminder.Enabled,
+            asOf = today,
+            visible = overview.Reminder.Visible(today)
+        },
         items = overview.Wallets.Items.Select(wallet => new
         {
             wallet.Id,
