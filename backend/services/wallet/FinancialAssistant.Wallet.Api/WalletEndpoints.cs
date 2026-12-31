@@ -249,7 +249,7 @@ internal static partial class WalletEndpoints
     {
         var overview = await store.ReadOverviewAsync(Owner(http),
             position => ProjectBalancesAsync(http, position), http.RequestAborted);
-        return View(overview.Wallets, overview.Daily, overview.Bills);
+        return View(overview);
     }
 
     private static object? DailyView(DailySpending? daily) => daily is null ? null : new
@@ -268,10 +268,32 @@ internal static partial class WalletEndpoints
         remaining = daily.Remaining is decimal remaining ? Money(remaining) : null
     };
 
-    private static object View(PersonalWallets wallets, IReadOnlyDictionary<string, DailySpending?> daily, PlannedBill[] bills) => new
+    private static object PlanView(WeeklyPlan plan, DailySpending? daily) => new
     {
-        wallets.DefaultWalletId,
-        items = wallets.Items.Select(wallet => new
+        plan.Version,
+        target = plan.Target is decimal target ? Money(target) : null,
+        score = plan.Score(daily)
+    };
+
+    internal sealed record PlanRequest(string Currency,
+        [property: System.Text.Json.Serialization.JsonRequired] string? Target,
+        [property: System.Text.Json.Serialization.JsonRequired] long Version);
+
+    public static async Task<IResult> SetPlanAsync(HttpContext http, PlanRequest body, PostgresWalletStore store)
+    {
+        try
+        {
+            var plan = new WeeklyPlan(body.Currency, body.Target is null ? null : Amount(body.Target), body.Version);
+            var version = await store.SetPlanAsync(Owner(http), plan, http.RequestAborted);
+            return Results.Ok(new { body.Currency, version });
+        }
+        catch (ArgumentException) { return Results.BadRequest(); }
+    }
+
+    private static object View(WalletOverview overview) => new
+    {
+        overview.Wallets.DefaultWalletId,
+        items = overview.Wallets.Items.Select(wallet => new
         {
             wallet.Id,
             wallet.Name,
@@ -281,20 +303,21 @@ internal static partial class WalletEndpoints
             creditLimit = wallet.CreditLimit is decimal limit ? Money(limit) : null,
             unusedCredit = wallet.UnusedCredit is decimal unused ? Money(unused) : null
         }),
-        totals = wallets.Totals().Select(group => new
+        totals = overview.Wallets.Totals().Select(group => new
         {
             group.Currency,
             ownFunds = Money(group.OwnFunds),
             creditDebt = Money(group.CreditDebt),
             netBalance = Money(group.NetBalance),
-            bills = bills.Where(bill => bill.Currency == group.Currency).Select(bill => new
+            bills = overview.Bills.Where(bill => bill.Currency == group.Currency).Select(bill => new
             {
                 bill.Id,
                 bill.Name,
                 bill.Due,
                 amount = Money(bill.Amount)
             }),
-            daily = DailyView(daily[group.Currency])
+            plan = PlanView(overview.Plans[group.Currency], overview.Daily[group.Currency]),
+            daily = DailyView(overview.Daily[group.Currency])
         })
     };
 }

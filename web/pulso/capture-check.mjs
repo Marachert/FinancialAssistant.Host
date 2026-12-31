@@ -76,6 +76,7 @@ async function verifyCurrencyView(page, origin) {
     { currency: 'USD', netBalance: '-7.50', ownFunds: '0.00', creditDebt: '7.50',
       daily: { ...daily, available: '0.00', remaining: '0.00' } },
     { currency: 'UAH', netBalance: '15.02', ownFunds: '15.02', creditDebt: '0.00',
+      plan: { version: 0, target: null, score: null },
       bills: [], daily: { ...daily, committed: '0.00', available: '15.02', remaining: '7.25' } }
   ] };
   let writes = 0;
@@ -84,6 +85,11 @@ async function verifyCurrencyView(page, origin) {
       writes++;
       const item = route.request().postDataJSON();
       const total = book.totals[1];
+      if (route.request().url() === origin + '/wallets/v1/weekly-plan' && item.currency === 'UAH' &&
+          item.version === total.plan.version && item.target === (item.version ? null : '56.05')) {
+        total.plan = { version: item.version + 1, target: item.target, score: item.target ? 80 : null };
+        return route.fulfill({ json: { version: total.plan.version, currency: item.currency } });
+      }
       if (route.request().url() === origin + '/wallets/v1/bills' && item.id && item.amount === '10.05' &&
           item.due === '2026-12-31' && item.currency === 'UAH' && item.name === 'Water') {
         total.bills = [item];
@@ -141,6 +147,20 @@ async function verifyCurrencyView(page, origin) {
   await plan.locator('button.primary').click();
   await reference.filter({ hasText: '7,25 UAH' }).waitFor();
   if (writes !== 2 || await net.innerText() !== '15,02') throw new Error('Bill release changed balance');
+
+  const discipline = page.locator('.discipline');
+  const weekly = page.locator('dialog.weekly');
+  await discipline.filter({ hasText: 'Задати ціль' }).click();
+  await weekly.locator('input').fill('56,05');
+  await weekly.locator('button.primary').click();
+  await discipline.filter({ hasText: '80 / 100' }).click();
+  await weekly.getByText(/70,06 UAH/).waitFor();
+  if (await weekly.evaluate(e => e.scrollWidth > e.clientWidth)) throw new Error('Score overflow');
+  await weekly.getByRole('button', { name: 'Прибрати ціль' }).click();
+  await weekly.locator('button.primary').click();
+  await discipline.filter({ hasText: 'Задати ціль' }).waitFor();
+  await reference.filter({ hasText: '7,25 UAH' }).waitFor();
+  if (writes !== 4 || await net.innerText() !== '15,02') throw new Error('Score changed balance');
 
   usd.balance = '-999999999999.99';
   book.totals[0].daily = { ...daily, state: 'insufficient_history', coversWeek: false,

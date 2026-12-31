@@ -147,6 +147,11 @@ p { line-height:1.6 }
 .wallet-tools button { border-radius:6px; background:#123930; color:#7ff3dc; font-weight:600 }
 .wallet-tools .debts { background:#203953; color:#a7d5ff }
 .wallet-tools .debts svg { color:inherit }
+.discipline { width:100%; padding:0; font-size:14px; color:#def2ff; border-top:1px solid #ffffff20 }
+.discipline strong { margin-left:auto; text-align:right; color:#73ffe3 }
+.discipline svg { flex:none }
+.weekly output { display:block; color:#73ffe3; font-size:22px; font-weight:700 }
+.weekly p { margin:8px 0; font-size:14px; line-height:1.5 }
 .bill-list { width:100%; justify-content:flex-start; padding:0; font-size:14px; color:#a7d5ff }
 .bill-list small { margin-left:auto; font-variant-numeric:tabular-nums }
 .bills input[type=date] { min-width:0; color-scheme:dark }

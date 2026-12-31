@@ -169,6 +169,11 @@ FIN-9035 (2026-12-31): [PR370](https://github.com/Marachert/FinancialAssistant.H
 passed with synthetic PWA ready, zero and sparse history coverage. Not full Guidance.
 5/10 (50%), +0 percentage points. First-user testing: Not Ready.
 
+FIN-9036 (2026-12-31): [PR371](https://github.com/Marachert/FinancialAssistant.Host/pull/371) verified merged.
+[Linux CI](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/52935401247/job/163888218253)
+verified planned bills, retry, release, restart and currency isolation.
+5/10 (50%), +0 percentage points. First-user testing: Not Ready.
+
 ## Linux and mobile web acceptance
 
 **5/10 verified scenarios (50%). First-user testing: Not Ready.** This measures

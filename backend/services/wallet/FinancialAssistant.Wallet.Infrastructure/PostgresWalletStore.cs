@@ -45,7 +45,14 @@ public sealed partial class PostgresWalletStore
             var balances = await project(position);
             var goals = await ActiveAsync(records, owner);
             var bills = await BillsAsync(records, owner);
-            return WalletOverview.Create(balances, position.Loans, goals, DateOnly.FromDateTime(DateTime.UtcNow), bills);
+            var plans = new Dictionary<string, WeeklyPlan>();
+            foreach (var total in balances.Current.Totals())
+            {
+                plans.Add(total.Currency, await ReadPlanAsync(records, owner, total.Currency));
+            }
+            return WalletOverview.Create(balances, position.Loans, goals, DateOnly.FromDateTime(DateTime.UtcNow), bills)
+                with
+            { Plans = plans };
         }, token, portfolioOwner: owner);
 
     public Task<TransferResult> TransferAsync(string owner, TransferOrder order,
