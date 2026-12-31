@@ -72,11 +72,20 @@ checks the access token, and the wallet service checks active session state.
     Otherwise `state=insufficient_history`, `average` and `remaining` are null.
   - When ready, `average` is the week divided by seven, rounded down to cents.
     `available` is net balance less saved goal amounts and outstanding borrowed
-    principal, floored at zero. Net already reflects credit debt and purchases.
+    principal and all active bills (`committed`), floored at zero. Net already
+    reflects credit debt and purchases.
     `remaining` is the smaller of available and average minus spentToday,
     never below zero. Transfers and loan events do not count as spending.
     This describes recorded pace, not a spending restriction or a forecast
-    of upcoming bills and income. No money is moved or reserved.
+    of unrecorded bills and income. No money is moved or reserved.
+- POST /wallets/v1/bills accepts a new UUID id, name (1-64 characters),
+  currency matching a wallet, positive amount as a decimal string and due
+  (YYYY-MM-DD). Up to 50 active bills per owner. Creation returns 201,
+  identical retries 200, reused IDs with different data or after release 409.
+  Each currency total lists its bills by due date, even without spending history.
+- POST /wallets/v1/bills/release takes just id. Release and retries return 200.
+  Overdue bills remain until released. Record an actual expense separately.
+  Do not plan amounts already covered by savings goals or outstanding loans.
 - POST /wallets/v1 accepts id (new UUID), name, kind (cash, debit or credit),
   currency, balance and optional creditLimit. Money uses decimal strings,
   e.g. "-25.10", never a floating-point JSON number. Success returns 201

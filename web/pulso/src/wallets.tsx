@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Banknote, HandCoins, PiggyBank, Check, CreditCard, LogOut, Plus, RefreshCw, Star, Wallet, X } from 'lucide-react';
+import { Banknote, CalendarClock, HandCoins, PiggyBank, Check, CreditCard, LogOut, Plus, RefreshCw, Star, Wallet, X } from 'lucide-react';
 import type { Session, WalletBook, WalletDraft, WalletResult } from './access';
 import { Pulse } from './pulse-view';
 import { Composer } from './composer';
 import { Entry, type EntryDraft } from './purchase';
 import { Transfer, type TransferDraft } from './transfer';
+import { Bills } from './bills';
 import { Savings } from './savings';
 import { Loans, type LoanDraft } from './loans';
 import { decimalInput } from './intent.js';
@@ -73,11 +74,12 @@ function DailyReference({ total, locale }: { total: WalletBook['totals'][number]
       <dt>{uk ? 'Баланс' : 'Balance'}</dt><dd>{value(total.netBalance)}</dd>
       <dt>{uk ? 'На цілі' : 'Saved for goals'}</dt><dd>{value(d.saved)}</dd>
       <dt>{uk ? 'Позичено в інших' : 'Borrowed from others'}</dt><dd>{value(d.borrowed)}</dd>
+      {d.committed != null && <><dt>{uk ? 'Планові платежі' : 'Planned bills'}</dt><dd>{value(d.committed)}</dd></>}
       <dt>{uk ? 'Вільний залишок' : 'Available funds'}</dt><dd>{value(d.available)}</dd>
     </dl>
-    {ready && <p>{uk ? 'Від середнього віднімаємо витрати за день. Орієнтир не перевищує вільний залишок після накопичень і боргів.'
-      : 'We subtract spending on this date from the daily average and cap the result at available funds after savings and debt.'}</p>}
-    <p>{uk ? 'Це не ліміт. Майбутні рахунки й доходи не враховано.' : 'This is not a limit. Upcoming bills and income are not included.'}</p>
+    {ready && <p>{uk ? 'Від середнього віднімаємо витрати за день. Орієнтир не перевищує вільний залишок після накопичень, боргів і планових платежів.'
+      : 'We subtract spending on this date from the daily average and cap the result at available funds after savings, debt and planned bills.'}</p>}
+    <p>{uk ? 'Це не ліміт. Майбутні доходи й невнесені платежі не враховано.' : 'This is not a limit. Future income and unlisted bills are not included.'}</p>
   </details>;
 }
 
@@ -176,6 +178,7 @@ export function Wallets({ locale, session, logout, onExpired }: {
   const [book, setBook] = useState<WalletBook | null>(null);
   const [entry, setEntry] = useState<EntryDraft | TransferDraft | LoanDraft | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [planning, setPlanning] = useState(false);
   const [savings, setSavings] = useState(false);
   const [debts, setDebts] = useState(false);
   const [saved, setSaved] = useState<EntryDraft['kind'] | 'transfer' | 'loan' | null>(null);
@@ -251,6 +254,13 @@ export function Wallets({ locale, session, logout, onExpired }: {
       {book?.totals.filter(total => total.currency === currency).map(total => <section key={total.currency} className="currency-group">
         <Balance total={total} locale={locale} />
         {!busy && !failure && !pending && <DailyReference total={total} locale={locale} />}
+        {total.bills && !pending && <button className="bill-list" disabled={!ready}
+          onClick={() => { setSaved(null); setPlanning(true); }}>
+          <CalendarClock />{locale === 'uk' ? 'Планові платежі' : 'Planned bills'}
+          {total.bills.length > 0 && <small>{total.bills[0].due}</small>}
+        </button>}
+        {planning && total.bills && <Bills locale={locale} currency={total.currency} bills={total.bills}
+          session={session} onExpired={onExpired} close={refresh => { setPlanning(false); if (refresh) void update(); }} />}
         {book.items.filter(item => item.currency === total.currency).map(item => {
           const primary = item.id === book.defaultWalletId;
           const action = primary ? t.primary : t.select;

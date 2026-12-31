@@ -71,6 +71,43 @@ public sealed class DailySpendingTests
     }
 
     [Fact]
+    public void PendingAndOverdueBillsReduceOnlyTheMatchingReferenceUntilReleased()
+    {
+        var history = History(Day(7, "70.00"), Day(6, "50.00"), Day(1, "70.00"), Day(0, "5.00"));
+        var wallets = new PersonalWallets("owner");
+        wallets.Add(new PersonalWallet(history.WalletId, "owner", "Cash", WalletKind.Cash, "UAH", 300m));
+        var balances = new WalletBalances(wallets, PurchaseBalances.Apply(wallets, [history])) { Purchases = [history] };
+        var pending = new PlannedBill(Guid.NewGuid(), "Rent", "UAH", 90m, Today.AddDays(5));
+        var overdue = new PlannedBill(Guid.NewGuid(), "Water", "UAH", 7.01m, Today.AddDays(-1));
+        var result = WalletOverview.Create(balances, [], [], Today, pending, overdue,
+            pending with { Id = Guid.NewGuid(), Currency = "USD" });
+        var daily = result.Daily["UAH"]!;
+        Assert.Equal(100m, result.Wallets.Totals().Single().NetBalance);
+        Assert.Equal(97.01m, daily.Committed);
+        Assert.Equal(2.99m, daily.Remaining);
+        Assert.Equal(5m, daily.SpentToday);
+        Assert.Equal(10m, WalletOverview.Create(balances, [], [], Today, pending).Daily["UAH"]!.Remaining);
+        Assert.Equal(0m, WalletOverview.Create(balances, [], [], Today, pending with { Amount = 101m }).Daily["UAH"]!.Available);
+    }
+
+    [Fact]
+    public void BillRecordRejectsInvalidOrCorruptData()
+    {
+        var bill = new PlannedBill(Guid.NewGuid(), "Rent", "UAH", 0.01m, Today);
+        var record = new DurableRecord(0, OwnedRecordCodec.Encode(1, bill));
+        Assert.Equal(bill, PostgresWalletStore.DecodeBill(record));
+        Assert.Throws<StorageUnavailableException>(() => PostgresWalletStore.DecodeBill(record with { Revision = 1 }));
+        foreach (var invalid in new[] { bill with { Amount = 0 }, bill with { Amount = 0.001m },
+            bill with { Name = " " }, bill with { Name = "a\nb" }, bill with { Id = Guid.Empty },
+            bill with { Currency = "BTC" }, bill with { Due = default } })
+        {
+            Assert.Throws<ArgumentException>(invalid.Validate);
+            Assert.Throws<StorageUnavailableException>(() =>
+                PostgresWalletStore.DecodeBill(new DurableRecord(0, OwnedRecordCodec.Encode(1, invalid))));
+        }
+    }
+
+    [Fact]
     public void MissingOrStaleWindowCannotProducePartialAdvice()
     {
         var ready = History(Day(7, "14.00"), Day(6, "4.00"), Day(1, "3.00"));

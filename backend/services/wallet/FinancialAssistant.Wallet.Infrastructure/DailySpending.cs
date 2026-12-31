@@ -4,10 +4,10 @@ using FinancialAssistant.Wallet.Domain;
 namespace FinancialAssistant.Wallet.Infrastructure;
 
 public sealed record DailySpending(DateOnly AsOf, bool CoversWeek, int ActiveDays, decimal Week, decimal SpentToday,
-    decimal Saved, decimal Borrowed, decimal Available, decimal? Average, decimal? Remaining)
+    decimal Saved, decimal Borrowed, decimal Committed, decimal Available, decimal? Average, decimal? Remaining)
 {
     internal static DailySpending? Calculate(DateOnly today, WalletTotals totals, IEnumerable<PurchaseTotal> purchases,
-        decimal saved, decimal borrowed)
+        decimal saved, decimal borrowed, decimal committed = 0m)
     {
         var start = today.AddDays(-7);
         var days = new Dictionary<DateOnly, decimal>();
@@ -34,18 +34,18 @@ public sealed record DailySpending(DateOnly AsOf, bool CoversWeek, int ActiveDay
 
         days.Remove(today, out var spentToday);
         var week = days.Values.Sum();
-        var available = Math.Max(0m, totals.NetBalance - saved - borrowed);
+        var available = Math.Max(0m, totals.NetBalance - saved - borrowed - committed);
         decimal? average = coversWeek && days.Count >= 3 ? decimal.Floor(week * 100m / 7m) / 100m : null;
         // Today's purchases already reduced the wallet balance. Deduct them only from the pace.
         decimal? remaining = average is decimal pace ? Math.Min(available, Math.Max(0m, pace - spentToday)) : null;
-        return new(today, coversWeek, days.Count, week, spentToday, saved, borrowed, available, average, remaining);
+        return new(today, coversWeek, days.Count, week, spentToday, saved, borrowed, committed, available, average, remaining);
     }
 }
 
-public sealed record WalletOverview(PersonalWallets Wallets, IReadOnlyDictionary<string, DailySpending?> Daily)
+public sealed record WalletOverview(PersonalWallets Wallets, IReadOnlyDictionary<string, DailySpending?> Daily, PlannedBill[] Bills)
 {
     internal static WalletOverview Create(WalletBalances balances, IReadOnlyCollection<PersonalLoan> loans,
-        SavingsGoal[] goals, DateOnly today)
+        SavingsGoal[] goals, DateOnly today, params PlannedBill[] bills)
     {
         var wallets = balances.Current;
         var daily = new Dictionary<string, DailySpending?>();
@@ -62,8 +62,10 @@ public sealed record WalletOverview(PersonalWallets Wallets, IReadOnlyDictionary
             }
             var borrowed = loans.Where(loan => loan.Currency == totals.Currency && loan.Direction == "borrow")
                 .Sum(loan => loan.Outstanding);
-            daily.Add(totals.Currency, DailySpending.Calculate(today, totals, balances.Purchases, saved, borrowed));
+            // A due date is not evidence of payment. Keep overdue bills until explicitly released.
+            var committed = bills.Where(bill => bill.Currency == totals.Currency).Sum(bill => bill.Amount);
+            daily.Add(totals.Currency, DailySpending.Calculate(today, totals, balances.Purchases, saved, borrowed, committed));
         }
-        return new(wallets, daily);
+        return new(wallets, daily, bills);
     }
 }

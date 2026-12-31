@@ -249,7 +249,7 @@ internal static partial class WalletEndpoints
     {
         var overview = await store.ReadOverviewAsync(Owner(http),
             position => ProjectBalancesAsync(http, position), http.RequestAborted);
-        return View(overview.Wallets, overview.Daily);
+        return View(overview.Wallets, overview.Daily, overview.Bills);
     }
 
     private static object? DailyView(DailySpending? daily) => daily is null ? null : new
@@ -262,12 +262,13 @@ internal static partial class WalletEndpoints
         spentToday = Money(daily.SpentToday),
         saved = Money(daily.Saved),
         borrowed = Money(daily.Borrowed),
+        committed = Money(daily.Committed),
         available = Money(daily.Available),
         average = daily.Average is decimal average ? Money(average) : null,
         remaining = daily.Remaining is decimal remaining ? Money(remaining) : null
     };
 
-    private static object View(PersonalWallets wallets, IReadOnlyDictionary<string, DailySpending?> daily) => new
+    private static object View(PersonalWallets wallets, IReadOnlyDictionary<string, DailySpending?> daily, PlannedBill[] bills) => new
     {
         wallets.DefaultWalletId,
         items = wallets.Items.Select(wallet => new
@@ -286,6 +287,13 @@ internal static partial class WalletEndpoints
             ownFunds = Money(group.OwnFunds),
             creditDebt = Money(group.CreditDebt),
             netBalance = Money(group.NetBalance),
+            bills = bills.Where(bill => bill.Currency == group.Currency).Select(bill => new
+            {
+                bill.Id,
+                bill.Name,
+                bill.Due,
+                amount = Money(bill.Amount)
+            }),
             daily = DailyView(daily[group.Currency])
         })
     };

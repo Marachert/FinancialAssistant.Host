@@ -205,6 +205,18 @@ try {
     )) {
         Get-Response $origin '/wallets/v1' 201 ($account | ConvertTo-Json -Compress) $registered.accessToken | Out-Null
     }
+    $billPath = '/wallets/v1/bills'
+    $bill = @{ id = [guid]::NewGuid(); name = 'Water'; currency = 'UAH'; amount = '10.05'; due = '2026-01-03' }
+    $billBody = $bill | ConvertTo-Json -Compress
+    Get-Response $origin $billPath 401 $billBody | Out-Null
+    Get-Response $origin $billPath 201 $billBody $registered.accessToken | Out-Null
+    Get-Response $origin $billPath 200 $billBody $registered.accessToken | Out-Null
+    $releaseBody = @{ id = $bill.id } | ConvertTo-Json -Compress
+    Get-Response $origin "$billPath/release" 200 $releaseBody $registered.accessToken | Out-Null
+    Get-Response $origin $billPath 409 $billBody $registered.accessToken | Out-Null
+    $bill.id = [guid]::NewGuid()
+    Get-Response $origin $billPath 201 ($bill | ConvertTo-Json -Compress) $registered.accessToken | Out-Null
+
     $goalPath = '/wallets/v1/goals'
     $firstGoal = @{ id = [guid]::NewGuid(); walletId = $fromId; currency = 'USD'; name = 'First'; target = '25' }
     $secondGoal = @{ id = [guid]::NewGuid(); walletId = $toId; currency = 'USD'; name = 'Second'; target = '50' }
@@ -337,9 +349,11 @@ try {
     $reference = $readback.totals[0].daily
     $dollars = ($readback.totals | Where-Object currency -eq 'USD').daily
     if ($reference.state -cne 'insufficient_history' -or $null -ne $reference.remaining -or
-        $reference.available -cne '97.45' -or $dollars.saved -cne '25.00' -or
+        $readback.totals[0].bills.Length -ne 1 -or $readback.totals[0].bills[0].id -ne $bill.id.ToString() -or
+        $reference.committed -cne '10.05' -or $dollars.committed -cne '0.00' -or
+        $reference.available -cne '87.40' -or $dollars.saved -cne '25.00' -or
         $dollars.available -cne '0.00' -or $dollars.week -cne '0.00') {
-        throw 'Sparse history or goal exclusion failed.'
+        throw 'Sparse history, planned bill or goal exclusion failed.'
     }
     Write-Host 'Pulso: posted wallet balances, overdraft rejection, preview and credit debt verified.'
 

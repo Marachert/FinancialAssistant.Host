@@ -236,6 +236,18 @@ test('access requires HTTPS, verified identity and matching session; errors are 
     responses.push(new Response(null, { status: 422 }));
     assert.equal(await returning.confirmEntry({ ...move, confirmationId: crypto.randomUUID() }), 'shortfall');
     assert.equal(returning.pendingEntry(), null);
+    const bill = { id: crypto.randomUUID(), name: 'Water', due: '2026-12-31', amount: '10.05', currency: 'UAH' };
+    responses.push(Response.json({ id: 'other' }), Response.json({ id: bill.id }), new Response(null, { status: 409 }));
+    assert.equal(await returning.changeBill(bill), 'uncertain');
+    const sentBill = calls.at(-1).options.body;
+    assert.equal(await returning.changeBill(bill), 'saved');
+    assert.equal(calls.at(-1).options.body, sentBill);
+    assert.equal(calls.at(-1).path, '/wallets/v1/bills');
+    assert.equal(await returning.changeBill(bill), 'conflict');
+    responses.push(Response.json({ id: bill.id }));
+    assert.equal(await returning.changeBill({ id: bill.id }), 'saved');
+    assert.equal(calls.at(-1).path, '/wallets/v1/bills/release');
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), { id: bill.id });
     const goal = { id: crypto.randomUUID(), name: 'Reserve', walletId: card.id, target: '100.00', currency: 'UAH' };
     const progress = { ...goal, saved: '99.99', remaining: '0.01', percent: 99 };
     responses.push(Response.json({ items: [progress] }), Response.json({ items: [{ ...progress, percent: 101 }] }));

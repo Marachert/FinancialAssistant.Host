@@ -107,6 +107,8 @@ wallets.MapGet("/funded", WalletEndpoints.FundedAsync);
 wallets.MapPost("", WalletEndpoints.CreateAsync);
 wallets.MapPost("/default", WalletEndpoints.SetDefaultAsync);
 wallets.MapPost("/income-preview", WalletEndpoints.PreviewIncomeAsync);
+wallets.MapPost("/bills", WalletEndpoints.AddBillAsync);
+wallets.MapPost("/bills/release", WalletEndpoints.ReleaseBillAsync);
 wallets.MapGet("/goals", WalletEndpoints.GoalsAsync);
 wallets.MapPost("/goals", WalletEndpoints.AddGoalAsync);
 wallets.MapPost("/goals/retire", WalletEndpoints.RetireGoalAsync);

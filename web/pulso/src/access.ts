@@ -18,16 +18,17 @@ export type WalletDraft = {
   balance: string;
   creditLimit?: string | null;
 };
+export type Bill = { id: string; name: string; amount: string; due: string };
 type DailySpending = {
   asOf: string; coversWeek: boolean; activeDays: number; week: string; spentToday: string;
-  saved: string; borrowed: string; available: string;
+  saved: string; borrowed: string; committed?: string; available: string;
 } & ({ state: 'ready'; average: string; remaining: string } |
   { state: 'insufficient_history'; average: null; remaining: null });
 
 export type WalletBook = {
   defaultWalletId: string | null;
   items: (WalletDraft & { unusedCredit: string | null })[];
-  totals: { currency: string; ownFunds: string; creditDebt: string; netBalance: string; daily?: DailySpending | null }[];
+  totals: { currency: string; ownFunds: string; creditDebt: string; netBalance: string; bills?: Bill[]; daily?: DailySpending | null }[];
 };
 export type WalletResult = WalletBook | 'invalid' | 'expired' | 'unavailable' | 'uncertain';
 export type EntryKind = 'expense' | 'income';
@@ -65,9 +66,11 @@ export type TransferPreview = {
 };
 export type GoalDraft = { id: string; name: string; target: string; walletId: string; currency: string };
 export type Goal = GoalDraft & { saved: string; remaining: string; percent: number };
+type PlanResult = 'saved' | 'expired' | 'invalid' | 'conflict' | 'uncertain';
 export type Session = {
+  changeBill: (change: (Bill & { currency: string }) | { id: string }) => Promise<PlanResult>;
   goals: () => Promise<Goal[] | 'expired' | 'unavailable'>;
-  changeGoal: (change: GoalDraft | { id: string }) => Promise<'saved' | 'expired' | 'invalid' | 'conflict' | 'uncertain'>;
+  changeGoal: (change: GoalDraft | { id: string }) => Promise<PlanResult>;
   loans: () => Promise<Loan[] | 'expired' | 'unavailable'>;
   previewLoan: (terms: LoanTerms) => Promise<LoanPreview | 'expired' | 'unavailable' | 'invalid'>;
   pendingEntry: () => Confirmation | null;
@@ -86,6 +89,7 @@ const routes = {
   monobank: '/wallets/v1/monobank', wallets: '/wallets/v1', primary: '/wallets/v1/default',
   expensePreview: '/wallets/v1/expense-preview', incomePreview: '/wallets/v1/income-preview',
   transferPreview: '/wallets/v1/transfer-preview', transfers: '/wallets/v1/transfers',
+  bills: '/wallets/v1/bills', releaseBill: '/wallets/v1/bills/release',
   goals: '/wallets/v1/goals', retireGoal: '/wallets/v1/goals/retire',
   loans: '/wallets/v1/loans', loanPreview: '/wallets/v1/loan-preview',
   purchases: '/purchases/v1', incomes: '/incomes/v1'
@@ -163,6 +167,17 @@ export async function authenticate(operation: Operation, email: string, password
     // Keep an ambiguous write in the verified session, even when backgrounding unmounts the dialog.
     let pending: Confirmation | null = null;
     let sending = false;
+    async function changePlan(route: 'goals' | 'retireGoal' | 'bills' | 'releaseBill', change: { id: string }): Promise<PlanResult> {
+      if (expires <= Date.now()) return 'expired';
+      try {
+        const result = await request(route, change, data.accessToken);
+        if (result.status === 401 || expires <= Date.now()) return 'expired';
+        if (result.status === 409) return 'conflict';
+        if (result.status === 400 || result.status === 404) return 'invalid';
+        if ((result.status === 200 || result.status === 201) && result.data?.id === change.id) return 'saved';
+      } catch { /* Keep the original ID for retry. */ }
+      return 'uncertain';
+    }
     return {
       expires, verify,
       pendingEntry: () => pending,
@@ -211,17 +226,8 @@ export async function authenticate(operation: Operation, email: string, password
         } catch { /* No local savings estimate. */ }
         return 'unavailable';
       },
-      changeGoal: async change => {
-        if (expires <= Date.now()) return 'expired';
-        try {
-          const result = await request('walletId' in change ? 'goals' : 'retireGoal', change, data.accessToken);
-          if (result.status === 401 || expires <= Date.now()) return 'expired';
-          if (result.status === 409) return 'conflict';
-          if (result.status === 400 || result.status === 404) return 'invalid';
-          if ((result.status === 200 || result.status === 201) && result.data?.id === change.id) return 'saved';
-        } catch { /* Keep the original ID for retry. */ }
-        return 'uncertain';
-      },
+      changeGoal: change => changePlan('walletId' in change ? 'goals' : 'retireGoal', change),
+      changeBill: change => changePlan('due' in change ? 'bills' : 'releaseBill', change),
       loans: async () => {
         try {
           const { status, data: result } = await request('loans', undefined, data.accessToken);
