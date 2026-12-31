@@ -147,7 +147,8 @@ function Get-Response([string]$Origin, [string]$Path, [int]$Expected, [string]$B
     if ($LASTEXITCODE -ne 0) { throw "Pulso HTTPS request failed for $Path (curl $LASTEXITCODE)." }
     $lines = @($result)
     if ($lines[-1] -cne "PULSO_STATUS:$Expected" -or @($lines -cmatch '^PULSO_STATUS:').Count -ne 1) {
-        throw "Pulso $Path did not return a single HTTP $Expected response."
+        $status = if ($lines[-1] -cmatch '^PULSO_STATUS:([0-9]{3})$') { $Matches[1] } else { 'unknown' }
+        throw "Pulso $Path expected a single HTTP $Expected response; observed $status."
     }
     if ($Expected -lt 300 -and $lines.Length -gt 1) {
         return $lines[0..($lines.Length - 2)] -join "`n"
@@ -453,7 +454,9 @@ try {
     $extra.amount = '0.01'
     $extra.date = $historyDay.AddDays(-2).ToString('yyyy-MM-dd')
     Get-Response $origin $path 201 ($extra | ConvertTo-Json -Compress) $again.accessToken | Out-Null
+    $guidanceTime = [Diagnostics.Stopwatch]::StartNew()
     Test-Guidance $origin $web $body $historyDay.ToString('yyyy-MM-dd')
+    $guidanceTime.Stop()
 
     $progress = Get-Response $origin $goalPath 200 '' $again.accessToken | ConvertFrom-Json
     $fromGoal = $progress.items | Where-Object name -eq 'First'
@@ -474,15 +477,12 @@ try {
         --mount "type=bind,src=$web/access-check.mjs,dst=/check/access-check.mjs,readonly" `
         --mount "type=bind,src=$ca,dst=/check/root.crt,readonly" `
         --env NODE_EXTRA_CA_CERTS=/check/root.crt node:22-bookworm-slim `
-        node --experimental-strip-types --dns-result-order=ipv4first /check/access-check.mjs
+        node --experimental-strip-types --dns-result-order=ipv4first /check/access-check.mjs $guidanceTime.ElapsedMilliseconds
     if ($LASTEXITCODE -ne 0) { throw 'Pulso client session verification failed.' }
     # The access check just opened a fresh rate window for its final synthetic batch.
     $retire = @{ id = $firstGoal.id } | ConvertTo-Json -Compress
     Get-Response $origin "$goalPath/retire" 404 $retire $other.accessToken | Out-Null
     Get-Response $origin "$goalPath/retire" 200 $retire $again.accessToken | Out-Null
-    Get-Response $origin "$goalPath/retire" 200 $retire $again.accessToken | Out-Null
-    Get-Response $origin $goalPath 409 $firstBody $again.accessToken | Out-Null
-    Write-Host 'Pulso: savings isolation, transfer reconciliation, restart and retirement replay verified.'
     $foreignBook = Get-Response $origin '/wallets/v1' 200 '' $other.accessToken | ConvertFrom-Json
     if ($foreignBook.reminder.enabled -or $foreignBook.reminder.version -ne 0) { throw 'Reminder isolation failed.' }
     $dismiss = @{ version = 1; action = 'dismiss'; asOf = [DateTime]::UtcNow.ToString('yyyy-MM-dd') } | ConvertTo-Json -Compress
@@ -492,6 +492,10 @@ try {
     Get-Response $origin $reminderPath 409 $enable $again.accessToken | Out-Null
     Write-Host 'Pulso: reminder default, opt-in, restart, isolation, dismissal and opt-out verified.'
     Start-Sleep -Seconds 61
+    # Replay in a fresh window so the reminder conflict check has room to authenticate.
+    Get-Response $origin "$goalPath/retire" 200 $retire $again.accessToken | Out-Null
+    Get-Response $origin $goalPath 409 $firstBody $again.accessToken | Out-Null
+    Write-Host 'Pulso: savings isolation, transfer reconciliation, restart and retirement replay verified.'
     Get-Response $origin $planPath 200 $plan $again.accessToken | Out-Null
     $clearPlan = @{ currency = 'UAH'; version = 1; target = $null } | ConvertTo-Json -Compress
     Get-Response $origin $planPath 400 $clearPlan $other.accessToken | Out-Null
