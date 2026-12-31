@@ -126,7 +126,8 @@ jobs:
 
       - name: Verify private Linux Pulso account restart
         if: github.event_name == 'pull_request'
-        timeout-minutes: 7
+        # The live guidance journey has a separate Identity rate window.
+        timeout-minutes: 9
         run: pwsh -NoProfile -NonInteractive -File tools/scripts/test-pulso-accounts.ps1
 
       - name: Upload test results

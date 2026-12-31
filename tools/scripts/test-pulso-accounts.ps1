@@ -24,10 +24,38 @@ function Invoke-Stack {
 }
 
 function Stop-Capture([string]$Message) {
-    if ($Message -cmatch '^failed:(launch|registration|wallet|discard|edit|receipt|restart|replay|readback|income|loans|goals|currency-view|transfer(?:-shortfall|-edit|-commit|-retry|-readback)?)$') {
+    if ($Message -cmatch '^failed:(launch|registration|wallet|discard|edit|receipt|restart|replay|readback|income|loans|goals(?:-refresh)?|currency-view|transfer(?:-wallet|-shortfall|-edit|-commit|-retry|-readback)?)$') {
         throw "Browser capture failed at stage: $($Matches[1])."
     }
     throw 'Browser capture failed without a stage.'
+}
+
+function Test-Guidance([string]$Origin, [string]$Web, [string]$Account, [string]$HistoryDate) {
+    $info = [Diagnostics.ProcessStartInfo]::new('node')
+    $info.ArgumentList.Add('--dns-result-order=ipv4first')
+    $info.ArgumentList.Add((Resolve-Path -LiteralPath (Join-Path $Web 'guidance-check.mjs')).Path)
+    $info.ArgumentList.Add($Origin)
+    $info.ArgumentList.Add($HistoryDate)
+    $info.Environment['NODE_EXTRA_CA_CERTS'] = $ca
+    $info.Environment.Remove('PULSO_KEYS') | Out-Null
+    $info.UseShellExecute = $false
+    $info.RedirectStandardInput = $true
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $child = [Diagnostics.Process]::Start($info)
+    try {
+        # No test credentials in process arguments, files or browser diagnostics.
+        $out = $child.StandardOutput.BaseStream.CopyToAsync([IO.Stream]::Null)
+        $err = $child.StandardError.BaseStream.CopyToAsync([IO.Stream]::Null)
+        $child.StandardInput.WriteLine($Account)
+        $child.StandardInput.Close()
+        if (!$child.WaitForExit(30000) -or $child.ExitCode -ne 0) { throw 'Live guidance browser check failed.' }
+        Write-Host 'Pulso: live browser daily reference, weekly discipline and due bill reminder verified.'
+    }
+    finally {
+        if (!$child.HasExited) { $child.Kill($true); $child.WaitForExit() }
+        $child.Dispose()
+    }
 }
 
 function Test-Capture([string]$Origin, [string]$Web) {
@@ -119,7 +147,8 @@ function Get-Response([string]$Origin, [string]$Path, [int]$Expected, [string]$B
     if ($LASTEXITCODE -ne 0) { throw "Pulso HTTPS request failed for $Path (curl $LASTEXITCODE)." }
     $lines = @($result)
     if ($lines[-1] -cne "PULSO_STATUS:$Expected" -or @($lines -cmatch '^PULSO_STATUS:').Count -ne 1) {
-        throw "Pulso $Path did not return a single HTTP $Expected response."
+        $status = if ($lines[-1] -cmatch '^PULSO_STATUS:([0-9]{3})$') { $Matches[1] } else { 'unknown' }
+        throw "Pulso $Path expected a single HTTP $Expected response; observed $status."
     }
     if ($Expected -lt 300 -and $lines.Length -gt 1) {
         return $lines[0..($lines.Length - 2)] -join "`n"
@@ -417,6 +446,18 @@ try {
     # Each synthetic batch shares the same loopback session-read window.
     Start-Sleep -Seconds 61
 
+    $web = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../web/pulso')).Path
+    # Keep three purchase dates inside the window even if the check crosses UTC midnight.
+    $extra = $purchase.Clone()
+    $extra.confirmationId = [guid]::NewGuid()
+    $extra.walletId = $card.id
+    $extra.amount = '0.01'
+    $extra.date = $historyDay.AddDays(-2).ToString('yyyy-MM-dd')
+    Get-Response $origin $path 201 ($extra | ConvertTo-Json -Compress) $again.accessToken | Out-Null
+    Test-Guidance $origin $web $body $historyDay.ToString('yyyy-MM-dd')
+    # Isolate the live browser from the API replay and capture windows.
+    Start-Sleep -Seconds 61
+
     Get-Response $origin $planPath 200 $plan $again.accessToken | Out-Null
     $clearPlan = @{ currency = 'UAH'; version = 1; target = $null } | ConvertTo-Json -Compress
     Get-Response $origin $planPath 400 $clearPlan $other.accessToken | Out-Null
@@ -444,7 +485,6 @@ try {
     # Run the PWA account client against the same edge without publishing another port.
     $edge = Invoke-Stack ps -q edge
     if ($edge -notmatch '^[a-f0-9]{12,64}$') { throw 'Expected a running edge container.' }
-    $web = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../web/pulso')).Path
     & docker run --rm --network "container:$edge" --read-only --user node --cap-drop ALL `
         --mount "type=bind,src=$web/src/access.ts,dst=/check/src/access.ts,readonly" `
         --mount "type=bind,src=$web/access-check.mjs,dst=/check/access-check.mjs,readonly" `

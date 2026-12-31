@@ -53,7 +53,10 @@ confirmation after container recreation and checks another session cannot write
 to a foreign wallet or read its history. Expense and Income have separate migration and
 runtime roles and keys. This checks persistence, not outbox delivery. Wallet
 balances and previews reconcile income, transfers, personal loans and purchases.
-The browser also creates and closes an optional savings goal. The API fixture
+After recreation, a separate browser signs in to the seeded test account and
+checks the live daily calculation, weekly score explanation and due-bill bell.
+It reads only the disposable account via a private input pipe. No wallet response
+is stubbed in this path. The browser also creates and closes an optional savings goal. The API fixture
 checks two goals before a transfer and after container recreation, including
 owner isolation, an idempotent close and rejection of stale creation retries.
 The fixture checks loan receipt recovery after restart, owner isolation, partial
@@ -64,8 +67,10 @@ for the same funds. Both depend on the same PostgreSQL database for the shared
 transaction lock, without sharing business tables. The restart check also
 covers spending the exact available amount, cash shortfall and a signed credit
 balance. Test batches wait for fresh 60-second Identity windows because they
-share one loopback address. This includes a fresh window after the income
-browser check, before the transfer review, lost receipt and balance checks.
+share one loopback address. The live guidance sign-in has its own window;
+the API replay checks finish before the capture window starts. After the income
+browser and savings checks, the suite verifies a fresh wallet overview and
+waits for a new window before the transfer review, lost receipt and balance checks.
 The PWA client test drops
 a receipt after commit and retries the same confirmation before reading back.
 No internal service publishes a direct host port. The wallet API is Linux-only:

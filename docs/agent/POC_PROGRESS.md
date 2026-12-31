@@ -179,6 +179,12 @@ FIN-9037 (2026-12-31): [PR372](https://github.com/Marachert/FinancialAssistant.H
 verified weekly target restart, sparse history, clearing and stale retries.
 5/10 (50%), +0 percentage points. First-user testing: Not Ready.
 
+FIN-9038 (2026-12-31): [PR373](https://github.com/Marachert/FinancialAssistant.Host/pull/373) verified merged.
+[Linux CI](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/52940174344/job/163904136002)
+verified reminder opt-in, restart, isolation, dismissal and opt-out. The browser
+used a stub for the combined Guidance view; require live readback before credit.
+5/10 (50%), +0 percentage points. First-user testing: Not Ready.
+
 ## Linux and mobile web acceptance
 
 **5/10 verified scenarios (50%). First-user testing: Not Ready.** This measures
