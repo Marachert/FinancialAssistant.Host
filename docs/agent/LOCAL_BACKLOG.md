@@ -202,12 +202,15 @@ Never infer completion from the order or an old Windows checkpoint.
   2240/2240 tests. Automated review clear on `5582378`; manually checked
   both follow-ups for compact amounts, reduced motion and diagnostic stages.
   No unresolved threads. Linux browser confirmed signed balances and switching.
-- FIN-9034 (In Progress, codex/fin-9034-daily-spending-reference, after FIN-9033):
-  Add a per-currency daily spending reference to the wallet read model.
-  Reconcile confirmed expense history with current funds, goals and outstanding
-  borrowing. Distinguish sparse history from zero remaining; verify isolation.
-- Next: FIN-9035 surface the reference and calculation in the bilingual PWA.
-  Guidance still needs planned commitments, score and reminder verification.
+- FIN-9034 Verified Merged: [PR369](https://github.com/Marachert/FinancialAssistant.Host/pull/369)
+  actual `2b63f85c302e91afa77c81aaec0117d7d93842b9` at `2026-12-30T08:54:09Z`,
+  final head `7009c85160395f62f2a3c1bb8f6f0408ae43423f`. Five checks passed,
+  2245/2245 tests, clear review, no threads. Linux verified per-currency
+  history, saved funds and debt cap. No forecast or guidance acceptance.
+- FIN-9035 (In Progress, codex/fin-9035-pulse-daily-reference, after FIN-9034):
+  Show the dated server reference, sparse history and calculation details
+  in the signed-in Ukrainian and English PWA. Refresh after goal changes.
+- Next: planned commitments, discipline-led score and optional reminder.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing

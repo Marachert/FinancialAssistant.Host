@@ -49,6 +49,11 @@ signed amount in one currency. Tap a ring, select
 a breakdown, or tap, swipe or use the arrow keys on the center to change it.
 No demo score, daily allowance or unused credit contributes to these totals.
 
+Open the dated daily reference below the rings to inspect the server's
+[calculation](../../backend/services/wallet/README.md). Sparse history is
+distinct from zero. The UTC snapshot is not a forecast of future bills or
+income. After a goal change the wallet overview refreshes on close.
+
 ## Income and expense confirmation
 
 After sign-in and wallet setup try "Кава 85 грн", "Таксі 120" or

@@ -30,10 +30,11 @@ const labels = {
 
 type Change = GoalDraft | { id: string };
 export function Savings({ locale, book, session, close, onExpired }: {
-  locale: keyof typeof labels; book: WalletBook; session: Session; close: () => void; onExpired: () => void;
+  locale: keyof typeof labels; book: WalletBook; session: Session; close: (changed: boolean) => void; onExpired: () => void;
 }) {
   const t = labels[locale];
   const dialog = useRef<HTMLDialogElement>(null);
+  const changed = useRef(false);
   const [goals, setGoals] = useState<Goal[] | null>(null);
   const [draft, setDraft] = useState<GoalDraft | null>(null);
   const [retiring, setRetiring] = useState<Goal | null>(null);
@@ -77,15 +78,16 @@ export function Savings({ locale, book, session, close, onExpired }: {
     if (!dialog.current) return;
     setBusy(false);
     if (result === 'expired') return onExpired();
+    if (result === 'saved' || result === 'uncertain' || result === 'conflict') changed.current = true;
     if (result === 'saved') return refresh();
     setPending(result === 'uncertain' ? change : null);
     setError(result);
   }
 
   return <dialog className="wallet-editor savings" ref={dialog} aria-labelledby="savings-title"
-    onClose={close} onCancel={event => { if (busy) event.preventDefault(); }}>
+    onClose={() => close(changed.current)} onCancel={event => { if (busy) event.preventDefault(); }}>
     <header><h2 id="savings-title">{draft ? t.add : retiring ? t.retire : t.title}</h2>
-      <button disabled={busy} aria-label={t.close} onClick={close}><X /></button></header>
+      <button disabled={busy} aria-label={t.close} onClick={() => close(changed.current)}><X /></button></header>
     {draft ? <fieldset disabled={busy || !!pending || error === 'conflict'} onChange={() => setError(null)}>
       <label>{t.name}<input autoComplete="off" value={draft.name} maxLength={64}
         onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>

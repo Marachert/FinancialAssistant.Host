@@ -159,6 +159,11 @@ passed with per-currency Pulse rings and signed balance checks. These are
 not guidance or device acceptance. 5/10 (50%), +0 percentage points.
 First-user testing: Not Ready.
 
+FIN-9034 (2026-12-30): [PR369](https://github.com/Marachert/FinancialAssistant.Host/pull/369) verified merged.
+[Linux CI](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/52714212128/job/163143647491)
+confirmed the historical daily spending calculation. Not full Guidance.
+5/10 (50%), +0 percentage points. First-user testing: Not Ready.
+
 ## Linux and mobile web acceptance
 
 **5/10 verified scenarios (50%). First-user testing: Not Ready.** This measures

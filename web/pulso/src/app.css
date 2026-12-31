@@ -121,6 +121,17 @@ p { line-height:1.6 }
   gap:5px; border-top:1px solid #ffffff20; padding:12px 0; font-size:15px }
 .wallet-row > svg { color:#92c6ff }
 .wallet-row > div { min-width:0 }
+.daily { border-top:1px solid #ffffff20; padding:4px 0; font-size:14px }
+.daily summary { display:flex; align-items:center; gap:10px; cursor:pointer; min-height:56px; list-style:none }
+.daily summary::-webkit-details-marker { display:none }
+.daily summary:focus-visible { outline:2px solid #54ffda }
+.daily summary::after { content:''; width:7px; height:7px; flex:none; margin:0 5px 4px 0;
+  border-right:2px solid #91a8ba; border-bottom:2px solid #91a8ba; transform:rotate(45deg) }
+.daily[open] summary::after { transform:rotate(225deg); margin-top:8px }
+.daily strong { font-size:15px; margin-left:auto; text-align:right; max-width:52%; color:#73ffe3 }
+.daily dl { display:grid; grid-template-columns:1fr 1fr; gap:8px; color:#c4d1dc }
+.daily dd { margin:0; text-align:right; color:white }
+.daily p { color:#c4d1dc; margin:10px 0; line-height:1.45 }
 .wallet-value { text-align:right; font-weight:600 }
 .wallet-row button svg { color:#97aeba }
 .wallet-row [aria-pressed=true] svg { color:#ffbe65; fill:currentColor }

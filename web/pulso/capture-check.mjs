@@ -70,9 +70,13 @@ async function verifyCurrencyView(page, origin) {
   stage = 'currency-view';
   const usd = { id: randomUUID(), name: 'USD card', currency: 'USD', kind: 'credit', balance: '-7.50', unusedCredit: '92.50' };
   const uah = { id: randomUUID(), name: 'UAH cash', currency: 'UAH', kind: 'cash', balance: '15.02', unusedCredit: null };
+  const daily = { asOf: '2026-12-29', state: 'ready', coversWeek: true, activeDays: 3,
+    week: '70.06', average: '10.00', spentToday: '2.75', saved: '0.00', borrowed: '0.00' };
   const book = { defaultWalletId: uah.id, items: [usd, uah], totals: [
-    { currency: 'USD', netBalance: '-7.50', ownFunds: '0.00', creditDebt: '7.50' },
-    { currency: 'UAH', netBalance: '15.02', ownFunds: '15.02', creditDebt: '0.00' }
+    { currency: 'USD', netBalance: '-7.50', ownFunds: '0.00', creditDebt: '7.50',
+      daily: { ...daily, available: '0.00', remaining: '0.00' } },
+    { currency: 'UAH', netBalance: '15.02', ownFunds: '15.02', creditDebt: '0.00',
+      daily: { ...daily, available: '15.02', remaining: '7.25' } }
   ] };
   let writes = 0;
   await page.route(origin + '/wallets/v1**', route => {
@@ -88,9 +92,14 @@ async function verifyCurrencyView(page, origin) {
   const net = page.locator('.currency-group .center b');
   await tabs.locator('[aria-pressed=true]').filter({ hasText: 'UAH' }).waitFor();
   if (await net.innerText() !== '15,02') throw new Error('Default currency mismatch');
+  const reference = page.locator('.daily summary');
+  await reference.filter({ hasText: '7,25 UAH' }).click();
+  await page.locator('.daily dd').filter({ hasText: '70,06 UAH' }).waitFor();
+  await reference.click();
   await tabs.getByText('USD').click();
   if (await net.innerText() !== '-7,50' || await page.locator('.wallet-row').count() !== 1 ||
       await page.locator('.wallet-row').filter({ hasText: 'UAH cash' }).count()) throw new Error('Currencies mixed');
+  await reference.filter({ hasText: '0,00 USD' }).waitFor();
   const center = page.locator('.currency-group .center');
   if (await page.locator('.graph[data-negative=true]').count() !== 1) throw new Error('Negative balance not marked');
   if (!(await center.innerText()).includes('USD')) throw new Error('Currency absent');
@@ -108,11 +117,14 @@ async function verifyCurrencyView(page, origin) {
   if (writes || await net.innerText() !== '15,02') throw new Error('Currency switch changed default');
 
   usd.balance = '-999999999999.99';
+  book.totals[0].daily = { ...daily, state: 'insufficient_history', coversWeek: false,
+    activeDays: 0, week: '0.00', spentToday: '0.00', available: '0.00', average: null, remaining: null };
   usd.unusedCredit = '0.00';
   Object.assign(book.totals[0], { netBalance: usd.balance, creditDebt: '999999999999.99' });
   await page.locator('.wallets > header button').first().click();
   await tabs.getByText('USD').click();
   await net.filter({ hasText: /-999\s999\s999\s999,99/ }).waitFor();
+  await reference.filter({ hasText: 'Замало даних' }).waitFor();
   const debt = page.locator('.wallet-summary button:last-child b');
   const amount = await debt.boundingBox();
   const input = await page.locator('.bank').boundingBox();

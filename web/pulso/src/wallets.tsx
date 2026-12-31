@@ -52,6 +52,35 @@ function money(value: string, locale: Locale) {
   return grouped + (locale === 'uk' ? ',' : '.') + fraction;
 }
 
+function DailyReference({ total, locale }: { total: WalletBook['totals'][number]; locale: Locale }) {
+  const d = total.daily;
+  if (!d) return null;
+  const uk = locale === 'uk';
+  const value = (amount: string) => money(amount, locale) + ' ' + total.currency;
+  const ready = d.state === 'ready' && d.average !== null && d.remaining !== null;
+  return <details className="daily">
+    <summary>
+      <span>{uk ? 'Денний орієнтир' : 'Daily reference'}<small>{d.asOf} · UTC</small></span>
+      <strong>{ready ? value(d.remaining) : uk ? 'Замало даних' : 'Not enough data'}</strong>
+    </summary>
+    {!ready && <p>{!d.coversWeek
+      ? uk ? 'Потрібна історія покупок щонайменше за тиждень.' : 'At least a week of purchase history is needed.'
+      : uk ? 'За попередні 7 днів потрібні покупки у 3 різні дні.' : 'Purchases on 3 different days in the previous 7 days are needed.'}</p>}
+    <dl>
+      <dt>{uk ? 'За попередні 7 днів' : 'Previous 7 days'}</dt><dd>{value(d.week)}</dd>
+      {ready && <><dt>{uk ? 'У середньому за день' : 'Daily average'}</dt><dd>{value(d.average)}</dd></>}
+      <dt>{uk ? 'Витрачено за день' : 'Spent on this date'}</dt><dd>{value(d.spentToday)}</dd>
+      <dt>{uk ? 'Баланс' : 'Balance'}</dt><dd>{value(total.netBalance)}</dd>
+      <dt>{uk ? 'На цілі' : 'Saved for goals'}</dt><dd>{value(d.saved)}</dd>
+      <dt>{uk ? 'Позичено в інших' : 'Borrowed from others'}</dt><dd>{value(d.borrowed)}</dd>
+      <dt>{uk ? 'Вільний залишок' : 'Available funds'}</dt><dd>{value(d.available)}</dd>
+    </dl>
+    {ready && <p>{uk ? 'Від середнього віднімаємо витрати за день. Орієнтир не перевищує вільний залишок після накопичень і боргів.'
+      : 'We subtract spending on this date from the daily average and cap the result at available funds after savings and debt.'}</p>}
+    <p>{uk ? 'Це не ліміт. Майбутні рахунки й доходи не враховано.' : 'This is not a limit. Upcoming bills and income are not included.'}</p>
+  </details>;
+}
+
 function Balance({ total, locale }: {
   total: WalletBook['totals'][number]; locale: Locale;
 }) {
@@ -221,6 +250,7 @@ export function Wallets({ locale, session, logout, onExpired }: {
       </div>}
       {book?.totals.filter(total => total.currency === currency).map(total => <section key={total.currency} className="currency-group">
         <Balance total={total} locale={locale} />
+        {!busy && !failure && !pending && <DailyReference total={total} locale={locale} />}
         {book.items.filter(item => item.currency === total.currency).map(item => {
           const primary = item.id === book.defaultWalletId;
           const action = primary ? t.primary : t.select;
@@ -243,7 +273,7 @@ export function Wallets({ locale, session, logout, onExpired }: {
         }} />}
     </section>
     {savings && book && <Savings locale={locale} session={session} book={book}
-      close={() => setSavings(false)} onExpired={onExpired} />}
+      close={changed => { setSavings(false); if (changed) void update(); }} onExpired={onExpired} />}
     {review && (debts || entry?.kind === 'loan') &&
       <Loans {...review} draft={entry?.kind === 'loan' ? entry : null} />}
     {review && entry && entry.kind !== 'loan' && (entry.kind === 'transfer'
