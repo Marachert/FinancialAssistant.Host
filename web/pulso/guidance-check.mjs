@@ -48,8 +48,66 @@ async function run() {
     await reminder.getByText(/У плані є платежі/).waitFor();
     if (!await reminder.getByRole('checkbox').isChecked()) throw new Error('Reminder not enabled');
     await reminder.getByRole('button', { name: 'Приховати до завтра' }).waitFor();
+    await reminder.getByRole('button', { name: 'Закрити' }).click();
+    await verifyReconnect(page, origin);
   } finally {
     await browser.close();
+  }
+}
+
+// Commit once, lose the receipt, then restore the page while Identity is unreachable.
+async function verifyReconnect(page, origin) {
+  const endpoint = origin + '/purchases/v1';
+  const me = origin + '/auth/v1/me';
+  const dialog = page.locator('dialog.purchase');
+  const input = page.locator('.composer input');
+  await input.fill('Кава 1 грн');
+  await input.press('Enter');
+  await dialog.locator('[role=status] strong').filter({ hasText: '-11,26 UAH' }).waitFor();
+
+  const writes = [];
+  page.on('request', request => {
+    if (request.url() === endpoint && request.method() === 'POST') writes.push(request.postData());
+  });
+  let receipt;
+  await page.route(endpoint, async route => {
+    const posted = await route.fetch({ maxRedirects: 0, timeout: 8000 });
+    if (posted.status() === 201) receipt = await posted.json();
+    await route.abort();
+  }, { times: 1 });
+  await dialog.locator('button.primary:enabled').click();
+  await dialog.locator('fieldset:disabled ~ button.primary:enabled').waitFor();
+  if (!receipt?.transactionId || writes.length !== 1) throw new Error('Missing committed expense');
+
+  await page.route(me, route => route.abort('internetdisconnected'), { times: 1 });
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+  await page.locator('.wallets').waitFor({ state: 'detached' });
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  const locked = page.locator('.reconnect');
+  await locked.waitFor();
+  if (await page.locator('.wallets, .composer, dialog.purchase').count()) throw new Error('Private view not hidden');
+
+  // A mismatched session must not expose the pending entry.
+  await page.route(me, route => route.fulfill({ json: { userId: 'other', sessionId: 'other' } }), { times: 1 });
+  await Promise.all([page.waitForResponse(me), locked.locator('button.primary').click()]);
+  await locked.waitFor();
+  if (await page.locator('.wallets').count()) throw new Error('Mismatched session restored');
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.getByRole('button', { name: 'Перевірити витрату' }).click();
+  await dialog.locator('fieldset:disabled').waitFor();
+  if (writes.length !== 1) throw new Error('Automatic replay');
+  const [retry] = await Promise.all([
+    page.waitForResponse(endpoint), dialog.locator('button.primary:enabled').click()
+  ]);
+  if (retry.status() !== 200 || writes.length !== 2 || writes[0] !== writes[1] ||
+      (await retry.json()).transactionId !== receipt.transactionId) throw new Error('Changed confirmation');
+  await page.locator('.wallet-value').filter({ hasText: '-11,26' }).waitFor();
+  const history = await page.request.get(endpoint, {
+    headers: { Authorization: await retry.request().headerValue('authorization') }, maxRedirects: 0, timeout: 8000
+  });
+  if (history.status() !== 200 ||
+      (await history.json()).items.filter(item => item.transactionId === receipt.transactionId).length !== 1) {
+    throw new Error('Duplicate or missing expense');
   }
 }
 

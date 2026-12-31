@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowRight, Eye, EyeOff, Play } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, LogOut, Play, RefreshCw } from 'lucide-react';
 import { authenticate, type Operation, type Problem, type Session } from './access';
 import { Wallets } from './wallets';
 
@@ -8,7 +8,9 @@ const labels = {
     'sign-in': 'Увійти', register: 'Створити акаунт', email: 'Електронна пошта', password: 'Пароль',
     rules: '12–128 символів, велика й мала літери, цифра та спеціальний знак.',
     demo: 'Відкрити демо', show: 'Показати пароль', hide: 'Приховати пароль',
-    pending: 'Зачекайте…',
+    pending: 'Зачекайте…', retry: 'Перевірити знову', logout: 'Вийти',
+    reconnect: 'Не вдалося перевірити сеанс. Дані приховано. Запис очікує перевірки.',
+    discard: 'Після виходу або перезавантаження вкладки перевірте баланс перед повторним введенням.',
     invalid: 'Перевірте пошту й пароль.', conflict: 'Не вдалося створити акаунт. Спробуйте увійти.',
     limited: 'Забагато спроб. Повторіть пізніше.', unavailable: 'Не вдалося перевірити вхід. Спробуйте ще раз.',
     expired: 'Сеанс завершено. Увійдіть знову.', localOnly: 'Ви вийшли на цьому пристрої. Сервер не підтвердив вихід.'
@@ -17,7 +19,9 @@ const labels = {
     'sign-in': 'Sign in', register: 'Create account', email: 'Email', password: 'Password',
     rules: '12–128 characters, including uppercase and lowercase letters, a number and a symbol.',
     demo: 'Open demo', show: 'Show password', hide: 'Hide password',
-    pending: 'Please wait…',
+    pending: 'Please wait…', retry: 'Check again', logout: 'Sign out',
+    reconnect: 'Session check unavailable. Data is hidden and an entry is waiting for review.',
+    discard: 'After signing out or reloading this tab, check your balance before entering it again.',
     invalid: 'Check your email and password.', conflict: 'Could not create the account. Try signing in.',
     limited: 'Too many attempts. Try again later.', unavailable: 'Could not verify sign-in. Please try again.',
     expired: 'Session ended. Sign in again.', localOnly: 'Signed out on this device. Server sign-out was not confirmed.'
@@ -30,7 +34,8 @@ export function Account({ locale, openDemo }: { locale: keyof typeof labels; ope
   const [session, setSession] = useState<Session | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [pending, setPending] = useState(false);
-  const [checking, setChecking] = useState(false);
+  const [checking, setChecking] = useState<'checking' | 'retry' | null>(null);
+  const retry = useRef<(() => void) | null>(null);
   const [visible, setVisible] = useState(false);
   const email = useRef<HTMLInputElement>(null);
   const password = useRef<HTMLInputElement>(null);
@@ -48,7 +53,8 @@ export function Account({ locale, openDemo }: { locale: keyof typeof labels; ope
     };
     const hide = () => {
       revision++;
-      setChecking(true);
+      retry.current = null;
+      setChecking('checking');
     };
     const resume = async () => {
       hide();
@@ -56,19 +62,27 @@ export function Account({ locale, openDemo }: { locale: keyof typeof labels; ope
       const current = revision;
       const reason = await session.verify();
       if (current !== revision) return;
-      if (reason) end(reason);
-      else setChecking(false);
+      if (reason === 'unavailable' && session.pendingEntry() && session.expires > Date.now()) {
+        // Preserve only the session's frozen confirmation. Never resend on reconnect.
+        retry.current = resume;
+        setChecking('retry');
+      } else if (reason) end(reason);
+      else setChecking(null);
     };
+    const reconnect = () => retry.current?.();
     const restore = (event: PageTransitionEvent) => {
       if (event.persisted) void resume();
     };
     if (document.hidden) hide();
     const timer = setTimeout(() => end('expired'), Math.max(0, session.expires - Date.now()));
     document.addEventListener('visibilitychange', resume);
+    window.addEventListener('online', reconnect);
     window.addEventListener('pagehide', hide);
     window.addEventListener('pageshow', restore);
     return () => {
       revision++;
+      retry.current = null;
+      window.removeEventListener('online', reconnect);
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', resume);
       window.removeEventListener('pagehide', hide);
@@ -87,7 +101,7 @@ export function Account({ locale, openDemo }: { locale: keyof typeof labels; ope
     const response = await result;
     if (typeof response === 'string') setProblem(response);
     else {
-      setChecking(document.hidden);
+      setChecking(document.hidden ? 'checking' : null);
       setSession(response);
     }
     setPending(false);
@@ -102,6 +116,12 @@ export function Account({ locale, openDemo }: { locale: keyof typeof labels; ope
     setPending(false);
   }
 
+  if (session && checking === 'retry') return <section className="account connected reconnect">
+    <p role="status">{t.reconnect}</p>
+    <button className="primary" onClick={() => retry.current?.()}><RefreshCw />{t.retry}</button>
+    <small>{t.discard}</small>
+    <button onClick={logout}><LogOut />{t.logout}</button>
+  </section>;
   if (session && checking) return <section className="account connected" role="status">{t.pending}</section>;
   if (session) return <Wallets locale={locale} session={session} logout={logout}
     onExpired={() => {

@@ -185,9 +185,15 @@ verified reminder opt-in, restart, isolation, dismissal and opt-out. The browser
 used a stub for the combined Guidance view; require live readback before credit.
 5/10 (50%), +0 percentage points. First-user testing: Not Ready.
 
+FIN-9039 (2026-12-31): [PR374](https://github.com/Marachert/FinancialAssistant.Host/pull/374) verified merged.
+[Linux CI](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/52984754485/job/164052380743)
+verified the signed-in browser against the restored stack: daily reference
+and cap, weekly discipline explanation and optional bill reminder. Guidance
+accepted. 6/10 (60%), +10 percentage points. First-user testing: Not Ready.
+
 ## Linux and mobile web acceptance
 
-**5/10 verified scenarios (50%). First-user testing: Not Ready.** This measures
+**6/10 verified scenarios (60%). First-user testing: Not Ready.** This measures
 evidence on the new target, not code reuse, effort remaining or a delivery date.
 Count one checked row per end-to-end scenario, only after independent merge
 verification and the specified runtime evidence. Each row contributes 10 points.
@@ -202,7 +208,7 @@ PR, mock, or the same scenario twice.
 - [x] Capture: edit, discard or confirm a text draft; retry after restart without duplication.
 - [x] Money: reconcile income, expense, transfer, loan, repayment and optional savings goals.
 - [ ] Assistant: review voice and photo drafts, ask follow-ups and see a reconciled chart.
-- [ ] Guidance: explain the daily allowance, discipline-led score and an optional reminder.
+- [x] Guidance: explain the daily allowance, discipline-led score and an optional reminder.
 - [ ] Offline: reconnect safely after entry and reconcile without leaks or duplicates.
 - [ ] Recovery: restore a backup and repeat the core journey on the owner's test deployment.
 
