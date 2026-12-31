@@ -44,6 +44,7 @@ public sealed record DailySpending(DateOnly AsOf, bool CoversWeek, int ActiveDay
 
 public sealed record WalletOverview(PersonalWallets Wallets, IReadOnlyDictionary<string, DailySpending?> Daily, PlannedBill[] Bills)
 {
+    public WalletReminder Reminder { get; init; } = WalletReminder.Off;
     public IReadOnlyDictionary<string, WeeklyPlan> Plans { get; init; } = new Dictionary<string, WeeklyPlan>();
 
     internal static WalletOverview Create(WalletBalances balances, IReadOnlyCollection<PersonalLoan> loans,

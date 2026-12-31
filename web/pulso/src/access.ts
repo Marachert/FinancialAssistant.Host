@@ -26,7 +26,10 @@ type DailySpending = {
   { state: 'insufficient_history'; average: null; remaining: null });
 
 export type WeeklyPlan = { target: string | null; version: number; score: number | null };
+export type ReminderState = { version: number; asOf: string; enabled: boolean; visible: boolean };
+export type ReminderAction = 'enable' | 'disable' | 'dismiss';
 export type WalletBook = {
+  reminder?: ReminderState;
   defaultWalletId: string | null;
   items: (WalletDraft & { unusedCredit: string | null })[];
   totals: { currency: string; ownFunds: string; creditDebt: string; netBalance: string; plan?: WeeklyPlan; bills?: Bill[]; daily?: DailySpending | null }[];
@@ -69,6 +72,7 @@ export type GoalDraft = { id: string; name: string; target: string; walletId: st
 export type Goal = GoalDraft & { saved: string; remaining: string; percent: number };
 type PlanResult = 'saved' | 'expired' | 'invalid' | 'conflict' | 'uncertain';
 export type Session = {
+  changeReminder: (state: ReminderState, action: ReminderAction) => Promise<'saved' | 'expired' | 'refresh'>;
   setWeeklyPlan: (change: Omit<WeeklyPlan, 'score'> & { currency: string }) => Promise<PlanResult>;
   changeBill: (change: (Bill & { currency: string }) | { id: string }) => Promise<PlanResult>;
   goals: () => Promise<Goal[] | 'expired' | 'unavailable'>;
@@ -91,6 +95,7 @@ const routes = {
   monobank: '/wallets/v1/monobank', wallets: '/wallets/v1', primary: '/wallets/v1/default',
   expensePreview: '/wallets/v1/expense-preview', incomePreview: '/wallets/v1/income-preview',
   transferPreview: '/wallets/v1/transfer-preview', transfers: '/wallets/v1/transfers',
+  reminder: '/wallets/v1/reminder',
   weeklyPlan: '/wallets/v1/weekly-plan',
   bills: '/wallets/v1/bills', releaseBill: '/wallets/v1/bills/release',
   goals: '/wallets/v1/goals', retireGoal: '/wallets/v1/goals/retire',
@@ -230,6 +235,15 @@ export async function authenticate(operation: Operation, email: string, password
         return 'unavailable';
       },
       changeGoal: change => changePlan('walletId' in change ? 'goals' : 'retireGoal', change),
+      changeReminder: async ({ version, asOf }, action) => {
+        if (expires <= Date.now()) return 'expired';
+        try {
+          const reply = await request('reminder', { version, asOf, action }, data.accessToken);
+          if (reply.status === 401 || expires <= Date.now()) return 'expired';
+          if (reply.status === 200 && reply.data?.version === version + 1) return 'saved';
+        } catch { /* Reconcile with a fresh overview rather than retrying stale intent. */ }
+        return 'refresh';
+      },
       setWeeklyPlan: async change => {
         if (expires <= Date.now()) return 'expired';
         try {

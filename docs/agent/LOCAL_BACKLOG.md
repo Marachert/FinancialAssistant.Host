@@ -216,10 +216,14 @@ Never infer completion from the order or an old Windows checkpoint.
   head 384d135538a5d7a631059a4bdda4e3fc54dacab7. Five green checks,
   2247/2247 tests, clear review, no threads. Planned bills cap the daily
   reference without changing posted balances.
-- FIN-9037 (In Progress, codex/fin-9037-pulse-discipline, after FIN-9036):
-  Compare seven completed days of purchases to an optional weekly target
-  per currency. Show the server's score and basis, never grade sparse data.
-- Next: optional reminder.
+- FIN-9037 (Verified Merged, [PR372](https://github.com/Marachert/FinancialAssistant.Host/pull/372)):
+  2026-12-31T09:24:19Z 57a68f75944e8b1fa54734a076aa7bdf43792dc8,
+  head 8447e4bf7962a40acd0b59d3fa090fb3a5f2b225. Five green checks,
+  2249/2249 tests, clear review, no threads. Optional weekly discipline score.
+- FIN-9038 (In Progress, codex/fin-9038-quiet-reminder, after FIN-9037):
+  Offer an in-app daily check-in behind the bell, off by default. Persist
+  opt-in, hide for today and opt-out by owner. No push or external provider.
+- Next: re-evaluate Guidance evidence, then offline entry recovery.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing

@@ -174,6 +174,11 @@ FIN-9036 (2026-12-31): [PR371](https://github.com/Marachert/FinancialAssistant.H
 verified planned bills, retry, release, restart and currency isolation.
 5/10 (50%), +0 percentage points. First-user testing: Not Ready.
 
+FIN-9037 (2026-12-31): [PR372](https://github.com/Marachert/FinancialAssistant.Host/pull/372) verified merged.
+[Linux CI](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/52937772707/job/163896100675)
+verified weekly target restart, sparse history, clearing and stale retries.
+5/10 (50%), +0 percentage points. First-user testing: Not Ready.
+
 ## Linux and mobile web acceptance
 
 **5/10 verified scenarios (50%). First-user testing: Not Ready.** This measures

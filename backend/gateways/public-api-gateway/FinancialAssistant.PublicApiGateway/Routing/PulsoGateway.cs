@@ -37,6 +37,7 @@ public static class PulsoGateway
                 WalletRoute("wallets", "/wallets/v1", ["GET", "POST"]),
                 WalletRoute("wallet-default", "/wallets/v1/default", ["POST"]),
                 WalletRoute("wallet-income-preview", "/wallets/v1/income-preview", ["POST"]),
+                WalletRoute("wallet-reminder", "/wallets/v1/reminder", ["POST"]),
                 WalletRoute("wallet-weekly-plan", "/wallets/v1/weekly-plan", ["POST"]),
                 WalletRoute("wallet-bills", "/wallets/v1/bills", ["POST"]),
                 WalletRoute("wallet-release-bill", "/wallets/v1/bills/release", ["POST"]),

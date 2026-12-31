@@ -147,6 +147,12 @@ p { line-height:1.6 }
 .wallet-tools button { border-radius:6px; background:#123930; color:#7ff3dc; font-weight:600 }
 .wallet-tools .debts { background:#203953; color:#a7d5ff }
 .wallet-tools .debts svg { color:inherit }
+.bell { position:relative }
+.bell[data-active=true]::after { content:''; position:absolute; top:6px; right:7px; width:8px; height:8px;
+  background:#ffbf75; border:2px solid #091218; border-radius:50% }
+.reminder .option { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0 }
+.reminder .option input { width:22px; height:22px; min-height:22px; flex:none; accent-color:#54ffda }
+.reminder p { line-height:1.5 }
 .discipline { width:100%; padding:0; font-size:14px; color:#def2ff; border-top:1px solid #ffffff20 }
 .discipline strong { margin-left:auto; text-align:right; color:#73ffe3 }
 .discipline svg { flex:none }
