@@ -51,15 +51,11 @@ async function run() {
       page.waitForRequest(origin + '/wallets/v1/monobank'),
       page.click('.account form button[type=submit]')
     ]);
-    const windowStart = await verifyCapture(page, restart, releasePreview);
+    await verifyCapture(page, restart, releasePreview);
     await verifyIncome(page, origin);
-    await verifySavings(page);
-    // The private services share Identity's loopback session window. A single
-    // wallet preview authenticates the wallet plus both underlying totals.
-    // The first overview already consumed a session read. Count the restart
-    // inside this fixed window, but start fresh if a slow run may have crossed it.
-    const elapsed = performance.now() - windowStart;
-    await wait(elapsed < 45000 ? 61000 - elapsed : 61000);
+    await verifySavings(page, origin);
+    // Wallet previews authenticate both the wallet and its underlying totals.
+    await wait(61_000);
     await verifyTransfer(page, origin);
     await verifyCurrencyView(page, origin);
   } finally {
@@ -218,7 +214,6 @@ async function verifyCapture(page, restartExpense, releasePreview) {
   };
   stage = 'wallet';
   await page.locator('.empty-wallet').waitFor();
-  const windowStart = performance.now();
   const input = page.locator('.composer input');
   await input.fill('Підключити monobank');
   await page.locator('.composer button:disabled').waitFor();
@@ -289,7 +284,6 @@ async function verifyCapture(page, restartExpense, releasePreview) {
     if (records.count !== 1 || records.items[0]?.transactionId !== receipt.transactionId) {
       throw new Error('Purchase history did not reconcile');
     }
-    return windowStart;
   } finally {
     page.off('request', count);
   }
@@ -354,7 +348,7 @@ async function verifyIncome(page, origin) {
   }
 }
 
-async function verifySavings(page) {
+async function verifySavings(page, origin) {
   stage = 'goals';
   const dialog = page.locator('dialog.savings');
   await page.getByRole('button', { name: 'Накопичення' }).click();
@@ -367,7 +361,16 @@ async function verifySavings(page) {
   await dialog.getByRole('button', { name: 'Закрити ціль: Reserve' }).click();
   await dialog.locator('button.primary').click();
   await dialog.getByText('Активних цілей немає.').waitFor();
-  await dialog.locator('header button').click();
+  stage = 'goals-refresh';
+  // The old amount stays on screen while the updated overview is loading.
+  const [overview] = await Promise.all([
+    page.waitForResponse(reply => reply.url() === origin + '/wallets/v1' && reply.request().method() === 'GET'),
+    dialog.locator('header button').click()
+  ]);
+  if (overview.status() !== 200 || (await overview.json()).totals?.find(t => t.currency === 'UAH')?.netBalance !== '107.70') {
+    throw new Error('Wallet refresh after closing savings failed');
+  }
+  await page.locator('.wallets .debts:enabled').waitFor();
   await page.locator('.wallet-value').filter({ hasText: /107[.,]70/ }).waitFor();
 }
 
@@ -392,6 +395,7 @@ async function verifyTransfer(page, origin) {
     await dialog.locator('[role=status]').filter({ hasText: 'Потрібні два гаманці' }).waitFor();
     if (await submit.isEnabled()) throw new Error('Missing second wallet');
     await dialog.locator('header button').click();
+    stage = 'transfer-wallet';
     await compose('Кредитка -10,25 грн');
     await page.locator('.wallet-editor input[maxlength="64"]').fill('Card');
     await page.locator('.wallet-editor button[type=submit]').click();

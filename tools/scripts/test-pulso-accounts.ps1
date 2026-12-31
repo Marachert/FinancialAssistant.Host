@@ -24,7 +24,7 @@ function Invoke-Stack {
 }
 
 function Stop-Capture([string]$Message) {
-    if ($Message -cmatch '^failed:(launch|registration|wallet|discard|edit|receipt|restart|replay|readback|income|loans|goals|currency-view|transfer(?:-shortfall|-edit|-commit|-retry|-readback)?)$') {
+    if ($Message -cmatch '^failed:(launch|registration|wallet|discard|edit|receipt|restart|replay|readback|income|loans|goals(?:-refresh)?|currency-view|transfer(?:-wallet|-shortfall|-edit|-commit|-retry|-readback)?)$') {
         throw "Browser capture failed at stage: $($Matches[1])."
     }
     throw 'Browser capture failed without a stage.'
@@ -454,9 +454,17 @@ try {
     $extra.amount = '0.01'
     $extra.date = $historyDay.AddDays(-2).ToString('yyyy-MM-dd')
     Get-Response $origin $path 201 ($extra | ConvertTo-Json -Compress) $again.accessToken | Out-Null
-    $guidanceTime = [Diagnostics.Stopwatch]::StartNew()
     Test-Guidance $origin $web $body $historyDay.ToString('yyyy-MM-dd')
-    $guidanceTime.Stop()
+    # Isolate the live browser from the API replay and capture windows.
+    Start-Sleep -Seconds 61
+
+    Get-Response $origin $planPath 200 $plan $again.accessToken | Out-Null
+    $clearPlan = @{ currency = 'UAH'; version = 1; target = $null } | ConvertTo-Json -Compress
+    Get-Response $origin $planPath 400 $clearPlan $other.accessToken | Out-Null
+    $cleared = Get-Response $origin $planPath 200 $clearPlan $again.accessToken | ConvertFrom-Json
+    if ($cleared.version -ne 2) { throw 'Weekly plan was not cleared.' }
+    Get-Response $origin $planPath 409 $plan $again.accessToken | Out-Null
+    Write-Host 'Pulso: weekly target restart, sparse history, clear and stale retry verified.'
 
     $progress = Get-Response $origin $goalPath 200 '' $again.accessToken | ConvertFrom-Json
     $fromGoal = $progress.items | Where-Object name -eq 'First'
@@ -467,7 +475,12 @@ try {
     }
     $private = Get-Response $origin $goalPath 200 '' $other.accessToken | ConvertFrom-Json
     if ($private.items.Length -ne 0) { throw 'Savings isolation failed.' }
-    # Spread the remaining replay checks across the existing session-rate windows.
+    $retire = @{ id = $firstGoal.id } | ConvertTo-Json -Compress
+    Get-Response $origin "$goalPath/retire" 404 $retire $other.accessToken | Out-Null
+    Get-Response $origin "$goalPath/retire" 200 $retire $again.accessToken | Out-Null
+    Get-Response $origin "$goalPath/retire" 200 $retire $again.accessToken | Out-Null
+    Get-Response $origin $goalPath 409 $firstBody $again.accessToken | Out-Null
+    Write-Host 'Pulso: savings isolation, transfer reconciliation, restart and retirement replay verified.'
 
     # Run the PWA account client against the same edge without publishing another port.
     $edge = Invoke-Stack ps -q edge
@@ -477,12 +490,9 @@ try {
         --mount "type=bind,src=$web/access-check.mjs,dst=/check/access-check.mjs,readonly" `
         --mount "type=bind,src=$ca,dst=/check/root.crt,readonly" `
         --env NODE_EXTRA_CA_CERTS=/check/root.crt node:22-bookworm-slim `
-        node --experimental-strip-types --dns-result-order=ipv4first /check/access-check.mjs $guidanceTime.ElapsedMilliseconds
+        node --experimental-strip-types --dns-result-order=ipv4first /check/access-check.mjs
     if ($LASTEXITCODE -ne 0) { throw 'Pulso client session verification failed.' }
     # The access check just opened a fresh rate window for its final synthetic batch.
-    $retire = @{ id = $firstGoal.id } | ConvertTo-Json -Compress
-    Get-Response $origin "$goalPath/retire" 404 $retire $other.accessToken | Out-Null
-    Get-Response $origin "$goalPath/retire" 200 $retire $again.accessToken | Out-Null
     $foreignBook = Get-Response $origin '/wallets/v1' 200 '' $other.accessToken | ConvertFrom-Json
     if ($foreignBook.reminder.enabled -or $foreignBook.reminder.version -ne 0) { throw 'Reminder isolation failed.' }
     $dismiss = @{ version = 1; action = 'dismiss'; asOf = [DateTime]::UtcNow.ToString('yyyy-MM-dd') } | ConvertTo-Json -Compress
@@ -492,17 +502,6 @@ try {
     Get-Response $origin $reminderPath 409 $enable $again.accessToken | Out-Null
     Write-Host 'Pulso: reminder default, opt-in, restart, isolation, dismissal and opt-out verified.'
     Start-Sleep -Seconds 61
-    # Replay in a fresh window so the reminder conflict check has room to authenticate.
-    Get-Response $origin "$goalPath/retire" 200 $retire $again.accessToken | Out-Null
-    Get-Response $origin $goalPath 409 $firstBody $again.accessToken | Out-Null
-    Write-Host 'Pulso: savings isolation, transfer reconciliation, restart and retirement replay verified.'
-    Get-Response $origin $planPath 200 $plan $again.accessToken | Out-Null
-    $clearPlan = @{ currency = 'UAH'; version = 1; target = $null } | ConvertTo-Json -Compress
-    Get-Response $origin $planPath 400 $clearPlan $other.accessToken | Out-Null
-    $cleared = Get-Response $origin $planPath 200 $clearPlan $again.accessToken | ConvertFrom-Json
-    if ($cleared.version -ne 2) { throw 'Weekly plan was not cleared.' }
-    Get-Response $origin $planPath 409 $plan $again.accessToken | Out-Null
-    Write-Host 'Pulso: weekly target restart, sparse history, clear and stale retry verified.'
     Test-Capture $origin $web
 }
 finally {

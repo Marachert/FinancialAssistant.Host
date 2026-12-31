@@ -134,11 +134,7 @@ console.log('Pulso: wallet API amounts, default, duplicates, isolation, revocati
 
 // Identity limits session reads per source address. The synthetic clients share
 // loopback with the restart suite. Start the next batch in a fresh 60s window.
-// The live browser signs in after the first authenticated purchase in this
-// same fixed window. Credit only its bounded runtime, never more than 30 s.
-const guidanceMs = Number(process.argv[2] ?? 0);
-const elapsed = Number.isSafeInteger(guidanceMs) && guidanceMs > 0 && guidanceMs < 45000 ? guidanceMs : 0;
-await wait(61_000 - Math.min(elapsed, 30_000));
+await wait(61_000);
 const debit = { id: randomUUID(), name: 'Debit', kind: 'debit', currency: 'UAH', balance: '10.09' };
 const euro = { ...cash, id: randomUUID(), currency: 'EUR', balance: '15.20' };
 if (await first.session.wallets() !== 'expired') throw new Error('Revoked wallet session');
