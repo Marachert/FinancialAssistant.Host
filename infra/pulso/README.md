@@ -53,7 +53,10 @@ confirmation after container recreation and checks another session cannot write
 to a foreign wallet or read its history. Expense and Income have separate migration and
 runtime roles and keys. This checks persistence, not outbox delivery. Wallet
 balances and previews reconcile income, transfers, personal loans and purchases.
-The browser also creates and closes an optional savings goal. The API fixture
+After recreation, a separate browser signs in to the seeded test account and
+checks the live daily calculation, weekly score explanation and due-bill bell.
+It reads only the disposable account via a private input pipe. No wallet response
+is stubbed in this path. The browser also creates and closes an optional savings goal. The API fixture
 checks two goals before a transfer and after container recreation, including
 owner isolation, an idempotent close and rejection of stale creation retries.
 The fixture checks loan receipt recovery after restart, owner isolation, partial

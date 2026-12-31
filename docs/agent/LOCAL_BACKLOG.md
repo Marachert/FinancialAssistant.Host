@@ -220,10 +220,14 @@ Never infer completion from the order or an old Windows checkpoint.
   2026-12-31T09:24:19Z 57a68f75944e8b1fa54734a076aa7bdf43792dc8,
   head 8447e4bf7962a40acd0b59d3fa090fb3a5f2b225. Five green checks,
   2249/2249 tests, clear review, no threads. Optional weekly discipline score.
-- FIN-9038 (In Progress, codex/fin-9038-quiet-reminder, after FIN-9037):
-  Offer an in-app daily check-in behind the bell, off by default. Persist
-  opt-in, hide for today and opt-out by owner. No push or external provider.
-- Next: re-evaluate Guidance evidence, then offline entry recovery.
+- FIN-9038 (Verified Merged, [PR373](https://github.com/Marachert/FinancialAssistant.Host/pull/373)):
+  2026-12-31T13:30:28Z e0f6c221f8ac5079319f7d626872a3dc8725767d,
+  head 014320f873e1a41b614196124468621ec29b6448. Five green checks,
+  2250/2250 tests, clear review, no threads. Opt-in in-app reminder.
+- FIN-9039 (In Progress, codex/fin-9039-guidance-journey, after FIN-9038):
+  Verify the daily calculation, score explanation and bill reminder together
+  in the signed-in PWA against the real isolated Linux services after restart.
+- Next: offline entry recovery within a verified session.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing

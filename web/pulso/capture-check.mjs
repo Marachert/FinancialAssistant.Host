@@ -51,12 +51,15 @@ async function run() {
       page.waitForRequest(origin + '/wallets/v1/monobank'),
       page.click('.account form button[type=submit]')
     ]);
-    await verifyCapture(page, restart, releasePreview);
+    const windowStart = await verifyCapture(page, restart, releasePreview);
     await verifyIncome(page, origin);
     await verifySavings(page);
     // The private services share Identity's loopback session window. A single
     // wallet preview authenticates the wallet plus both underlying totals.
-    await wait(61000);
+    // The first overview already consumed a session read. Count the restart
+    // inside this fixed window, but start fresh if a slow run may have crossed it.
+    const elapsed = performance.now() - windowStart;
+    await wait(elapsed < 45000 ? 61000 - elapsed : 61000);
     await verifyTransfer(page, origin);
     await verifyCurrencyView(page, origin);
   } finally {
@@ -215,6 +218,7 @@ async function verifyCapture(page, restartExpense, releasePreview) {
   };
   stage = 'wallet';
   await page.locator('.empty-wallet').waitFor();
+  const windowStart = performance.now();
   const input = page.locator('.composer input');
   await input.fill('Підключити monobank');
   await page.locator('.composer button:disabled').waitFor();
@@ -285,6 +289,7 @@ async function verifyCapture(page, restartExpense, releasePreview) {
     if (records.count !== 1 || records.items[0]?.transactionId !== receipt.transactionId) {
       throw new Error('Purchase history did not reconcile');
     }
+    return windowStart;
   } finally {
     page.off('request', count);
   }
