@@ -78,6 +78,15 @@ checks the access token, and the wallet service checks active session state.
     never below zero. Transfers and loan events do not count as spending.
     This describes recorded pace, not a spending restriction or a forecast
     of unrecorded bills and income. No money is moved or reserved.
+- POST /wallets/v1/weekly-plan takes currency, version and target (positive
+  decimal string, explicit null to clear). Send the plan version from the
+  wallet total, initially 0. A successful write returns currency and the next
+  version; identical immediate retry returns that version, stale changes 409.
+  Each currency total includes plan {version, target, score}. With a target
+  and a ready week, score is 100 if within target, otherwise floor(100 times
+  target / week). Otherwise null. This retrospective comparison uses today's
+  chosen target, not past settings. It is neither a credit rating nor the
+  legacy 90-day financial score. It never changes the daily reference.
 - POST /wallets/v1/bills accepts a new UUID id, name (1-64 characters),
   currency matching a wallet, positive amount as a decimal string and due
   (YYYY-MM-DD). Up to 50 active bills per owner. Creation returns 201,

@@ -25,10 +25,11 @@ type DailySpending = {
 } & ({ state: 'ready'; average: string; remaining: string } |
   { state: 'insufficient_history'; average: null; remaining: null });
 
+export type WeeklyPlan = { target: string | null; version: number; score: number | null };
 export type WalletBook = {
   defaultWalletId: string | null;
   items: (WalletDraft & { unusedCredit: string | null })[];
-  totals: { currency: string; ownFunds: string; creditDebt: string; netBalance: string; bills?: Bill[]; daily?: DailySpending | null }[];
+  totals: { currency: string; ownFunds: string; creditDebt: string; netBalance: string; plan?: WeeklyPlan; bills?: Bill[]; daily?: DailySpending | null }[];
 };
 export type WalletResult = WalletBook | 'invalid' | 'expired' | 'unavailable' | 'uncertain';
 export type EntryKind = 'expense' | 'income';
@@ -68,6 +69,7 @@ export type GoalDraft = { id: string; name: string; target: string; walletId: st
 export type Goal = GoalDraft & { saved: string; remaining: string; percent: number };
 type PlanResult = 'saved' | 'expired' | 'invalid' | 'conflict' | 'uncertain';
 export type Session = {
+  setWeeklyPlan: (change: Omit<WeeklyPlan, 'score'> & { currency: string }) => Promise<PlanResult>;
   changeBill: (change: (Bill & { currency: string }) | { id: string }) => Promise<PlanResult>;
   goals: () => Promise<Goal[] | 'expired' | 'unavailable'>;
   changeGoal: (change: GoalDraft | { id: string }) => Promise<PlanResult>;
@@ -89,6 +91,7 @@ const routes = {
   monobank: '/wallets/v1/monobank', wallets: '/wallets/v1', primary: '/wallets/v1/default',
   expensePreview: '/wallets/v1/expense-preview', incomePreview: '/wallets/v1/income-preview',
   transferPreview: '/wallets/v1/transfer-preview', transfers: '/wallets/v1/transfers',
+  weeklyPlan: '/wallets/v1/weekly-plan',
   bills: '/wallets/v1/bills', releaseBill: '/wallets/v1/bills/release',
   goals: '/wallets/v1/goals', retireGoal: '/wallets/v1/goals/retire',
   loans: '/wallets/v1/loans', loanPreview: '/wallets/v1/loan-preview',
@@ -227,6 +230,18 @@ export async function authenticate(operation: Operation, email: string, password
         return 'unavailable';
       },
       changeGoal: change => changePlan('walletId' in change ? 'goals' : 'retireGoal', change),
+      setWeeklyPlan: async change => {
+        if (expires <= Date.now()) return 'expired';
+        try {
+          const result = await request('weeklyPlan', change, data.accessToken);
+          if (result.status === 401 || expires <= Date.now()) return 'expired';
+          if (result.status === 409) return 'conflict';
+          if (result.status === 400) return 'invalid';
+          if (result.status === 200 && result.data?.currency === change.currency &&
+              result.data.version === change.version + 1) return 'saved';
+        } catch { /* Keep the same version for retry. */ }
+        return 'uncertain';
+      },
       changeBill: change => changePlan('due' in change ? 'bills' : 'releaseBill', change),
       loans: async () => {
         try {

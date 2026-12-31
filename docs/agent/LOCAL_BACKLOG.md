@@ -211,10 +211,15 @@ Never infer completion from the order or an old Windows checkpoint.
   2026-12-31T08:42:50Z cca6a2fc68c2256848335948a29979ed2642eadf,
   head 3814a11b18c565346d8025a7201f0acb1e606bf7. Five green checks,
   2245/2245 tests, clear review, no threads. Bilingual PWA daily reference.
-- FIN-9036 (In Progress, codex/fin-9036-planned-bills, after FIN-9035):
-  Add and release dated bills per currency in the PWA. Cap the reference
-  without changing posted balances. Keep overdue bills until released.
-- Next: discipline-led score and optional reminder.
+- FIN-9036 (Verified Merged, [PR371](https://github.com/Marachert/FinancialAssistant.Host/pull/371)):
+  2026-12-31T09:07:20Z 5d5772238d58cb80b2a11394cee13311a89cb583,
+  head 384d135538a5d7a631059a4bdda4e3fc54dacab7. Five green checks,
+  2247/2247 tests, clear review, no threads. Planned bills cap the daily
+  reference without changing posted balances.
+- FIN-9037 (In Progress, codex/fin-9037-pulse-discipline, after FIN-9036):
+  Compare seven completed days of purchases to an optional weekly target
+  per currency. Show the server's score and basis, never grade sparse data.
+- Next: optional reminder.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing

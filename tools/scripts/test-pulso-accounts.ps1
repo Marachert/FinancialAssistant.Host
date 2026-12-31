@@ -205,6 +205,11 @@ try {
     )) {
         Get-Response $origin '/wallets/v1' 201 ($account | ConvertTo-Json -Compress) $registered.accessToken | Out-Null
     }
+    $planPath = '/wallets/v1/weekly-plan'
+    $plan = @{ currency = 'UAH'; version = 0; target = '100.00' } | ConvertTo-Json -Compress
+    Get-Response $origin $planPath 401 $plan | Out-Null
+    Get-Response $origin $planPath 200 $plan $registered.accessToken | Out-Null
+
     $billPath = '/wallets/v1/bills'
     $bill = @{ id = [guid]::NewGuid(); name = 'Water'; currency = 'UAH'; amount = '10.05'; due = '2026-01-03' }
     $billBody = $bill | ConvertTo-Json -Compress
@@ -350,6 +355,8 @@ try {
     $dollars = ($readback.totals | Where-Object currency -eq 'USD').daily
     if ($reference.state -cne 'insufficient_history' -or $null -ne $reference.remaining -or
         $readback.totals[0].bills.Length -ne 1 -or $readback.totals[0].bills[0].id -ne $bill.id.ToString() -or
+        $readback.totals[0].plan.target -cne '100.00' -or $null -ne $readback.totals[0].plan.score -or
+        $null -ne ($readback.totals | Where-Object currency -eq 'USD').plan.target -or
         $reference.committed -cne '10.05' -or $dollars.committed -cne '0.00' -or
         $reference.available -cne '87.40' -or $dollars.saved -cne '25.00' -or
         $dollars.available -cne '0.00' -or $dollars.week -cne '0.00') {
@@ -385,6 +392,7 @@ try {
     $reference = $spent.totals[0].daily
     if ($reference.asOf -ceq $historyDay.ToString('yyyy-MM-dd')) {
         if ($reference.state -cne 'ready' -or $reference.week -cne '135.25' -or $reference.activeDays -ne 3 -or
+            $spent.totals[0].plan.score -ne 73 -or $spent.totals[0].plan.version -ne 1 -or
             $reference.average -cne '19.32' -or $reference.spentToday -cne '0.00' -or $reference.remaining -cne '0.00') {
             throw 'Daily spending reference did not reconcile.'
         }
@@ -398,6 +406,14 @@ try {
 
     # Each synthetic batch shares the same loopback session-read window.
     Start-Sleep -Seconds 61
+
+    Get-Response $origin $planPath 200 $plan $again.accessToken | Out-Null
+    $clearPlan = @{ currency = 'UAH'; version = 1; target = $null } | ConvertTo-Json -Compress
+    Get-Response $origin $planPath 400 $clearPlan $other.accessToken | Out-Null
+    $cleared = Get-Response $origin $planPath 200 $clearPlan $again.accessToken | ConvertFrom-Json
+    if ($cleared.version -ne 2) { throw 'Weekly plan was not cleared.' }
+    Get-Response $origin $planPath 409 $plan $again.accessToken | Out-Null
+    Write-Host 'Pulso: weekly target restart, sparse history, clear and stale retry verified.'
 
     $progress = Get-Response $origin $goalPath 200 '' $again.accessToken | ConvertFrom-Json
     $fromGoal = $progress.items | Where-Object name -eq 'First'

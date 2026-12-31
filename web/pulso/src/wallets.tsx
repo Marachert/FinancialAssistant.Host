@@ -5,6 +5,7 @@ import { Pulse } from './pulse-view';
 import { Composer } from './composer';
 import { Entry, type EntryDraft } from './purchase';
 import { Transfer, type TransferDraft } from './transfer';
+import { Discipline } from './discipline';
 import { Bills } from './bills';
 import { Savings } from './savings';
 import { Loans, type LoanDraft } from './loans';
@@ -254,6 +255,8 @@ export function Wallets({ locale, session, logout, onExpired }: {
       {book?.totals.filter(total => total.currency === currency).map(total => <section key={total.currency} className="currency-group">
         <Balance total={total} locale={locale} />
         {!busy && !failure && !pending && <DailyReference total={total} locale={locale} />}
+        {total.plan && !pending && !failure && !busy && <Discipline locale={locale} plan={total.plan}
+          total={total} session={session} onExpired={onExpired} refresh={() => { setSaved(null); void update(); }} />}
         {total.bills && !pending && <button className="bill-list" disabled={!ready}
           onClick={() => { setSaved(null); setPlanning(true); }}>
           <CalendarClock />{locale === 'uk' ? 'Планові платежі' : 'Planned bills'}

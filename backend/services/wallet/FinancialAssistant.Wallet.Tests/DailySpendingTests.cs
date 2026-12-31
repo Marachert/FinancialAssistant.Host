@@ -91,6 +91,41 @@ public sealed class DailySpendingTests
     }
 
     [Fact]
+    public void DisciplineUsesOnlyTheCompletedWeekAndPersonalTarget()
+    {
+        var daily = Calculate(History(Day(7, "40.00"), Day(4, "40.00"), Day(1, "20.00"), Day(0, "90.00")))!;
+        var plan = new WeeklyPlan("UAH", 80m, 1);
+        Assert.Equal(80, plan.Score(daily));
+        Assert.Equal(80, plan.Score(daily with { Available = 0m, SpentToday = 0m, Borrowed = 1000m }));
+        Assert.Equal(100, (plan with { Target = 100m }).Score(daily));
+        Assert.Equal(100, (plan with { Target = 105m }).Score(daily));
+        Assert.Equal(99, (plan with { Target = 99.99m }).Score(daily));
+        Assert.Null((plan with { Target = null }).Score(daily));
+        Assert.Null(plan.Score(null));
+        Assert.Null(plan.Score(Calculate(History(Day(7, "15.00"), Day(2, "10.00")))));
+    }
+
+    [Fact]
+    public void WeeklyPlanAllowsExactRetryButNotStaleChangesAfterClear()
+    {
+        var empty = new WeeklyPlan("UAH", null, 0);
+        var request = empty with { Target = 80m };
+        var active = empty.Apply(request);
+        Assert.Equal(1, active.Version);
+        Assert.Equal(active, active.Apply(request));
+        Assert.Throws<StorageConflictException>(() => active.Apply(request with { Target = 81m }));
+        var clear = active with { Target = null };
+        var removed = active.Apply(clear);
+        Assert.Equal(2, removed.Version);
+        Assert.Equal(removed, removed.Apply(clear));
+        Assert.Throws<StorageConflictException>(() => removed.Apply(request));
+        Assert.Throws<StorageConflictException>(() => removed.Apply(removed with { Currency = "USD" }));
+        Assert.Throws<ArgumentException>(() => empty.Apply(empty with { Target = 0m }));
+        Assert.Throws<ArgumentException>(() => empty.Apply(empty with { Target = 0.001m }));
+        Assert.Throws<ArgumentException>(() => empty.Apply(empty with { Version = -1 }));
+    }
+
+    [Fact]
     public void BillRecordRejectsInvalidOrCorruptData()
     {
         var bill = new PlannedBill(Guid.NewGuid(), "Rent", "UAH", 0.01m, Today);

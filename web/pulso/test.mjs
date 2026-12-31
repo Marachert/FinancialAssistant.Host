@@ -236,6 +236,19 @@ test('access requires HTTPS, verified identity and matching session; errors are 
     responses.push(new Response(null, { status: 422 }));
     assert.equal(await returning.confirmEntry({ ...move, confirmationId: crypto.randomUUID() }), 'shortfall');
     assert.equal(returning.pendingEntry(), null);
+    const plan = { version: 0, target: '56.05', currency: 'UAH' };
+    responses.push(Response.json({ version: 1, currency: 'USD' }), Response.json({ version: 0, currency: 'UAH' }),
+      Response.json({ version: 1, currency: 'UAH' }), new Response(null, { status: 409 }),
+      Response.json({ version: 2, currency: 'UAH' }));
+    assert.equal(await returning.setWeeklyPlan(plan), 'uncertain');
+    assert.equal(await returning.setWeeklyPlan(plan), 'uncertain');
+    assert.equal(await returning.setWeeklyPlan(plan), 'saved');
+    assert.equal(calls.at(-1).path, '/wallets/v1/weekly-plan');
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), plan);
+    assert.equal(await returning.setWeeklyPlan(plan), 'conflict');
+    const clearPlan = { ...plan, version: 1, target: null };
+    assert.equal(await returning.setWeeklyPlan(clearPlan), 'saved');
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), clearPlan);
     const bill = { id: crypto.randomUUID(), name: 'Water', due: '2026-12-31', amount: '10.05', currency: 'UAH' };
     responses.push(Response.json({ id: 'other' }), Response.json({ id: bill.id }), new Response(null, { status: 409 }));
     assert.equal(await returning.changeBill(bill), 'uncertain');
