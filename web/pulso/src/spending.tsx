@@ -11,8 +11,8 @@ export type Total = {
     'state' | 'asOf' | 'coversWeek' | 'week' | 'spentToday' | 'average'> | null;
 };
 
-export function Spending({ locale, total, period, select, close }: {
-  locale: 'uk' | 'en'; total: Total; period: Period;
+export function Spending({ locale, total, period, day, select, close }: {
+  locale: 'uk' | 'en'; total: Total; period: Period; day: string;
   select: (period: Period) => void; close: () => void;
 }) {
   const uk = locale === 'uk';
@@ -42,8 +42,8 @@ export function Spending({ locale, total, period, select, close }: {
       <button aria-pressed={week} onClick={() => select('week')}>{weekLabel}</button>
     </div>
     <div role="status" aria-atomic="true">
-      {!daily || !actual || daily.asOf !== new Date().toISOString().slice(0, 10)
-        ? <p>{uk ? 'Оновіть гаманці для перегляду витрат.' : 'Refresh wallets to see spending.'}</p>
+      {!daily || !actual || daily.asOf !== day
+        ? <p>{uk ? 'Оновіть дані для перегляду витрат.' : 'Refresh data to see spending.'}</p>
         : <>
           {bar(week ? weekLabel : todayLabel, actual)}
           {reference && bar(week ? uk ? 'Ціль' : 'Target' : uk ? 'У середньому за день' : 'Daily average', reference)}

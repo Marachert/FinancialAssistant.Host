@@ -51,6 +51,19 @@ async function run() {
     await reminder.getByRole('button', { name: 'Закрити' }).click();
     await verifySpending(page, week, average);
     await verifyReconnect(page, origin);
+
+    // A repeated question must not reuse yesterday's answer even if the period stays the same.
+    const askToday = async () => {
+      const input = page.locator('.composer input');
+      await input.fill('Скільки я витратила сьогодні?');
+      await input.press('Enter');
+    };
+    await askToday();
+    await page.locator('.spending-row').first().waitFor();
+    await page.clock.setFixedTime(new Date(Date.now() + 86400000));
+    await askToday();
+    await page.locator('.spending p').filter({ hasText: 'Оновіть дані' }).waitFor();
+    if (await page.locator('.spending-row').count()) throw new Error('Stale spending shown');
   } finally {
     await browser.close();
   }

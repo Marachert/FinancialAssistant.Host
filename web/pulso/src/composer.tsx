@@ -50,7 +50,17 @@ export function Composer({ locale, session, onWallet, wallets, onEntry, total }:
   onWallet?: (draft: NonNullable<ReturnType<typeof walletIntent>>) => void;
 }) {
   const t = labels[locale];
-  const [period, setPeriod] = useState<Period | null>(null);
+  const [answer, setAnswer] = useState<{ period: Period; day: string } | null>(null);
+  const period = answer?.period ?? null;
+  function setPeriod(next: Period | null) {
+    setAnswer(next && { period: next, day: new Date().toISOString().slice(0, 10) });
+  }
+  useEffect(() => {
+    if (!answer || answer.day !== total?.daily?.asOf) return;
+    const nextDay = Date.parse(answer.day) + 86_400_000;
+    const timer = setTimeout(() => setPeriod(answer.period), Math.max(0, nextDay - Date.now()));
+    return () => clearTimeout(timer);
+  }, [answer, total]);
   const chartLabel = locale === 'uk' ? 'Графік витрат' : 'Spending chart';
   useEffect(() => setPeriod(null), [total]);
   const [result, setResult] = useState<BankPreview>({ state: 'idle' });
@@ -166,7 +176,7 @@ export function Composer({ locale, session, onWallet, wallets, onEntry, total }:
   const hasLink = result.state === 'ready' || result.state === 'approval' || result.state === 'expired';
   return <div className="bank">
     {notice && <p role="status">{t[notice]}</p>}
-    {total && period && <Spending locale={locale} total={total} period={period}
+    {total && answer && <Spending locale={locale} total={total} period={answer.period} day={answer.day}
       select={setPeriod} close={() => setPeriod(null)} />}
     {session && hasLink && <button className="bank-link" onClick={() => modal.current?.showModal()}>
       <Landmark />monobank · {result.state === 'ready' ? t.recent : t.check}
