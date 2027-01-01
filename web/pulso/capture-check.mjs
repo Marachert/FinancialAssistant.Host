@@ -1,9 +1,14 @@
 import { randomUUID } from 'node:crypto';
+import { writeSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import { setTimeout as wait } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 
 let stage = 'launch';
+
+// Playwright route callbacks can fail outside run(). Keep Node's fatal exit and
+// emit only the stage understood by the host, never the error or request data.
+process.once('uncaughtExceptionMonitor', () => writeSync(1, 'failed:' + stage + '\n'));
 
 // The host owns Docker. The browser never gets container IDs or a Docker socket.
 async function restart() {
@@ -36,8 +41,13 @@ async function run() {
     // Use Playwright's validating Node transport for the disposable CA only.
     // Forward real requests and responses, never trust the root system-wide.
     await page.route('**/*', async route => {
-      if (new URL(route.request().url()).origin !== origin) return route.abort();
-      const response = await route.fetch({ maxRedirects: 0, timeout: 10000 });
+      const request = route.request();
+      const url = new URL(request.url());
+      if (url.origin !== origin) return route.abort();
+      // Allow one connection reset on reads only. Never replay a write or HTTP error.
+      const readOnly = request.method() === 'GET' || (request.method() === 'POST' &&
+        /^\/wallets\/v1\/(expense|income|transfer|loan)-preview$/.test(url.pathname));
+      const response = await route.fetch({ maxRedirects: 0, maxRetries: readOnly ? 1 : 0, timeout: 10000 });
       // Keep the real bank response pending until local drafts have been exercised.
       if (route.request().url() === origin + '/wallets/v1/monobank') await previewGate;
       await route.fulfill({ response });
