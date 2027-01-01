@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowUp, ChartNoAxesColumn, ExternalLink, Landmark, RefreshCw, Unlink, X } from 'lucide-react';
+import { ArrowUp, ChartNoAxesColumn, ExternalLink, Landmark, Mic, RefreshCw, Square, Unlink, X } from 'lucide-react';
+import { dictate } from './voice';
 import { Spending, type Period, type Total } from './spending';
 import type { BankAction, BankMapping, BankPreview, Session, WalletBook } from './access';
 import { bankIntent, entryIntent, loanIntent, spendingQuestion, transferIntent, walletIntent } from './intent.js';
@@ -20,6 +21,8 @@ const labels = {
     choose: 'Виберіть картку', map: 'Підтвердити прив’язку', unmap: 'Відв’язати картку',
     linked: 'Прив’язано', noCard: 'Немає вільної картки в цій валюті.',
     mapFailed: 'Не вдалося підтвердити прив’язку. Оновіть дані.',
+    mic: 'Диктувати на пристрої', cancelVoice: 'Скасувати диктування', listening: 'Слухаю…',
+    voiceError: 'Диктування на пристрої не вдалося. Введіть текст.',
     unknown: 'Команду не розпізнано.'
   },
   en: {
@@ -37,6 +40,8 @@ const labels = {
     choose: 'Choose a card', map: 'Confirm link', unmap: 'Unlink card',
     linked: 'Linked', noCard: 'No available card in this currency.',
     mapFailed: 'Could not confirm the link. Refresh the preview.',
+    mic: 'Dictate on device', cancelVoice: 'Cancel dictation', listening: 'Listening…',
+    voiceError: 'On-device dictation failed. Enter text instead.',
     unknown: 'Command not recognised.'
   }
 };
@@ -64,14 +69,52 @@ export function Composer({ locale, session, onWallet, wallets, onEntry, total }:
   const chartLabel = locale === 'uk' ? 'Графік витрат' : 'Spending chart';
   useEffect(() => setPeriod(null), [total]);
   const [result, setResult] = useState<BankPreview>({ state: 'idle' });
-  const [notice, setNotice] = useState<'unknown' | 'disconnected' | null>(null);
+  const [notice, setNotice] = useState<'unknown' | 'disconnected' | 'voiceError' | null>(null);
   const [busy, setBusy] = useState(false);
-  const [bankCommand, setBankCommand] = useState(false);
+  const [text, setText] = useState('');
+  const [listening, setListening] = useState(false);
+  const stopVoice = useRef<(() => void) | null>(null);
   const [choice, setChoice] = useState<BankMapping | null>(null);
   const [mapError, setMapError] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
   const modal = useRef<HTMLDialogElement>(null);
   const version = useRef(0);
+  function cancelVoice() {
+    stopVoice.current?.();
+    stopVoice.current = null;
+    setListening(false);
+  }
+
+  useEffect(() => {
+    const hide = () => { if (document.hidden) cancelVoice(); };
+    const leave = (event: Event) => {
+      if (stopVoice.current && event.target instanceof Element && !event.target.closest('.composer')) cancelVoice();
+    };
+    document.addEventListener('focusin', leave);
+    document.addEventListener('pointerdown', leave);
+    document.addEventListener('visibilitychange', hide);
+    window.addEventListener('pagehide', cancelVoice);
+    return () => {
+      document.removeEventListener('focusin', leave);
+      document.removeEventListener('pointerdown', leave);
+      document.removeEventListener('visibilitychange', hide);
+      window.removeEventListener('pagehide', cancelVoice);
+      cancelVoice();
+    };
+  }, [locale, total, session]);
+
+  function toggleVoice() {
+    if (stopVoice.current) return cancelVoice();
+    if (!session || !onEntry || text || document.hidden) return;
+    setNotice(null);
+    setListening(true);
+    stopVoice.current = dictate(window, locale, transcript => {
+      stopVoice.current = null;
+      setListening(false);
+      if (document.hidden || document.querySelector('dialog[open]')) return;
+      if (transcript) setText(transcript);
+      else setNotice('voiceError');
+    });
+  }
 
   async function mapCard(command: BankMapping) {
     if (!session || busy) return;
@@ -140,12 +183,11 @@ export function Composer({ locale, session, onWallet, wallets, onEntry, total }:
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const text = input.current!.value;
+    if (!text || listening) return;
     const bank = bankIntent(text);
     if (bank && busy) return;
     const draft = walletIntent(text);
-    input.current!.value = '';
-    setBankCommand(false);
+    setText('');
     const question = total && spendingQuestion(text, period !== null);
     setPeriod(question ?? null);
     if (question) {
@@ -186,11 +228,20 @@ export function Composer({ locale, session, onWallet, wallets, onEntry, total }:
         aria-expanded={!!period} onClick={() => { setNotice(null); setPeriod(period ? null : 'today'); }}>
         <ChartNoAxesColumn />
       </button> : <Landmark aria-hidden="true" />}
-      <input ref={input} aria-label="Pulso" maxLength={100}
-        onChange={e => setBankCommand(!!bankIntent(e.target.value))}
-        placeholder={!session ? locale === 'uk' ? 'Запитайте Pulso…' : 'Ask Pulso…'
+      <input value={text} aria-label="Pulso" maxLength={100}
+        onChange={e => {
+          if (stopVoice.current) cancelVoice();
+          if (notice === 'voiceError') setNotice(null);
+          setText(e.target.value);
+        }}
+        placeholder={listening ? t.listening : !session ? locale === 'uk' ? 'Запитайте Pulso…' : 'Ask Pulso…'
           : onEntry ? t.example : onWallet ? t.wallet : busy ? t.loading : t.command} />
-      <button disabled={busy && bankCommand} aria-label={t.send} title={t.send}><ArrowUp /></button>
+      {session && onEntry && !text
+        ? <button key="voice" type="button" aria-label={listening ? t.cancelVoice : t.mic}
+          title={listening ? t.cancelVoice : t.mic} onClick={toggleVoice}>
+          {listening ? <Square /> : <Mic />}</button>
+        : <button key="send" type="submit" disabled={busy && !!bankIntent(text)}
+          aria-label={t.send} title={t.send}><ArrowUp /></button>}
     </form>
     <dialog ref={modal} aria-labelledby="bank-title" onClose={() => setChoice(null)}>
       <header><h2 id="bank-title">monobank</h2>

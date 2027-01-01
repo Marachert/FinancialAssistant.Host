@@ -59,6 +59,19 @@ Open the dated daily reference below the rings to inspect the server's
 distinct from zero. The UTC snapshot is not a forecast of future bills or
 income. After a goal change the wallet overview refreshes on close.
 
+## On-device voice drafts
+
+With a signed-in wallet and empty composer, the microphone requests one
+utterance in Ukrainian or US English, matching the UI. Uses only the browser's
+[local speech mode](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/processLocally)
+after an [installed pack check](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/available_static).
+No pack installation, cloud fallback, persisted transcript or audio upload.
+If unsupported or permission is denied, use text. Cancel, type, switch language
+or leave the page to stop. A 20-second timeout also stops listening.
+Review or edit the text before sending. A financial entry still needs the usual
+separate confirmation. Tests simulate speech; real microphone, accuracy and
+language support on target phones require owner verification.
+
 ## Spending questions
 
 In the demo (synthetic UAH) or with a wallet selected, ask "Скільки я витратила сьогодні?" then

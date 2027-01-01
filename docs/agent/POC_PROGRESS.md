@@ -198,6 +198,13 @@ checks, then explicit same-session retry with one transaction and one debit.
 Offline accepted for same-tab reconnect only, not persistent offline capture.
 7/10 (70%), +10 percentage points. First-user testing: Not Ready.
 
+FIN-9041 (2027-01-01): [PR376](https://github.com/Marachert/FinancialAssistant.Host/pull/376) verified merged.
+[Linux CI](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/53060224826/job/164303158171)
+verified spending questions, contextual period changes and chart labels against
+wallet totals, currency isolation, sparse history and stale-date handling.
+Voice and photo draft review remain open. 7/10 (70%), +0 percentage points.
+First-user testing: Not Ready.
+
 ## Linux and mobile web acceptance
 
 **7/10 verified scenarios (70%). First-user testing: Not Ready.** This measures
