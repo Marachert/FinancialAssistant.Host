@@ -6,6 +6,22 @@ import { transform } from 'esbuild';
 import { webcrypto } from 'node:crypto';
 import { bankIntent, decimalInput, entryIntent, expenseIntent, loanIntent, spendingQuestion, transferIntent, walletIntent } from './src/intent.js';
 
+import { receiptTotal } from './src/receipt-total.js';
+
+test('receipt drafts require a single labelled positive total and explicit currency', () => {
+  assert.deepEqual(receiptTotal('Товар 55,00\nДо сплати: 45,50 грн.\nРешта 4,50 грн'),
+    { amount: '45.50', currency: 'UAH' });
+  assert.deepEqual(receiptTotal('SUBTOTAL 10.00 USD\nTOTAL 9.00 USD'),
+    { amount: '9.00', currency: 'USD' });
+  assert.deepEqual(entryIntent('Витрата Чек 45.50 UAH'),
+    { kind: 'expense', name: 'Чек', amount: '45.50', currency: 'UAH' });
+  for (const text of ['TOTAL 12.30', 'СУМА 0,00 ₴', 'SUBTOTAL 95.00 EUR', 'TOTAL -1.00 USD',
+    'TOTAL 9.00 CAD', 'TOTAL 9.00 EUR\nTOTAL 8.00 EUR', 'СУМА 9,00 грн\nРАЗОМ 9,00 грн',
+    'TOTAL 1,000 USD', 'TOTAL 49.00 USD card', 'TOTAL 99.0O UAH']) {
+    assert.equal(receiptTotal(text), null);
+  }
+});
+
 test('spending questions are read-only and short follow-ups require context', () => {
   for (const text of ['Скільки я витратила сьогодні?', 'Скільки витрачено за сьогодні?', 'Витрати сьогодні',
     'How much did I spend today?', 'How much have we spent today?', 'My spending today']) {

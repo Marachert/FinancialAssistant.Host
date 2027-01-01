@@ -239,11 +239,14 @@ Never infer completion from the order or an old Windows checkpoint.
     head b05e813d9deb0bbc2ea9faadc64fbccbcae16a04. Five green, 2250/2250,
     clear review on b48149c, final rollover delta inspected, no threads.
     Bilingual spending questions, chart and per-currency follow-ups verified.
-  - FIN-9042 (In Progress, codex/fin-9042-local-voice-draft): on-device
-    dictation into editable text, only for signed-in capture. Require explicit
-    submission and review, cancellation, no cloud fallback and no paid API.
-    Test with synthetic browser speech; actual hardware remains owner testing.
-  - Next: local photo draft review, no paid providers.
+  - FIN-9042 (Verified Merged, [PR377](https://github.com/Marachert/FinancialAssistant.Host/pull/377)):
+    2027-01-01T00:54:48Z 99c7bbe16980646e302316aea7f7bd5c1e1994a4,
+    head 6d4b75cb19197d88edcb27000936fc924802b146. Five green, 2250/2250.
+    Review clear on 007560e, capture-only delta inspected with fault injection.
+    Synthetic speech tested in browser. Device support remains owner testing.
+  - FIN-9043 (In Progress, codex/fin-9043-receipt-draft): extract a total from
+    a photo locally, review or correct a draft before explicit confirmation.
+    No image upload, paid provider or automatic posting. Test synthetic receipts.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing

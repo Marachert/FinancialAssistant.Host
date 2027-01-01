@@ -1,4 +1,5 @@
-import { cp, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import { build, context } from 'esbuild';
 import { PNG } from 'pngjs';
 
@@ -29,6 +30,14 @@ function icon(size) {
 }
 
 await cp('public', 'dist', { recursive: true });
+await mkdir('dist/ocr', { recursive: true });
+await cp('node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js', 'dist/ocr/core.js');
+await cp('node_modules/tesseract.js-core/LICENSE', 'dist/ocr/LICENSE.txt');
+for (const lang of ['ukr', 'eng']) {
+  const source = 'node_modules/@tesseract.js-data/' + lang + '/4.0.0_best_int/' + lang + '.traineddata.gz';
+  await writeFile('dist/ocr/' + lang + '.traineddata', gunzipSync(await readFile(source)));
+}
+await build({ entryPoints: ['src/ocr-worker.js'], bundle: true, minify: true, outfile: 'dist/ocr/worker.js' });
 for (const size of [180, 192, 512]) await writeFile(`dist/icon-${size}.png`, icon(size));
 const options = {
   entryPoints: ['src/app.tsx'], bundle: true, minify: true, outfile: 'dist/app.js',
