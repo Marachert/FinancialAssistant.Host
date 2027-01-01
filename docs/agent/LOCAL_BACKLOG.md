@@ -250,12 +250,18 @@ Never infer completion from the order or an old Windows checkpoint.
     clear review and no threads. Linux verified real OCR on a generated
     receipt, corrected preview and cancellation alongside speech and charts.
 - PWA (In Progress): install and reopen on both target phones.
-  - FIN-9044 (In Progress, codex/fin-9044-phone-receipt-return): retain the
-    native picker during the switch to the gallery. Start OCR only in the
-    verified original session. Test background return, mismatch and discard.
+  - FIN-9044 (Verified Merged, [PR379](https://github.com/Marachert/FinancialAssistant.Host/pull/379)):
+    2027-01-01T02:21:57Z 0f9a3f845a9d1d72117cb5796ed2ed358efad792,
+    head 39a3771b848c21a039cb0da3d03f76d0b51a321c. Five green after format
+    retry, 2250/2250, clear review and no threads. Browser checked the gallery
+    handoff, a single scan after revalidation, mismatch and typing override.
   - Device installation and physical camera testing remain owner acceptance.
-- Recovery (Pending): prepare and verify isolated Linux backup and restore
+- Recovery (In Progress): prepare and verify isolated Linux backup and restore
   before repeating the journey on the owner's test deployment.
+  - FIN-9045 (In Progress, codex/fin-9045-linux-restore-drill): exercise a
+    cold backup after restart, refuse a populated destination and verify
+    identity, wallet and transaction replay on a different disposable volume.
+    Deployment keys, protected off-host copies and owner acceptance remain open.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing
