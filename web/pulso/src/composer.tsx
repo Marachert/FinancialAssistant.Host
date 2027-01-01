@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useContext, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowUp, ChartNoAxesColumn, ExternalLink, Landmark, Mic, RefreshCw, Square, Unlink, X } from 'lucide-react';
 import { dictate } from './voice';
-import { Receipt } from './receipt';
+import { Picker, Receipt } from './receipt';
 import { Spending, type Period, type Total } from './spending';
 import type { BankAction, BankMapping, BankPreview, Session, WalletBook } from './access';
 import { bankIntent, entryIntent, loanIntent, spendingQuestion, transferIntent, walletIntent } from './intent.js';
@@ -75,6 +75,10 @@ export function Composer({ locale, session, onWallet, wallets, onEntry, total }:
   const [notice, setNotice] = useState<'unknown' | 'disconnected' | 'voiceError' | 'photoError' | null>(null);
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState('');
+  const picker = useContext(Picker);
+  useEffect(() => {
+    if (text && picker?.selected) picker.discard();
+  }, [text, picker]);
   const [listening, setListening] = useState(false);
   const [scanning, setScanning] = useState(false);
   const stopVoice = useRef<(() => void) | null>(null);

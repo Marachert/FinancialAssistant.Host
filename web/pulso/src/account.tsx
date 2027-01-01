@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Eye, EyeOff, LogOut, Play, RefreshCw } from 'lucide-react';
 import { authenticate, type Operation, type Problem, type Session } from './access';
 import { Wallets } from './wallets';
+import { ReceiptPicker } from './receipt';
 
 const labels = {
   uk: {
@@ -122,13 +123,15 @@ export function Account({ locale, openDemo }: { locale: keyof typeof labels; ope
     <small>{t.discard}</small>
     <button onClick={logout}><LogOut />{t.logout}</button>
   </section>;
-  if (session && checking) return <section className="account connected" role="status">{t.pending}</section>;
-  if (session) return <Wallets locale={locale} session={session} logout={logout}
-    onExpired={() => {
-      setSession(null);
-      setOperation('sign-in');
-      setProblem('expired');
-    }} />;
+  if (session) return <ReceiptPicker expires={session.expires}>
+    {checking ? <section className="account connected" role="status">{t.pending}</section>
+      : <Wallets locale={locale} session={session} logout={logout}
+        onExpired={() => {
+          setSession(null);
+          setOperation('sign-in');
+          setProblem('expired');
+        }} />}
+  </ReceiptPicker>;
 
   return <section className="account">
     <img src="./icon-180.png" width="76" height="76" alt="" />

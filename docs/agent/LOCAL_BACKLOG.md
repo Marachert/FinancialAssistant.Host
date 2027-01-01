@@ -233,7 +233,7 @@ Never infer completion from the order or an old Windows checkpoint.
   2026-12-31T23:57:14Z 93cb3ee9bba094cdc12644563ac87d0a8e261449,
   head f206afbfb713ec2cb89a09171b7f0df912f927d1. All five checks green,
   2250/2250 tests, clear review, no threads. Same-tab recovery verified.
-- Assistant (In Progress, after FIN-9040): questions, voice and photo drafts.
+- Assistant (Verified Merged): questions, voice and photo draft review.
   - FIN-9041 (Verified Merged, [PR376](https://github.com/Marachert/FinancialAssistant.Host/pull/376)):
     2027-01-01T00:22:15Z 475c18f2de7096ac3289d35f4817b618bcf0f117,
     head b05e813d9deb0bbc2ea9faadc64fbccbcae16a04. Five green, 2250/2250,
@@ -244,9 +244,18 @@ Never infer completion from the order or an old Windows checkpoint.
     head 6d4b75cb19197d88edcb27000936fc924802b146. Five green, 2250/2250.
     Review clear on 007560e, capture-only delta inspected with fault injection.
     Synthetic speech tested in browser. Device support remains owner testing.
-  - FIN-9043 (In Progress, codex/fin-9043-receipt-draft): extract a total from
-    a photo locally, review or correct a draft before explicit confirmation.
-    No image upload, paid provider or automatic posting. Test synthetic receipts.
+  - FIN-9043 (Verified Merged, [PR378](https://github.com/Marachert/FinancialAssistant.Host/pull/378)):
+    2027-01-01T02:03:39Z bd08cebc97a74c7bc12f5438a9e821af5c4920b2,
+    head 00e5789878b159fb28a9ef1593a53e74c11543c7. Five green, 2250/2250,
+    clear review and no threads. Linux verified real OCR on a generated
+    receipt, corrected preview and cancellation alongside speech and charts.
+- PWA (In Progress): install and reopen on both target phones.
+  - FIN-9044 (In Progress, codex/fin-9044-phone-receipt-return): retain the
+    native picker during the switch to the gallery. Start OCR only in the
+    verified original session. Test background return, mismatch and discard.
+  - Device installation and physical camera testing remain owner acceptance.
+- Recovery (Pending): prepare and verify isolated Linux backup and restore
+  before repeating the journey on the owner's test deployment.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing

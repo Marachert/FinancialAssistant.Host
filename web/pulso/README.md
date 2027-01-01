@@ -65,8 +65,12 @@ With an empty signed-in wallet composer, select the camera and choose a JPEG
 or PNG up to 10 MiB. The browser runs Tesseract.js Core with Ukrainian and
 English models from the same HTTPS origin. The isolated worker alone needs
 WebAssembly. Loading the app does not download the models. No external OCR,
-image upload, receipt storage or automatic confirmation. Leaving the page,
-cancelling or a 30-second timeout ends the worker.
+image upload, persistent receipt storage or automatic confirmation. The phone
+gallery can background Pulso: the picker stays mounted while wallets are hidden.
+A returned file waits in memory for at most 30 seconds for the same verified
+session and loaded wallets. Signing out, a failed identity check or typing
+discards it. A running scan stops on page hide, cancellation or its own
+30-second timeout. This does not recover a closed or reloaded tab.
 
 Only a single labelled positive total with two decimal places and a supported
 currency can prefill the composer. Review the text, edit it if needed, then
