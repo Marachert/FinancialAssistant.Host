@@ -4,7 +4,28 @@ import test from 'node:test';
 import { PNG } from 'pngjs';
 import { transform } from 'esbuild';
 import { webcrypto } from 'node:crypto';
-import { bankIntent, decimalInput, entryIntent, expenseIntent, loanIntent, transferIntent, walletIntent } from './src/intent.js';
+import { bankIntent, decimalInput, entryIntent, expenseIntent, loanIntent, spendingQuestion, transferIntent, walletIntent } from './src/intent.js';
+
+test('spending questions are read-only and short follow-ups require context', () => {
+  for (const text of ['Скільки я витратила сьогодні?', 'Скільки витрачено за сьогодні?', 'Витрати сьогодні',
+    'How much did I spend today?', 'How much have we spent today?', 'My spending today']) {
+    assert.equal(spendingQuestion(text), 'today');
+    assert.equal(entryIntent(text), null);
+  }
+  for (const text of ['Скільки я витратив за тиждень?', 'Витрати за останні 7 днів',
+    'How much have I spent in the last seven days?', 'Spending over the previous 7 full days']) {
+    assert.equal(spendingQuestion(text), 'week');
+  }
+  for (const text of ['А за тиждень?', 'And the last 7 days?', 'What about the previous seven days?']) {
+    assert.equal(spendingQuestion(text), null);
+    assert.equal(spendingQuestion(text, true), 'week');
+  }
+  assert.equal(spendingQuestion('А сьогодні?', true), 'today');
+  for (const text of ['Витрати 30', 'Кава 85', 'Кава сьогодні', 'How much did I spend today in USD?',
+    'How much did I spend yesterday?', 'monobank', 'Income 200', 'Transfer 10', 'today 20']) {
+    assert.equal(spendingQuestion(text, true), null);
+  }
+});
 
 test('expense previews accept only bounded positive purchases and never infer exchange rates', () => {
   assert.deepEqual(expenseIntent('Кава 85,50 грн'), { name: 'Кава', amount: '85.50', currency: 'UAH' });

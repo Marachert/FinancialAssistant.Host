@@ -297,6 +297,7 @@ export function Wallets({ locale, session, logout, onExpired }: {
       ? <Transfer {...review} draft={entry} />
       : <Entry {...review} draft={entry} />)}
     <Composer locale={locale} session={session} wallets={ready ? book?.items : undefined}
+      total={ready && !pending ? book?.totals.find(item => item.currency === currency) : undefined}
       onWallet={ready ? open : undefined} onEntry={ready && book?.items.length && !pending
         ? draft => { setSaved(null); setEntry(draft); } : undefined} />
   </>;

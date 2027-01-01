@@ -49,10 +49,49 @@ async function run() {
     if (!await reminder.getByRole('checkbox').isChecked()) throw new Error('Reminder not enabled');
     await reminder.getByRole('button', { name: 'Приховати до завтра' }).waitFor();
     await reminder.getByRole('button', { name: 'Закрити' }).click();
+    await verifySpending(page, week, average);
     await verifyReconnect(page, origin);
   } finally {
     await browser.close();
   }
+}
+
+async function verifySpending(page, week, average) {
+  const input = page.locator('.composer input');
+  const chart = page.locator('.spending');
+  const rows = chart.locator('.spending-row strong');
+  let requests = 0;
+  const count = () => { requests++; };
+  page.on('request', count);
+  await input.fill('Скільки я витратила сьогодні?');
+  await input.press('Enter');
+  await rows.first().filter({ hasText: /^0,00 UAH$/ }).waitFor();
+  await rows.last().filter({ hasText: average + ' UAH' }).waitFor();
+  await input.fill('А за тиждень?');
+  await input.press('Enter');
+  await rows.first().filter({ hasText: week + ' UAH' }).waitFor();
+  await rows.last().filter({ hasText: '100,00 UAH' }).waitFor();
+  const widths = await chart.locator('[aria-hidden=true] > div').evaluateAll(bars =>
+    bars.map(bar => bar.getBoundingClientRect().width));
+  if (widths.length !== 2 || !(widths[0] > widths[1] && widths[1] > 0)) throw new Error('Chart scale');
+  await chart.getByRole('button', { name: 'Закрити' }).click();
+  await page.getByRole('button', { name: 'Графік витрат' }).click();
+  await rows.last().filter({ hasText: average + ' UAH' }).waitFor();
+  const currencies = page.locator('.wallets > .switch');
+  await currencies.getByRole('button', { name: 'USD' }).click();
+  await chart.waitFor({ state: 'detached' });
+  await input.fill('А за тиждень?');
+  await input.press('Enter');
+  await page.locator('.bank > p').filter({ hasText: 'Команду не розпізнано.' }).waitFor();
+  await page.getByRole('button', { name: 'Графік витрат' }).click();
+  await chart.getByText('Замало даних для середнього.').waitFor();
+  await chart.getByRole('button', { name: 'Попередні 7 днів' }).click();
+  await rows.filter({ hasText: /^0,00 USD$/ }).waitFor();
+  if (await rows.count() !== 1) throw new Error('Cross-currency target');
+  await currencies.getByRole('button', { name: 'UAH' }).click();
+  await chart.waitFor({ state: 'detached' });
+  page.off('request', count);
+  if (requests) throw new Error('Unexpected network access during spending questions');
 }
 
 // Commit once, lose the receipt, then restore the page while Identity is unreachable.

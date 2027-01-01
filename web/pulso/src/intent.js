@@ -5,6 +5,16 @@ export function bankIntent(value) {
     ? 'monobank' : null;
 }
 
+/** @returns {'today'|'week'|null} */
+export function spendingQuestion(value, followUp = false) {
+  const text = value.trim().toLowerCase().replace(/\s+/gu, ' ').replace(/\s*\?$/, '');
+  const question = /^(?:скільки (?:я |ми )?(?:витратив|витратила|витратили|витрачено)|(?:мої )?витрати|how much (?:did (?:i|we) spend|have (?:i|we) spent)|(?:my )?spending) (.+)$/u.exec(text);
+  const period = question?.[1] ?? (followUp ? text.replace(/^(?:а|and|what about|how about) /u, '') : '');
+  if (/^(?:сьогодні|за сьогодні|today)$/u.test(period)) return 'today';
+  if (/^(?:за тиждень|за (?:попередні |останні )?7 днів|(?:over |for |in )?(?:the )?(?:last|previous) (?:7|seven) (?:full )?days)$/u.test(period)) return 'week';
+  return null;
+}
+
 export function decimalInput(value, signed = false) {
   const amount = value.trim().replace(',', '.').replace('−', '-');
   return /^-?\d{1,12}(?:\.\d{1,2})?$/.test(amount) && (signed || !amount.startsWith('-')) ? amount : null;

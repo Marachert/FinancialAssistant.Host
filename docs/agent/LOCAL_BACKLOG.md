@@ -229,11 +229,16 @@ Never infer completion from the order or an old Windows checkpoint.
   head 95ac7dfaf0d90237fd39667ac24084dbb1dd6e40. Five green checks, 2250/2250 tests.
   Automated review clear on 91e55aa; inspected final CI and fixture delta,
   no open findings. Live guidance, transfer retry and restart confirmed.
-- FIN-9040 (In Progress, codex/fin-9040-reconnect-entry, after FIN-9039):
-  Recover an uncertain confirmation after backgrounding and a connection
-  failure. Require same-session verification and explicit retry. No durable
-  browser storage. Verify one receipt, one debit and hidden private data.
-- Next: assess reconnect evidence, then assistant capture.
+- FIN-9040 (Verified Merged, [PR375](https://github.com/Marachert/FinancialAssistant.Host/pull/375)):
+  2026-12-31T23:57:14Z 93cb3ee9bba094cdc12644563ac87d0a8e261449,
+  head f206afbfb713ec2cb89a09171b7f0df912f927d1. All five checks green,
+  2250/2250 tests, clear review, no threads. Same-tab recovery verified.
+- Assistant (In Progress, after FIN-9040): questions, voice and photo drafts.
+  - FIN-9041 (In Progress, codex/fin-9041-spending-questions): bilingual
+    spending questions and follow-ups in the composer. Verify an accessible
+    chart against the selected currency's server totals, with no mutation.
+  - Next: review voice and photo capture separately, with local processing
+    only, explicit confirmation, and text fallback. No paid providers.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing

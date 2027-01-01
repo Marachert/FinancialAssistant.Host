@@ -63,6 +63,12 @@ function App() {
   </main>;
 }
 
+const sampleSpending = {
+  currency: 'UAH', plan: { target: '15000.00' },
+  daily: { state: 'ready', asOf: new Date().toISOString().slice(0, 10), coversWeek: true,
+    week: '14000.00', spentToday: '760.00', average: '2000.00' }
+} as const;
+
 function Demo({ locale }: { locale: keyof typeof copy }) {
   const [mode, setMode] = useState(0);
   const [panel, setPanel] = useState<Panel>('alerts');
@@ -90,7 +96,7 @@ function Demo({ locale }: { locale: keyof typeof copy }) {
       <button onClick={() => show('score')}><span>{t.score}</span><b>782 <small>/ 1000</small></b></button>
     </div>
     <button className="tip" onClick={() => show('alerts')}><Sparkles />{t.tip}</button>
-    <Composer locale={locale} />
+    <Composer locale={locale} total={sampleSpending} />
     <dialog ref={dialog} aria-labelledby="heading">
       <header><h2 id="heading">{t[panel]}</h2><button aria-label={t.close} onClick={() => dialog.current?.close()}><X /></button></header>
       <p>{panel === 'alerts' ? t.tip : t.details[panel]}</p>
