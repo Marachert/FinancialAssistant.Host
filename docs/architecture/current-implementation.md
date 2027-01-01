@@ -9,9 +9,11 @@ runtime identities, tenant isolation, migrations, health checks and restore proo
 **Not publicly deployable yet.** The [private Linux account stack](../../infra/pulso/README.md)
 serves Pulso and the authentication gateway on one loopback HTTPS origin.
 Identity uses PostgreSQL, not the historical in-memory Compose example.
-The PWA verifies the current session and keeps its demo separate. Financial
-services, secure persistent return, public TLS and backup recovery remain
-unverified. Do not publish the test stack or reuse the disposable test keys.
+The PWA verifies the current session and keeps its demo separate. The private
+fixture exercises wallets, purchases and income. Its [cold restore drill](../../infra/pulso/README.md)
+uses disposable storage and the same keys. Secure persistent return, public
+TLS and recovery on the owner's deployment remain unverified. Do not publish
+the test stack or reuse the disposable test keys.
 Qualify a supported .NET runtime before exposing the service. The monitoring
 web project is not the consumer PWA.
 

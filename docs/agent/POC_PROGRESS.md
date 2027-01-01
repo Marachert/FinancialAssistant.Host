@@ -219,6 +219,12 @@ synthetic speech correction and explicit confirmation. This covers browser
 draft review, not real microphone accuracy, phone installation or recovery.
 8/10 (80%), +10 percentage points. First-user testing: Not Ready.
 
+FIN-9044 (2027-01-01): [PR379](https://github.com/Marachert/FinancialAssistant.Host/pull/379) verified merged.
+[Linux CI](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/53073829060/job/164347326351)
+verified the gallery handoff in a browser, including a changed session and
+late selection after typing. Physical phone installation and relaunch still
+pending: 8/10 (80%), +0 percentage points. First-user testing: Not Ready.
+
 ## Linux and mobile web acceptance
 
 **8/10 verified scenarios (80%). First-user testing: Not Ready.** This measures

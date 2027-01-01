@@ -6,6 +6,8 @@ $ErrorActionPreference = 'Stop'
 if (-not $IsLinux) { throw 'Run the isolated Pulso account check on Linux.' }
 Get-Command docker, curl, node, google-chrome -CommandType Application -ErrorAction Stop | Out-Null
 $compose = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../infra/pulso/compose.yaml')).Path
+$restoreCheck = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../infra/pulso/restore-check.yaml')).Path
+$stackFiles = @('--file', $compose)
 $project = 'pulso' + [guid]::NewGuid().ToString('N')
 $previous = $env:PULSO_KEYS
 $keys = [IO.Directory]::CreateTempSubdirectory('pulso-').FullName
@@ -19,8 +21,16 @@ $curlOptions = @('-q','--ipv4','--noproxy','localhost','--globoff','--silent','-
 $started = $false
 
 function Invoke-Stack {
-    & docker compose --project-name $project --file $compose @args
+    & docker compose --project-name $project @stackFiles @args
     if ($LASTEXITCODE -ne 0) { throw 'Pulso Compose operation failed.' }
+}
+
+function Assert-DatabaseVolume([string]$Name) {
+    $container = Invoke-Stack ps -q database
+    if ($container -cnotmatch '^[a-f0-9]{12,64}$') { throw 'Expected a running database.' }
+    $mount = '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Name}}{{end}}{{end}}'
+    $actual = & docker inspect --type container --format $mount $container
+    if ($LASTEXITCODE -ne 0 -or $actual -cne "${project}_$Name") { throw 'Unexpected database volume.' }
 }
 
 function Stop-Capture([string]$Message) {
@@ -156,6 +166,15 @@ function Get-Response([string]$Origin, [string]$Path, [int]$Expected, [string]$B
     }
 }
 
+function Get-WalletSnapshot([string]$BaseUrl, [string]$Bearer) {
+    $origin = $BaseUrl -replace '/auth/v1$', ''
+    $book = Get-Response $origin '/wallets/v1' 200 '' $Bearer | ConvertFrom-Json
+    if (!$book.defaultWalletId -or $book.items.Length -ne 3) { throw 'Unexpected wallet fixture.' }
+    # Compare persisted values only; time-dependent recommendations may cross midnight.
+    return [ordered]@{ primary = $book.defaultWalletId; wallets = @($book.items | Sort-Object id) } |
+        ConvertTo-Json -Depth 5 -Compress
+}
+
 function Invoke-Account([string]$Path, [int]$Expected, [string]$Body, [string]$Bearer) {
     $response = Get-Response $base "/$Path" $Expected $Body $Bearer
     if ($Expected -lt 300) {
@@ -175,6 +194,7 @@ try {
         [IO.File]::SetUnixFileMode($file, [IO.UnixFileMode]'UserRead,GroupRead,OtherRead')
     }
     Invoke-Stack config --quiet
+    Invoke-Stack --file $restoreCheck --profile verification config --quiet
     Invoke-Stack build identity gateway edge wallet-migrate wallets purchases incomes
     $started = $true
     $base = Start-Accounts
@@ -309,6 +329,24 @@ try {
         throw 'Account/session continuity check failed.'
     }
     Write-Host 'Pulso: anonymous denial, registration, container recreation, session and new sign-in verified.'
+
+    # Keep the original cold volume intact. Replay the remaining journey on its restored copy.
+    Assert-DatabaseVolume 'data'
+    $beforeBackup = Get-WalletSnapshot $base $again.accessToken
+    Invoke-Stack down
+    $stackFiles += @('--file', $restoreCheck)
+    Invoke-Stack run --rm --no-deps -T snapshot
+    Invoke-Stack run --rm --no-deps -T recover
+    & docker compose --project-name $project @stackFiles run --rm --no-deps -T recover
+    if ($LASTEXITCODE -ne 42) { throw 'Expected restore to reject a populated destination.' }
+    $base = Start-Accounts
+    Assert-DatabaseVolume 'recovered'
+    $restored = Invoke-Account 'me' 200 '' $again.accessToken
+    if ($restored.userId -cne $current.userId -or $restored.sessionId -cne $again.user.sessionId) {
+        throw 'Restored account or session changed.'
+    }
+    if ((Get-WalletSnapshot $base $again.accessToken) -cne $beforeBackup) { throw 'Restored wallets changed.' }
+    Write-Host 'Pulso: cold backup, nonempty restore refusal, separate volume, session and wallets verified.'
 
     $origin = $base -replace '/auth/v1$', ''
     $original = Get-Response $origin $loans 200 $borrow $again.accessToken | ConvertFrom-Json
@@ -507,7 +545,7 @@ try {
 }
 finally {
     try {
-        if ($started) { Invoke-Stack down --volumes }
+        if ($started) { Invoke-Stack --profile verification down --volumes }
     }
     finally {
         $env:PULSO_KEYS = $previous

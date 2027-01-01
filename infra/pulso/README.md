@@ -11,8 +11,22 @@ pwsh -NoProfile -NonInteractive -File tools/scripts/test-pulso-accounts.ps1
 The test uses a unique Compose project, temporary random secrets, isolated
 PostgreSQL volume and ephemeral loopback HTTPS port. It checks anonymous
 denial, registration, complete container recreation, the original session and
-new sign-in. It removes the test volume and temporary keys on exit. Never use
+new sign-in. It removes the test volumes and temporary keys on exit. Never use
 this test for actual accounts. Run only on an approved no-cost host.
+
+After the ordinary restart, the script stops the stack and uses the
+[test-only override](restore-check.yaml) for a [cold PostgreSQL backup](https://www.postgresql.org/docs/17/backup-file.html).
+The source is read-only. Two networkless jobs archive the stopped cluster,
+check the archive checksum and restore into a different, empty volume. The
+second restore must refuse to overwrite it. The script verifies the actual
+database mount, session, default wallet and wallet contents. The subsequent
+loan, transfer, expense and income retries run against the restored cluster.
+
+Only restore the archive created in this disposable run. Its checksum detects
+accidental damage, not malicious replacement. The drill reuses the same image
+and temporary keys. It does not back up keys, encrypt or export the archive,
+test host loss or qualify recovery on the owner's deployment. Never apply the
+override to an existing deployment or remove an existing volume to retry it.
 
 The final Playwright check opens the built PWA at mobile width. Its Node
 transport forwards same-origin requests to the real loopback edge with the

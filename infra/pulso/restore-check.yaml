@@ -1,0 +1,51 @@
+# Disposable test-pulso-accounts.ps1 project only. Never apply to a running stack.
+x-copy: &copy
+  image: postgres:17-bookworm
+  pull_policy: never
+  profiles: [verification]
+  user: postgres
+  network_mode: none
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  entrypoint: ["/bin/sh", "-ec"]
+  working_dir: /var/lib/postgresql/data
+
+services:
+  database:
+    volumes:
+      - recovered:/var/lib/postgresql/data
+
+  snapshot:
+    <<: *copy
+    volumes:
+      - data:/source:ro
+      - archive:/var/lib/postgresql/data
+    command:
+      - |
+        umask 077
+        entries=$$(ls -A)
+        test -z "$$entries"
+        test "$$(cat /source/PG_VERSION)" = 17
+        test ! -e /source/postmaster.pid
+        state=$$(LC_ALL=C pg_controldata /source)
+        printf '%s\n' "$$state" | grep -Eq '^Database cluster state:[[:space:]]+shut down$$'
+        tar -cf cluster.tar -C /source .
+        sha256sum cluster.tar > cluster.sha256
+
+  recover:
+    <<: *copy
+    volumes:
+      - archive:/backup:ro
+      - recovered:/var/lib/postgresql/data
+    command:
+      - |
+        entries=$$(ls -A)
+        if test -n "$$entries"; then exit 42; fi
+        (cd /backup && sha256sum --check --status cluster.sha256)
+        tar -xpf /backup/cluster.tar
+        test "$$(cat PG_VERSION)" = 17
+
+volumes:
+  archive:
+  recovered:
