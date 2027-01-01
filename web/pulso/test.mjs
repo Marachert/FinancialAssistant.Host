@@ -27,6 +27,64 @@ test('spending questions are read-only and short follow-ups require context', ()
   }
 });
 
+test('voice drafts require installed local support, never install or start a remote recognizer', async () => {
+  const source = await readFile(new URL('./src/voice.ts', import.meta.url), 'utf8');
+  const { code } = await transform(source, { loader: 'ts', format: 'esm' });
+  const { dictate } = await import('data:text/javascript,' + encodeURIComponent(code));
+  const tick = () => new Promise(resolve => setImmediate(resolve));
+  let availability = 'downloadable', instance, starts = 0, aborts = 0, options;
+  class Recognition {
+    static available(value) { options = value; return availability; }
+    get processLocally() { return this.local; }
+    set processLocally(value) { this.local = value; }
+    start() { instance = this; starts++; }
+    abort() { aborts++; this.onend(); }
+  }
+  const host = { isSecureContext: true, SpeechRecognition: Recognition };
+  const drafts = [];
+  const finish = value => drafts.push(value);
+  for (const api of [{}, { ...host, isSecureContext: false }, host]) {
+    dictate(api, 'uk', finish);
+    await tick();
+  }
+  assert.deepEqual(drafts, [null, null, null]);
+  assert.deepEqual(options, { langs: ['uk-UA'], processLocally: true });
+  assert.equal(starts, 0);
+  let ready;
+  availability = new Promise(resolve => { ready = resolve; });
+  const stop = dictate(host, 'uk', finish);
+  await tick();
+  stop();
+  ready('available');
+  await tick();
+  assert.equal(starts, 0);
+  availability = 'available';
+  const result = (transcript, isFinal = true) => instance.onresult({ results: [{ isFinal, 0: { transcript } }] });
+  const cancel = dictate(host, 'en', finish);
+  await tick();
+  assert.equal(instance.lang, 'en-US');
+  assert.equal(instance.processLocally, true);
+  cancel();
+  result('Coffee 12');
+  assert.equal(drafts.length, 3);
+  dictate(host, 'uk', finish);
+  await tick();
+  result('Кава 8', false);
+  result(' Кава 85 грн ');
+  result('Кава 850 грн');
+  assert.deepEqual(drafts.slice(3), ['Кава 85 грн']);
+  assert.equal(aborts, 2);
+  dictate(host, 'uk', finish);
+  await tick();
+  result('а'.repeat(101));
+  assert.equal(drafts.at(-1), null);
+  dictate(host, 'uk', finish);
+  await tick();
+  instance.onerror();
+  assert.equal(drafts.length, 6);
+  assert.equal(drafts.at(-1), null);
+});
+
 test('expense previews accept only bounded positive purchases and never infer exchange rates', () => {
   assert.deepEqual(expenseIntent('Кава 85,50 грн'), { name: 'Кава', amount: '85.50', currency: 'UAH' });
   assert.deepEqual(expenseIntent('Expense Train 12 EUR'), { name: 'Train', amount: '12', currency: 'EUR' });

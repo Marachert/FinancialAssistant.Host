@@ -234,11 +234,16 @@ Never infer completion from the order or an old Windows checkpoint.
   head f206afbfb713ec2cb89a09171b7f0df912f927d1. All five checks green,
   2250/2250 tests, clear review, no threads. Same-tab recovery verified.
 - Assistant (In Progress, after FIN-9040): questions, voice and photo drafts.
-  - FIN-9041 (In Progress, codex/fin-9041-spending-questions): bilingual
-    spending questions and follow-ups in the composer. Verify an accessible
-    chart against the selected currency's server totals, with no mutation.
-  - Next: review voice and photo capture separately, with local processing
-    only, explicit confirmation, and text fallback. No paid providers.
+  - FIN-9041 (Verified Merged, [PR376](https://github.com/Marachert/FinancialAssistant.Host/pull/376)):
+    2027-01-01T00:22:15Z 475c18f2de7096ac3289d35f4817b618bcf0f117,
+    head b05e813d9deb0bbc2ea9faadc64fbccbcae16a04. Five green, 2250/2250,
+    clear review on b48149c, final rollover delta inspected, no threads.
+    Bilingual spending questions, chart and per-currency follow-ups verified.
+  - FIN-9042 (In Progress, codex/fin-9042-local-voice-draft): on-device
+    dictation into editable text, only for signed-in capture. Require explicit
+    submission and review, cancellation, no cloud fallback and no paid API.
+    Test with synthetic browser speech; actual hardware remains owner testing.
+  - Next: local photo draft review, no paid providers.
 - Before multi-user exposure, qualify session throughput: private loopback
   calls currently share the Identity per-address rate window. Preserve abuse controls.
 - Then follow the remaining user scenarios in POC_PROGRESS.md. First-user testing

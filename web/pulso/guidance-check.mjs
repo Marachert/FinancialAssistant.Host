@@ -50,6 +50,7 @@ async function run() {
     await reminder.getByRole('button', { name: 'Приховати до завтра' }).waitFor();
     await reminder.getByRole('button', { name: 'Закрити' }).click();
     await verifySpending(page, week, average);
+    await verifyVoiceDraft(page);
     await verifyReconnect(page, origin);
 
     // A repeated question must not reuse yesterday's answer even if the period stays the same.
@@ -105,6 +106,53 @@ async function verifySpending(page, week, average) {
   await chart.waitFor({ state: 'detached' });
   page.off('request', count);
   if (requests) throw new Error('Unexpected network access during spending questions');
+}
+
+// Fake only speech. Never request the host microphone in CI.
+async function verifyVoiceDraft(page) {
+  await page.evaluate(() => {
+    class LocalSpeech {
+      static available({ processLocally, langs }) {
+        return processLocally && langs[0] === 'uk-UA' ? 'available' : 'unavailable';
+      }
+      get processLocally() { return this.local; }
+      set processLocally(value) { this.local = value; }
+      start() {
+        if (!this.local || this.lang !== 'uk-UA') throw new Error('Local mode required');
+        window.finishVoice = () => this.onresult({
+          results: [{ isFinal: true, 0: { transcript: 'Кава 2 грн' } }]
+        });
+      }
+      abort() { this.onend(); }
+    }
+    Object.defineProperty(window, 'SpeechRecognition', { value: LocalSpeech });
+  });
+  const input = page.locator('.composer input');
+  const mic = page.getByRole('button', { name: 'Диктувати на пристрої' });
+  let requests = 0;
+  const count = () => { requests++; };
+  page.on('request', count);
+  await mic.click();
+  await page.getByRole('button', { name: 'Скасувати диктування' }).click();
+  await page.evaluate(() => window.finishVoice());
+  if (await input.inputValue()) throw new Error('Cancelled dictation');
+  await mic.click();
+  await page.locator('.wallets header button').first().focus();
+  await page.evaluate(() => window.finishVoice());
+  if (await input.inputValue()) throw new Error('Dictation continued outside composer');
+  await mic.click();
+  await input.fill('Кава');
+  await page.evaluate(() => window.finishVoice());
+  if (await input.inputValue() !== 'Кава') throw new Error('Overwrote typing');
+  await input.fill('');
+  await mic.click();
+  await page.evaluate(() => window.finishVoice());
+  await page.getByRole('button', { name: 'Надіслати' }).waitFor();
+  page.off('request', count);
+  if (requests || await input.inputValue() !== 'Кава 2 грн' || await page.locator('dialog[open]').count()) {
+    throw new Error('Expected editable local transcript only');
+  }
+  // The next step corrects the spoken amount to 1 before opening financial review.
 }
 
 // Commit once, lose the receipt, then restore the page while Identity is unreachable.
