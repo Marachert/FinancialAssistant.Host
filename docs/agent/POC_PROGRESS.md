@@ -205,6 +205,12 @@ wallet totals, currency isolation, sparse history and stale-date handling.
 Voice and photo draft review remain open. 7/10 (70%), +0 percentage points.
 First-user testing: Not Ready.
 
+FIN-9042 (2027-01-01): [PR377](https://github.com/Marachert/FinancialAssistant.Host/pull/377) verified merged.
+[Linux CI](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/53063998883/job/164315516021)
+verified synthetic voice cancellation, editable text and explicit confirmation.
+No physical microphone or device language acceptance. Photo review still open.
+7/10 (70%), +0 percentage points. First-user testing: Not Ready.
+
 ## Linux and mobile web acceptance
 
 **7/10 verified scenarios (70%). First-user testing: Not Ready.** This measures

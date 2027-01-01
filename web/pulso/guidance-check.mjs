@@ -50,6 +50,7 @@ async function run() {
     await reminder.getByRole('button', { name: 'Приховати до завтра' }).waitFor();
     await reminder.getByRole('button', { name: 'Закрити' }).click();
     await verifySpending(page, week, average);
+    await verifyPhotoDraft(page);
     await verifyVoiceDraft(page);
     await verifyReconnect(page, origin);
 
@@ -106,6 +107,43 @@ async function verifySpending(page, week, average) {
   await chart.waitFor({ state: 'detached' });
   page.off('request', count);
   if (requests) throw new Error('Unexpected network access during spending questions');
+}
+
+// A generated receipt exercises the bundled engine, not a mock OCR response.
+async function verifyPhotoDraft(page) {
+  const sample = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 800;
+    canvas.height = 320;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, 800, 320);
+    ctx.fillStyle = 'black';
+    ctx.font = '48px sans-serif';
+    ctx.fillText('SUBTOTAL  5.00 UAH', 50, 80);
+    ctx.fillText('DISCOUNT  3.00 UAH', 50, 160);
+    ctx.fillText('TOTAL  2.00 UAH', 50, 240);
+    return canvas.toDataURL().split(',')[1];
+  });
+  const input = page.locator('.composer input');
+  const unexpected = request => request.method() !== 'GET' || !new URL(request.url()).pathname.startsWith('/ocr/');
+  let leaked = false;
+  const inspect = request => { if (unexpected(request)) leaked = true; };
+  page.on('request', inspect);
+  const picker = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Фото чека' }).click();
+  await (await picker).setFiles({ name: 'sample.png', mimeType: 'image/png', buffer: Buffer.from(sample, 'base64') });
+  await page.waitForFunction(() => document.querySelector('.composer input').value !== '', null, { timeout: 26000 });
+  page.off('request', inspect);
+  if (leaked || await input.inputValue() !== 'Витрата Чек 2.00 UAH' || await page.locator('dialog[open]').count()) {
+    throw new Error('Expected a local editable receipt total');
+  }
+  await input.fill('Витрата Чек 1.00 UAH');
+  await input.press('Enter');
+  const review = page.locator('dialog.purchase');
+  await review.locator('[role=status] strong').filter({ hasText: '-11,26 UAH' }).waitFor();
+  await review.locator('header button').click();
+  await review.waitFor({ state: 'detached' });
 }
 
 // Fake only speech. Never request the host microphone in CI.

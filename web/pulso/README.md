@@ -59,6 +59,21 @@ Open the dated daily reference below the rings to inspect the server's
 distinct from zero. The UTC snapshot is not a forecast of future bills or
 income. After a goal change the wallet overview refreshes on close.
 
+## Receipt photos
+
+With an empty signed-in wallet composer, select the camera and choose a JPEG
+or PNG up to 10 MiB. The browser runs Tesseract.js Core with Ukrainian and
+English models from the same HTTPS origin. The isolated worker alone needs
+WebAssembly. Loading the app does not download the models. No external OCR,
+image upload, receipt storage or automatic confirmation. Leaving the page,
+cancelling or a 30-second timeout ends the worker.
+
+Only a single labelled positive total with two decimal places and a supported
+currency can prefill the composer. Review the text, edit it if needed, then
+send it for the usual wallet and balance preview. Enter text manually for
+blurry images, unsupported formats or ambiguous totals. The receipt date,
+items and store are not inferred. OCR is not authoritative.
+
 ## On-device voice drafts
 
 With a signed-in wallet and empty composer, the microphone requests one

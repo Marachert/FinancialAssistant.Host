@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowUp, ChartNoAxesColumn, ExternalLink, Landmark, Mic, RefreshCw, Square, Unlink, X } from 'lucide-react';
 import { dictate } from './voice';
+import { Receipt } from './receipt';
 import { Spending, type Period, type Total } from './spending';
 import type { BankAction, BankMapping, BankPreview, Session, WalletBook } from './access';
 import { bankIntent, entryIntent, loanIntent, spendingQuestion, transferIntent, walletIntent } from './intent.js';
@@ -23,6 +24,7 @@ const labels = {
     mapFailed: 'Не вдалося підтвердити прив’язку. Оновіть дані.',
     mic: 'Диктувати на пристрої', cancelVoice: 'Скасувати диктування', listening: 'Слухаю…',
     voiceError: 'Диктування на пристрої не вдалося. Введіть текст.',
+    scan: 'Читаю чек…', photoError: 'Не вдалося визначити підсумок і валюту. Введіть витрату вручну.',
     unknown: 'Команду не розпізнано.'
   },
   en: {
@@ -42,6 +44,7 @@ const labels = {
     mapFailed: 'Could not confirm the link. Refresh the preview.',
     mic: 'Dictate on device', cancelVoice: 'Cancel dictation', listening: 'Listening…',
     voiceError: 'On-device dictation failed. Enter text instead.',
+    scan: 'Reading receipt…', photoError: 'Could not identify the total and currency. Enter the expense manually.',
     unknown: 'Command not recognised.'
   }
 };
@@ -69,10 +72,11 @@ export function Composer({ locale, session, onWallet, wallets, onEntry, total }:
   const chartLabel = locale === 'uk' ? 'Графік витрат' : 'Spending chart';
   useEffect(() => setPeriod(null), [total]);
   const [result, setResult] = useState<BankPreview>({ state: 'idle' });
-  const [notice, setNotice] = useState<'unknown' | 'disconnected' | 'voiceError' | null>(null);
+  const [notice, setNotice] = useState<'unknown' | 'disconnected' | 'voiceError' | 'photoError' | null>(null);
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState('');
   const [listening, setListening] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const stopVoice = useRef<(() => void) | null>(null);
   const [choice, setChoice] = useState<BankMapping | null>(null);
   const [mapError, setMapError] = useState(false);
@@ -231,11 +235,16 @@ export function Composer({ locale, session, onWallet, wallets, onEntry, total }:
       <input value={text} aria-label="Pulso" maxLength={100}
         onChange={e => {
           if (stopVoice.current) cancelVoice();
-          if (notice === 'voiceError') setNotice(null);
+          if (notice === 'voiceError' || notice === 'photoError') setNotice(null);
           setText(e.target.value);
         }}
-        placeholder={listening ? t.listening : !session ? locale === 'uk' ? 'Запитайте Pulso…' : 'Ask Pulso…'
+        placeholder={scanning ? t.scan : listening ? t.listening : !session ? locale === 'uk' ? 'Запитайте Pulso…' : 'Ask Pulso…'
           : onEntry ? t.example : onWallet ? t.wallet : busy ? t.loading : t.command} />
+      {session && onEntry && !text && !listening && <Receipt key={locale + total?.currency} locale={locale}
+        busy={scanning} setBusy={setScanning} complete={draft => {
+          setNotice(draft ? null : 'photoError');
+          if (draft) setText(current => current || draft);
+        }} />}
       {session && onEntry && !text
         ? <button key="voice" type="button" aria-label={listening ? t.cancelVoice : t.mic}
           title={listening ? t.cancelVoice : t.mic} onClick={toggleVoice}>

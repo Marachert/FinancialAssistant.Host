@@ -9,9 +9,12 @@
     "dev": "node build.mjs --serve"
   },
   "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/ukr": "1.0.0",
     "lucide-react": "0.577.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "tesseract.js-core": "7.0.0",
     "three": "0.180.0"
   },
   "devDependencies": {
