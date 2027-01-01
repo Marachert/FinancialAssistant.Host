@@ -211,9 +211,17 @@ verified synthetic voice cancellation, editable text and explicit confirmation.
 No physical microphone or device language acceptance. Photo review still open.
 7/10 (70%), +0 percentage points. First-user testing: Not Ready.
 
+FIN-9043 (2027-01-01): [PR378](https://github.com/Marachert/FinancialAssistant.Host/pull/378) verified merged.
+[Linux CI](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/53066303901/job/164323022081)
+verified the Assistant journey: reconciled spending chart and follow-up,
+local OCR on a generated receipt, editable preview and cancellation, then
+synthetic speech correction and explicit confirmation. This covers browser
+draft review, not real microphone accuracy, phone installation or recovery.
+8/10 (80%), +10 percentage points. First-user testing: Not Ready.
+
 ## Linux and mobile web acceptance
 
-**7/10 verified scenarios (70%). First-user testing: Not Ready.** This measures
+**8/10 verified scenarios (80%). First-user testing: Not Ready.** This measures
 evidence on the new target, not code reuse, effort remaining or a delivery date.
 Count one checked row per end-to-end scenario, only after independent merge
 verification and the specified runtime evidence. Each row contributes 10 points.
@@ -227,7 +235,7 @@ PR, mock, or the same scenario twice.
 - [x] Wallets: reconcile cash, debit and credit, without counting borrowed funds twice.
 - [x] Capture: edit, discard or confirm a text draft; retry after restart without duplication.
 - [x] Money: reconcile income, expense, transfer, loan, repayment and optional savings goals.
-- [ ] Assistant: review voice and photo drafts, ask follow-ups and see a reconciled chart.
+- [x] Assistant: review voice and photo drafts, ask follow-ups and see a reconciled chart.
 - [x] Guidance: explain the daily allowance, discipline-led score and an optional reminder.
 - [x] Offline: reconnect safely after entry and reconcile without leaks or duplicates.
 - [ ] Recovery: restore a backup and repeat the core journey on the owner's test deployment.

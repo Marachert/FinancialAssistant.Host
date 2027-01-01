@@ -50,7 +50,9 @@ async function run() {
     await reminder.getByRole('button', { name: 'Приховати до завтра' }).waitFor();
     await reminder.getByRole('button', { name: 'Закрити' }).click();
     await verifySpending(page, week, average);
-    await verifyPhotoDraft(page);
+    const sample = await verifyPhotoDraft(page);
+    await verifyPickerReturn(page, origin, sample, false);
+    await verifyTypedOverride(page, sample);
     await verifyVoiceDraft(page);
     await verifyReconnect(page, origin);
 
@@ -66,6 +68,8 @@ async function run() {
     await askToday();
     await page.locator('.spending p').filter({ hasText: 'Оновіть дані' }).waitFor();
     if (await page.locator('.spending-row').count()) throw new Error('Stale spending shown');
+    await page.clock.setFixedTime(new Date());
+    await verifyPickerReturn(page, origin, sample, true);
   } finally {
     await browser.close();
   }
@@ -144,6 +148,59 @@ async function verifyPhotoDraft(page) {
   await review.locator('[role=status] strong').filter({ hasText: '-11,26 UAH' }).waitFor();
   await review.locator('header button').click();
   await review.waitFor({ state: 'detached' });
+  return sample;
+}
+
+// A delayed file must not replace typing or reappear when the input is cleared.
+async function verifyTypedOverride(page, sample) {
+  const input = page.locator('.composer input');
+  const mic = page.getByRole('button', { name: 'Диктувати на пристрої' });
+  const picker = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Фото чека' }).click();
+  await input.fill('Кава');
+  await (await picker).setFiles({ name: 'late.png', mimeType: 'image/png', buffer: Buffer.from(sample, 'base64') });
+  if (await input.inputValue() !== 'Кава') throw new Error('Receipt replaced typing');
+  await input.fill('');
+  await mic.waitFor();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  if (await page.locator('.composer [aria-busy=true]').count() || await input.inputValue()) {
+    throw new Error('Discarded photo reappeared');
+  }
+}
+
+// A phone can return a file while the account screen is still locked.
+async function verifyPickerReturn(page, origin, sample, mismatch) {
+  const picker = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Фото чека' }).click();
+  const choice = await picker;
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+  await page.locator('.wallets').waitFor({ state: 'detached' });
+  if (!await choice.element().evaluate(element => element.isConnected)) throw new Error('Lost picker');
+  const workers = [];
+  const record = worker => workers.push(worker);
+  page.on('worker', record);
+  await choice.setFiles({ name: 'return.png', mimeType: 'image/png', buffer: Buffer.from(sample, 'base64') });
+  if (await choice.element().evaluate(element => element.files.length)) throw new Error('Uncleared picker');
+  const me = origin + '/auth/v1/me';
+  if (mismatch) {
+    await page.route(me, route => route.fulfill({ json: { userId: 'other', sessionId: 'other' } }), { times: 1 });
+  }
+  const requested = page.waitForRequest(me);
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await requested;
+  if (workers.length) throw new Error('Premature receipt scan');
+  if (mismatch) {
+    await page.locator('#email').waitFor();
+    if (workers.length || await page.locator('.wallets, .composer, input[type=file]').count()) {
+      throw new Error('Unexpected receipt after session change');
+    }
+  } else {
+    await page.waitForFunction(() => document.querySelector('.composer input')?.value === 'Витрата Чек 2.00 UAH',
+      null, { timeout: 18000 });
+    if (workers.length !== 1 || await page.locator('dialog[open]').count()) throw new Error('Unexpected replay');
+    await page.locator('.composer input').fill('');
+  }
+  page.off('worker', record);
 }
 
 // Fake only speech. Never request the host microphone in CI.
