@@ -30,7 +30,27 @@ i.on { width:15px; background:#4affd3 }
 .tip { padding:16px 3px; border-top:1px solid #ffffff20; text-align:left; justify-content:start; line-height:1.45; gap:12px }
 .composer { min-height:54px; color:#b1bbc6; font-size:15px; gap:15px }
 .composer svg:first-child { color:#e4eef9 }
-.composer button svg:last-child { color:#061310; background:#56e6cc; padding:9px; width:38px; height:38px; border-radius:50% }
+.composer button:last-child svg:last-child { color:#061310; background:#56e6cc; padding:9px; width:38px; height:38px; border-radius:50% }
+.composer button[aria-expanded] { margin-left:-10px }
+.composer button[aria-expanded=true] svg { color:#54ffda }
+.spending { font-variant-numeric:tabular-nums; max-height:45svh; overflow:auto; padding-bottom:14px }
+.spending header small { margin-right:auto }
+main:has(.spending) > .tip { display:none }
+main:has(.spending) > .graph { width:min(100%,max(228px,100svh - 470px)); margin:auto }
+main:has(.spending) > .metrics { margin-bottom:0 }
+@media(max-height:760px) {
+  main:has(.spending) > .metrics { display:none }
+  main:has(.spending) > .graph .center b { font-size:22px }
+  main:has(.spending) > .graph .center { font-size:12px }
+}
+.tip + .bank:has(.spending) { position:sticky; bottom:0; background:#10151d; padding:0 8px 10px; border-radius:8px }
+.spending header > strong { font-size:17px }
+.spending-row { margin:12px 0 8px }
+.spending-row > div:first-child { display:flex; flex-wrap:wrap; gap:4px 8px; font-size:14px; color:#c4d1dc }
+.spending-row strong { margin-left:auto; color:white; font-size:15px; overflow-wrap:anywhere }
+.spending-row > div[aria-hidden] { margin-top:6px; background:#ffffff16; border-radius:4px; overflow:hidden }
+.spending-row > div > div { height:7px; background:#54ffda; border-radius:4px }
+.spending-row + .spending-row > div > div { background:#69baff }
 .bank { min-width:0 }
 .bank .composer { padding-right:7px; gap:10px }
 .composer input { flex:1; min-width:0; font:inherit; font-size:16px; color:white; background:none; border:0; outline:0 }

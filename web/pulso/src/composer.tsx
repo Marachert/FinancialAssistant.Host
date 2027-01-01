@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowUp, ExternalLink, Landmark, RefreshCw, Unlink, X } from 'lucide-react';
+import { ArrowUp, ChartNoAxesColumn, ExternalLink, Landmark, RefreshCw, Unlink, X } from 'lucide-react';
+import { Spending, type Period, type Total } from './spending';
 import type { BankAction, BankMapping, BankPreview, Session, WalletBook } from './access';
-import { bankIntent, entryIntent, loanIntent, transferIntent, walletIntent } from './intent.js';
+import { bankIntent, entryIntent, loanIntent, spendingQuestion, transferIntent, walletIntent } from './intent.js';
 
 const labels = {
   uk: {
@@ -40,7 +41,8 @@ const labels = {
   }
 };
 
-export function Composer({ locale, session, onWallet, wallets, onEntry }: {
+export function Composer({ locale, session, onWallet, wallets, onEntry, total }: {
+  total?: Total;
   onEntry?: (draft: NonNullable<ReturnType<typeof entryIntent | typeof loanIntent | typeof transferIntent>>) => void;
   wallets?: WalletBook['items'];
   locale: keyof typeof labels;
@@ -48,6 +50,19 @@ export function Composer({ locale, session, onWallet, wallets, onEntry }: {
   onWallet?: (draft: NonNullable<ReturnType<typeof walletIntent>>) => void;
 }) {
   const t = labels[locale];
+  const [answer, setAnswer] = useState<{ period: Period; day: string } | null>(null);
+  const period = answer?.period ?? null;
+  function setPeriod(next: Period | null) {
+    setAnswer(next && { period: next, day: new Date().toISOString().slice(0, 10) });
+  }
+  useEffect(() => {
+    if (!answer || answer.day !== total?.daily?.asOf) return;
+    const nextDay = Date.parse(answer.day) + 86_400_000;
+    const timer = setTimeout(() => setPeriod(answer.period), Math.max(0, nextDay - Date.now()));
+    return () => clearTimeout(timer);
+  }, [answer, total]);
+  const chartLabel = locale === 'uk' ? 'Графік витрат' : 'Spending chart';
+  useEffect(() => setPeriod(null), [total]);
   const [result, setResult] = useState<BankPreview>({ state: 'idle' });
   const [notice, setNotice] = useState<'unknown' | 'disconnected' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -131,6 +146,12 @@ export function Composer({ locale, session, onWallet, wallets, onEntry }: {
     const draft = walletIntent(text);
     input.current!.value = '';
     setBankCommand(false);
+    const question = total && spendingQuestion(text, period !== null);
+    setPeriod(question ?? null);
+    if (question) {
+      setNotice(null);
+      return;
+    }
     if (draft && onWallet) {
       setNotice(null);
       onWallet(draft);
@@ -155,14 +176,20 @@ export function Composer({ locale, session, onWallet, wallets, onEntry }: {
   const hasLink = result.state === 'ready' || result.state === 'approval' || result.state === 'expired';
   return <div className="bank">
     {notice && <p role="status">{t[notice]}</p>}
+    {total && answer && <Spending locale={locale} total={total} period={answer.period} day={answer.day}
+      select={setPeriod} close={() => setPeriod(null)} />}
     {session && hasLink && <button className="bank-link" onClick={() => modal.current?.showModal()}>
       <Landmark />monobank · {result.state === 'ready' ? t.recent : t.check}
     </button>}
     <form className="composer" onSubmit={submit} autoComplete="off">
-      <Landmark aria-hidden="true" />
+      {total ? <button type="button" title={chartLabel} aria-label={chartLabel}
+        aria-expanded={!!period} onClick={() => { setNotice(null); setPeriod(period ? null : 'today'); }}>
+        <ChartNoAxesColumn />
+      </button> : <Landmark aria-hidden="true" />}
       <input ref={input} aria-label="Pulso" maxLength={100}
         onChange={e => setBankCommand(!!bankIntent(e.target.value))}
-        placeholder={onEntry ? t.example : onWallet ? t.wallet : busy ? t.loading : t.command} />
+        placeholder={!session ? locale === 'uk' ? 'Запитайте Pulso…' : 'Ask Pulso…'
+          : onEntry ? t.example : onWallet ? t.wallet : busy ? t.loading : t.command} />
       <button disabled={busy && bankCommand} aria-label={t.send} title={t.send}><ArrowUp /></button>
     </form>
     <dialog ref={modal} aria-labelledby="bank-title" onClose={() => setChoice(null)}>

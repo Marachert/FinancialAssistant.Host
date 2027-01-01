@@ -191,9 +191,16 @@ verified the signed-in browser against the restored stack: daily reference
 and cap, weekly discipline explanation and optional bill reminder. Guidance
 accepted. 6/10 (60%), +10 percentage points. First-user testing: Not Ready.
 
+FIN-9040 (2026-12-31): [PR375](https://github.com/Marachert/FinancialAssistant.Host/pull/375) verified merged.
+[Linux CI](https://github.com/Marachert/FinancialAssistant.Host/actions/runs/52987391883/job/164061164394)
+verified a lost receipt, locked UI during interrupted or mismatched session
+checks, then explicit same-session retry with one transaction and one debit.
+Offline accepted for same-tab reconnect only, not persistent offline capture.
+7/10 (70%), +10 percentage points. First-user testing: Not Ready.
+
 ## Linux and mobile web acceptance
 
-**6/10 verified scenarios (60%). First-user testing: Not Ready.** This measures
+**7/10 verified scenarios (70%). First-user testing: Not Ready.** This measures
 evidence on the new target, not code reuse, effort remaining or a delivery date.
 Count one checked row per end-to-end scenario, only after independent merge
 verification and the specified runtime evidence. Each row contributes 10 points.
@@ -209,7 +216,7 @@ PR, mock, or the same scenario twice.
 - [x] Money: reconcile income, expense, transfer, loan, repayment and optional savings goals.
 - [ ] Assistant: review voice and photo drafts, ask follow-ups and see a reconciled chart.
 - [x] Guidance: explain the daily allowance, discipline-led score and an optional reminder.
-- [ ] Offline: reconnect safely after entry and reconcile without leaks or duplicates.
+- [x] Offline: reconnect safely after entry and reconcile without leaks or duplicates.
 - [ ] Recovery: restore a backup and repeat the core journey on the owner's test deployment.
 
 ## Historical Windows snapshot (frozen, not Pulso readiness)

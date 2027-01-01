@@ -59,6 +59,17 @@ Open the dated daily reference below the rings to inspect the server's
 distinct from zero. The UTC snapshot is not a forecast of future bills or
 income. After a goal change the wallet overview refreshes on close.
 
+## Spending questions
+
+In the demo (synthetic UAH) or with a wallet selected, ask "Скільки я витратила сьогодні?" then
+"А за тиждень?" or "How much did I spend today?" then "And the last 7 days?".
+The chart button opens the same view. Today compares recorded purchases to the
+daily average when available. The previous seven complete UTC days exclude
+today and show a target only if one exists. Labels use the current currency's
+server snapshot; partial history is flagged. Refresh wallets for stale dates.
+Switching currency, closing the chart or submitting a different command clears
+the follow-up context. No question is stored, sent to a provider or booked.
+
 ## Income and expense confirmation
 
 After sign-in and wallet setup try "Кава 85 грн", "Таксі 120" or
